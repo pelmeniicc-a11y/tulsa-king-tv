@@ -49,6 +49,7 @@ function launch(restart=false){
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
  frame.src=url.href;document.body.insertBefore(frame,$('notice'));
+ window.focus();
  note('Season '+s+'   ·   Episode '+e+'     '+episodes[index][2]+'   …',0);
  watchdog=setTimeout(()=>{if(!playing)note('Press OK to play. If unavailable, press Back and choose another episode.',0)},17000);
 }
@@ -56,7 +57,7 @@ window.addEventListener('message',ev=>{
  if(!frame||ev.source!==frame.contentWindow||ev.origin!==originURL||!ev.data)return;
  const m=ev.data;
  switch(m.type){
- case 'cinesrc:ready':ready=true;command('play');break;
+ case 'cinesrc:ready':ready=true;command('setMuted',[false]);command('setVolume',[1]);command('play');break;
  case 'cinesrc:play':playing=true;clearTimeout(watchdog);note('OK  Pause     ← →  Seek     ↓  Player controls     Back  Episodes');break;
  case 'cinesrc:pause':playing=false;persist();break;
  case 'cinesrc:timeupdate':
