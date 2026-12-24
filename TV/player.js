@@ -45,7 +45,8 @@ function launch(restart=false){
  if(pos)params.t=pos;if(quality)params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
  main.hidden=true;frame=document.createElement('iframe');
- frame.allow='autoplay; fullscreen; picture-in-picture';frame.tabIndex=-1;
+ window.focus();
+ frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
  frame.src=url.href;document.body.insertBefore(frame,$('notice'));
  note('Season '+s+'   ·   Episode '+e+'     '+episodes[index][2]+'   …',0);
@@ -87,7 +88,7 @@ function handle(k){
  if(k===406){auto=!auto;save('auto',auto)}
  menu();
 }
-document.onkeydown=e=>{e.preventDefault();handle(e.keyCode)};
+window.addEventListener('keydown',e=>{e.preventDefault();handle(e.keyCode)},true);
 for(const name of ['ColorF0Red','ColorF2Yellow','ColorF3Blue','MediaPlayPause','MediaPlay','MediaPause']){try{tizen.tvinputdevice.registerKey(name)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame)closePlayer()});
 menu();

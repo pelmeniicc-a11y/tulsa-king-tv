@@ -7,8 +7,9 @@
 <icon src="icon.png"/>
 <tizen:privilege name="http://tizen.org/privilege/internet"/>
 <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+<tizen:privilege name="http://tizen.org/privilege/audiocontrol"/>
 <tizen:allow-navigation>cinesrc.st</tizen:allow-navigation>
 <access origin="https://cinesrc.st" subdomains="false"/>
-<tizen:content-security-policy>default-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://cinesrc.st; object-src 'none';</tizen:content-security-policy>
+<tizen:content-security-policy>default-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://cinesrc.st; media-src https://cinesrc.st; connect-src https://cinesrc.st; object-src 'none';</tizen:content-security-policy>
 <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" hwkey-event="enable"/>
 </widget>
