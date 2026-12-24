@@ -1,0 +1,10 @@
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.series.player</string>
+<key>CFBundleName</key><string>Series</string>
+<key>CFBundleExecutable</key><string>Series</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleIconFile</key><string>Series</string>
+<key>NSLocalNetworkUsageDescription</key><string>Serve the selected episode to your AirPlay receiver.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>

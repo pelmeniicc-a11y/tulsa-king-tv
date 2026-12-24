@@ -1,0 +1,5 @@
+html,body{margin:0;width:100%;height:100%;background:#000;font-family:Arial,sans-serif}
+/* Samsung reports the SD studio picture as 4:3 while the broadcast displays at 16:9. */
+.studio-screen{position:absolute;inset:0;overflow:hidden;background:#000;outline:0}
+.studio-screen iframe{display:block;width:75%;height:100%;border:0;transform-origin:left center;transform:scaleX(1.3333333333);pointer-events:none}
+.studio-hint{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);padding:10px 24px;border-radius:8px;background:#111;color:#fff;font-size:23px}

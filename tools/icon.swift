@@ -1,0 +1,13 @@
+import Cocoa
+let image=NSImage(size:NSSize(width:1024,height:1024))
+image.lockFocus()
+let path=NSBezierPath(roundedRect:NSRect(x:96,y:96,width:832,height:832),xRadius:187,yRadius:187)
+NSGradient(starting:NSColor(srgbRed:0.11,green:0.05,blue:0.36,alpha:1),ending:NSColor(srgbRed:0.32,green:0.2,blue:0.9,alpha:1))!.draw(in:path,angle:65)
+let frame=NSBezierPath(roundedRect:NSRect(x:217,y:325,width:590,height:406),xRadius:66,yRadius:66)
+NSColor.white.setStroke();frame.lineWidth=44; frame.stroke()
+let triangle=NSBezierPath()
+triangle.move(to:NSPoint(x:454,y:636));triangle.line(to:NSPoint(x:625,y:528));triangle.line(to:NSPoint(x:454,y:420));triangle.close()
+NSColor.white.setFill();triangle.fill()
+NSColor.cyan.setFill();NSBezierPath(roundedRect:NSRect(x:384,y:221,width:256,height:39),xRadius:19,yRadius:19).fill()
+image.unlockFocus()
+try! NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"work/icon.png"))

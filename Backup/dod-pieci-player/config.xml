@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://pelmeniicc.local/dod-pieci" version="1.0.0" viewmodes="maximized">
+  <tizen:application id="DodPieci01.Studio" package="DodPieci01" required_version="7.0"/>
+  <tizen:profile name="tv-samsung"/>
+  <name>Dod Pieci!</name>
+  <content src="index.html"/>
+  <icon src="icon.png"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:allow-navigation>telpa.lsm.lv</tizen:allow-navigation>
+  <access origin="https://dod.pieci.lv" subdomains="false"/>
+  <access origin="https://ltv.lsm.lv" subdomains="false"/>
+  <access origin="https://telpa.lsm.lv" subdomains="false"/>
+  <tizen:content-security-policy>default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://telpa.lsm.lv; connect-src https://dod.pieci.lv https://ltv.lsm.lv; object-src 'none'; base-uri 'self';</tizen:content-security-policy>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" hwkey-event="enable"/>
+</widget>
