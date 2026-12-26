@@ -100,3 +100,8 @@ main .focus{background:#ffdfaa;color:#111927;box-shadow:0 0 26px #ffdfaa66}
 /* System notice / toast. */
 #notice{position:fixed;left:50%;top:10%;transform:translateX(-50%);background:#141619ed;border-radius:20px;padding:30px 44px;max-width:86%;text-align:center;z-index:6;box-shadow:0 0 60px #000a;border:1px solid #ffffff22;font-size:30px;line-height:1.4}
 #notice:empty{display:none}
+
+/* Dual-ring focus: a dark inner stroke keeps the gold ring visible over bright posters. */
+.strip .chosen,.heroActions .focus,.focused .tile,.control-item.active,.buttons .focus,.seasonTabs .focus{outline:4px solid #ffca65;outline-offset:3px;box-shadow:0 0 0 2px #05090f,0 0 0 6px #ffca65}
+.savedBadge{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:#ffdfaa;color:#161109;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;z-index:3;box-shadow:0 2px 10px #000a}
+.offlineBanner{position:fixed;left:0;right:0;top:0;z-index:7;background:#7a4a12;color:#fff;font-size:24px;padding:16px 24px;text-align:center}

@@ -116,6 +116,8 @@ function shelfCard(line,x,chosen,label){
  if(chosen&&recommendationShelf(label)&&reason(x))el(caption,'small',reason(x),'match');
  if(label==='New seasons & episodes'&&latest)el(caption,'small','S'+latest[0]+' E'+latest[1]);
  if(p.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=p.ratio+'%';
+ if(saved(x.id))el(card,'span','✓','savedBadge');
+ if(label==='Continue watching'&&p.ratio>0&&p.length)el(caption,'small',Math.ceil(Math.max(0,p.length-p.pos)/60)+' min left');
 }
 function recommendationShelf(name){
  return /^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|Series like|Films like|.* for you)/.test(name);
@@ -295,7 +297,21 @@ async function settingsKey(k){
  }catch{note('Storage operation failed · Check free space')}
  finally{busy=false}
 }
+function offlineUI(){
+ if(!window||typeof window.addEventListener!=='function')return;
+ const bar=el(document.body,'div','','offlineBanner');
+ bar.hidden=true;bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');
+ const update=()=>{
+  const online=typeof navigator==='undefined'||navigator.onLine!==false;
+  bar.hidden=online;
+  if(!online)bar.textContent="You're offline — showing cached content. Watch may be unavailable; My List still works.";
+ };
+ update();
+ window.addEventListener('offline',update);
+ window.addEventListener('online',update);
+}
 function initHub(){
+ offlineUI();
  if(typeof indexedDB==='undefined')return;
  transact('daily').then(x=>{if(!x||Date.now()-x.date>86400000)return backup('daily')}).catch(()=>note('Daily backup unavailable'));
  setTimeout(()=>refresh(),3500);
