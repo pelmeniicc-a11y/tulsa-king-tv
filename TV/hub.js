@@ -23,7 +23,7 @@ let checking=false;
 async function refresh(force=false){
  if(checking)return;
  checking=true;
- const targets=unique([...Object.values(vault).filter(x=>x.saved||x.played).map(x=>x.show),...historyShows.map(x=>x.show)]).filter(x=>Number.isSafeInteger(x.id));
+ const targets=unique([...Object.values(vault).filter(x=>x.played||x.saved&&(!x.importedList||force)).map(x=>x.show),...historyShows.map(x=>x.show)]).filter(x=>Number.isSafeInteger(x.id));
  let changed=0;
  for(const s of targets){
   if(document.hidden||frame||!navigator.onLine)break;
@@ -49,9 +49,10 @@ async function refresh(force=false){
  if(force)note('Checked '+changed+' of '+targets.length+' shows');
 }
 const navItems=['Home','Movies','Series','Library','Search','Settings'];
-function poster(s){if(s.movie&&landscapes[s.movie]?.[1])return artURL(landscapes[s.movie][1],"w342");return s.movie?(/^https:\/\/upload\.wikimedia\.org\//.test(s.poster)?s.poster:''):covers.has(s.id)?'covers/'+s.id+'.jpg':s.image?.medium?photo(s.image.medium):''}
+function poster(s){if(s.movie&&(landscapes[s.movie]?.[1]||s.posterPath))return artURL(landscapes[s.movie]?.[1]||s.posterPath,"w342");return s.movie?(/^https:\/\/upload\.wikimedia\.org\//.test(s.poster)?s.poster:''):covers.has(s.id)?'covers/'+s.id+'.jpg':s.image?.medium?photo(s.image.medium):''}
 function describe(s){
  const v=vault[s.id],imp=imported[s.id],f=filmHistory.get(s.id);
+ if(s.historyOnly&&s.id.startsWith('nf'))return 'Netflix · Unlinked';
  if(v?.next)return v.next.action+'   '+v.next.where;
  if(f)return 'Netflix   ·   '+f.date;
  if(imp)return imp.count+' Netflix entries   ·   '+imp.date;
@@ -210,17 +211,18 @@ let setting=0,confirmRestore='',busy=false;
 function settings(n=0){
  sheet.className='';
  stopPreview();
- mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','LIBRARY   /   SETTINGS');
- const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Appearance & Playback','Clear recent searches','Back'];
+ mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','SETTINGS');
+ const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Appearance & Playback','Clear recent searches','History & ratings','Back'];
  items.forEach((t,i)=>accessible(el(sheet,'div',i===n&&confirmRestore?'Press OK again to replace current progress':t,i===n?'active':''),t,i===n));
  el(sheet,'small','TVmaze · Wikipedia · TMDB   /   Backups stay on this TV. Uninstalling or clearing app storage can remove them. A restore replaces current viewing data.');
 }
 async function settingsKey(k){
  if(busy)return;
  if(k===27||k===10009){confirmRestore='';browse();return}
- if(k===38||k===40){confirmRestore='';settings((setting+(k===38?8:1))%9);return}
+ if(k===38||k===40){confirmRestore='';settings((setting+(k===38?9:1))%10);return}
  if(k!==13)return;
- if(setting===8)return browse();
+ if(setting===9)return browse();
+ if(setting===8)return switchTab(5);
  if(setting===6)return appearance();
  if(setting===7){query='';save('recentSearches','[]');acknowledge('Recent searches cleared');return}
  if(setting===5){save('settings.preview',previewsOn()?'off':'on');settings(5);return}

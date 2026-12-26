@@ -4,7 +4,7 @@ const votes=[[2,'Love this'],[1,'Like'],[-1,'Dislike'],[-2,'Not interested'],[0,
 let ratingIndex=0,ratingFromGuide=false,ratingTarget;
 function voteName(s){return ({2:'Loved',1:'Liked','-1':'Disliked','-2':'Not interested'})[feedback[s.id]?.vote]||'Not rated'}
 function rate(s,value){
- if(s.historyOnly)return note('Match this title first');
+ if(s.historyOnly&&!s.id.startsWith('nf'))return note('Match this title first');
  const prior=feedback[s.id],vote=value??(prior?.vote===1?-1:prior?0:1);
  if(vote)feedback[s.id]={show:compact(s),vote};else delete feedback[s.id];
  if(!save('feedback.v1',JSON.stringify(feedback))){
@@ -15,7 +15,7 @@ function rate(s,value){
  acknowledge(vote===-2?'Hidden from discovery':vote>0?'More like '+s.name:vote<0?'Fewer like '+s.name:'Rating cleared');
 }
 function ratings(s,guide=false){
- if(s.historyOnly)return note('Match this title first');
+ if(s.historyOnly&&!s.id.startsWith('nf'))return note('Match this title first');
  stopPreview();ratingFromGuide=guide;ratingTarget=s;
  ratingIndex=Math.max(0,votes.findIndex(x=>x[0]===feedback[s.id]?.vote));
  mode='ratings';paintRatings();
@@ -24,7 +24,7 @@ function paintRatings(){
  sheet.hidden=false;sheet.className='drawer rating';sheet.textContent='';
  el(sheet,'b','YOUR RATING');el(sheet,'h4',ratingTarget.name);
  votes.forEach(([vote,name],i)=>accessible(el(sheet,'div',name+(feedback[ratingTarget.id]?.vote===vote?'   ✓':''),i===ratingIndex?'active':''),name,i===ratingIndex));
- el(sheet,'small','Not interested hides this title from discovery. You can still find it in Library and Search.');
+ el(sheet,'small','Not interested hides this title from discovery. You can still find it in History & ratings and Search.');
 }
 function ratingKey(k){
  if([38,40].includes(k)){ratingIndex=(ratingIndex+(k===38?-1:1)+votes.length)%votes.length;return paintRatings()}
@@ -101,5 +101,5 @@ function showActivity(k){
   const line=el(sheet,'div','');el(line,'strong',label);el(line,'em',String(value));
  }
  if(!lines.length)el(sheet,'div','Watch or rate a title to get started.');
- el(sheet,'small','← →   Sections     '+(lines.length>9?'↑ ↓   Pages     ':'')+'Back   Library     ·     Netflix entries are viewing records, not confirmed completions.');
+ el(sheet,'small','← →   Sections     '+(lines.length>9?'↑ ↓   Pages     ':'')+'Back   History     ·     Netflix entries are viewing records, not confirmed completions.');
 }

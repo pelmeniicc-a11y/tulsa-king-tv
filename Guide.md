@@ -1,4 +1,4 @@
-# Series 4.4.0 for Samsung TV
+# Series 4.5.1 for Samsung TV
 
 Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
@@ -10,9 +10,20 @@ Open **Series** from Custom Home. The TV can run independently. Internet is requ
 - In playback, OK pauses or plays. Left and Right seek 15 seconds by default. Hold to accelerate on remotes that send repeated presses. Up shows timing and title information. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
 - In Movies, Yellow searches films locally. From Home, Yellow also searches TVmaze for shows. Series data and movie years may differ from a provider's listing.
 
+## Intro and credits
+
+- When Skip intro is visible, press OK to jump to the episode's timed intro end. Back dismisses it. Play/Pause remains available on the media key. Outside a prompt, OK still toggles playback.
+- During credits, OK on Next episode starts the next episode immediately. Back hides the prompt and lets the credits play. The existing Auto-next setting and countdown still apply at the actual end.
+- During series playback, Down opens the player controls. Navigate right past Audio to Next episode. Using this before the credits keeps normal progress tracking. The final available episode has no Next episode button.
+- The player uses local IntroDB timestamps. Some edits differ. If no suitable credit timestamp exists, a manual prompt appears in the final 4% (at most 75 seconds) unless credits are marked absent. Without a usable intro marker the player retains normal seeking and does not guess an intro length. A prompt alone never triggers a jump.
+
+## Netflix list and ratings
+
+Imported list records appear in My List. Double thumbs-up maps to Love this, thumbs-up to Like and thumbs-down to Dislike. Library contains only My List. Settings → History & ratings separates Liked, Disliked and Unlinked Netflix titles. Unlinked entries are kept out of preference scoring. Metadata and playback availability vary by title. Private exports and local app snapshots should stay out of public packages.
+
 ## Continue Watching
 
-Open More → Remove from Continue Watching to hide a title without losing your history. Reopen it from Library → On this TV and use More to restore it, or play again. Continue Watching follows saved progress. Other shelves remember the selected episode during this session.
+Open More → Remove from Continue Watching to hide a title without losing your history. Reopen it from Settings → History & ratings → On this TV and use More to restore it, or play again. Continue Watching follows saved progress. Other shelves remember the selected episode during this session.
 
 ## Search
 
@@ -30,13 +41,13 @@ Use Left or Right to adjust each setting. Focus glow, high contrast and animatio
 
 - Home shows Top picks for you when viewing data or positive preferences are available. With no history it starts with top-rated titles. Shared actors, creators, genres or themes can appear under a recommendation. Different shelves appear depending on available matches.
 - Open a title and select More → More like this for related series and films. Back from those shelves returns to the original title. Some suggestions share a cast member rather than a genre.
-- Love this has the strongest positive weight. Like favours similar titles. Dislike reduces related scores. Not interested hides the title from discovery without deleting progress. Open Library → Not interested, then Blue → Clear rating to restore it. Search and personal history remain accessible.
+- Love this has the strongest positive weight. Like favours similar titles. Dislike reduces related scores. Not interested hides the title from discovery without deleting progress. Open Settings → History & ratings → Not interested, then Blue → Clear rating to restore it. Search and personal history remain accessible.
 - The TV considers viewing dates, distinct Netflix episode matches, completion, repeat visits, My List, explicit ratings, genres, themes, credits, decade and available language and country data. Repeated short starts may reduce a score slightly after a month. Removing a card from Continue Watching does not record a dislike. Franchise grouping uses title patterns and can miss related titles.
 - Watch again can include imported movie entries even when completion is unknown. Recently added draws from the new catalogue, sorted by premiere date. The catalogue is a snapshot, not a live list of provider releases.
 
-## Library → My activity
+## Settings → History & ratings → My activity
 
-Select the My activity card below My List. Left and Right switch between Overview, My taste, Most watched, Monthly and Recent. Up and Down page through long lists. Back returns to Library.
+Select the My activity card. Left and Right switch between Overview, My taste, Most watched, Monthly and Recent. Up and Down page through long lists. Back returns to History & ratings.
 
 TV time is an estimate based on confirmed playback advances since 4.4. It excludes large jumps and saves when leaving playback. Abrupt interruptions can lose time. Monthly counts use available matched episode dates and other imported entries. Duplicate episode dates may already have been collapsed by import. Most watched combines imported counts with TV episode flags, which can overlap. Recent lists the latest activity per tracked series and imported film or other entry.
 

@@ -79,7 +79,7 @@ function cardProgress(s){
 function drawResume(card,s){
  const x=vault[s.id].next,p=cardProgress(s);
  const img=el(card,'img','');img.alt='';
- img.src=(s.id===59344&&p.key&&Number(p.key.split('-')[0])<=4?'art/'+p.key+'.jpg':s.movie?artURL(landscapes[s.movie]?.[0]):x.art&&x.art!=='icon.png'?x.art:sceneCache.get(s.id)?.[0])||poster(s);
+ img.src=(s.id===59344&&p.key&&Number(p.key.split('-')[0])<=4?'art/'+p.key+'.jpg':s.movie?artURL(landscapes[s.movie]?.[0]||s.backdropPath):x.art&&x.art!=='icon.png'?x.art:sceneCache.get(s.id)?.[0])||poster(s);
  img.onerror=()=>{img.onerror=null;img.src=poster(s)||'icon.png'};
  const details=el(card,'div','');
  const badge=p.pos?(p.length&&pref('remaining')==='On'?Math.ceil(Math.max(0,p.length-p.pos)/60)+' min left':'Resume '+clock(p.pos)):'▶  Up next';
@@ -106,7 +106,7 @@ function cancelSearch(){clearTimeout(liveTimer);liveId++;livePending=false}
 function findLocal(q){
  const match=s=>!s.historyOnly&&s.name.toUpperCase().includes(q);
  const tv=tab===1?[]:[...catalogue,...historyShows.map(x=>x.show)].filter(match);
- return unique([...tv,...films.filter(match),...extra.map(x=>x.show).filter(match),...Object.values(vault).map(x=>x.show).filter(match)])
+ return unique([...tv,...films.filter(match),...extra.map(x=>x.show).filter(match),...Object.values(vault).map(x=>x.show).filter(match),...Object.values(feedback).map(x=>x.show).filter(match)])
   .filter(s=>tab!==1||s.movie).sort((a,b)=>Number(b.name.toUpperCase().startsWith(q))-Number(a.name.toUpperCase().startsWith(q)));
 }
 function paintSearch(){

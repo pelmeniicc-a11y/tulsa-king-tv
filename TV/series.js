@@ -8,7 +8,7 @@ const vault=json('library.v1',{});
 const imported=json('netflix.v1',{});
 const historyShows=Object.values(imported).sort((a,b)=>a.order-b.order);
 const saved=id=>vault[id]?.saved;
-const compact=s=>s.movie?s:Object.fromEntries(['name','id','country','image','externals','genres','language','premiered','rating','averageRuntime','summary'].map(k=>[k,s[k]]));
+const compact=s=>s.movie||s.historyOnly?s:Object.fromEntries(['name','id','country','image','externals','genres','language','premiered','rating','averageRuntime','summary'].map(k=>[k,s[k]]));
 function remember(toggle=false){
  const id=show.id,old=vault[id]||{};
  vault[id]={...old,show:compact(show),...(toggle?{saved:!old.saved}:{played:Date.now(),dismissed:false,next:suggestion()})};
@@ -157,6 +157,7 @@ function routeKey(k){
   if(mode==='home'&&searchResults){cursor=39;keyboard();return true}
   if(mode==='actions'){sheet.hidden=true;mode='guide';menu()}
   else if(mode==='nav'){mode='home';draw()}
+  else if(mode==='home'&&searchResults===null&&tab===5){switchTab(0);settings(8)}
   else if(mode==='home'&&searchResults===null&&tab!==0){switchTab(0)}
   else if(mode==='home'&&searchResults===null){try{tizen.application.getCurrentApplication().exit()}catch{}}
   else {if(mode==='home')searchResults=null;browse()}
@@ -182,7 +183,7 @@ function routeKey(k){
  if(k===13){enter(s);return true}
  if(s.empty&&[404,406].includes(k))return true;
  if(k===406){ratings(s);return true}
- if(k===404){if(s.historyOnly)return note('Match this title first');show=s;remember(true);browse();return true}
+ if(k===404){if(s.historyOnly&&!vault[s.id]?.importedList)return note('Match this title first');show=s;remember(true);browse();return true}
  if(k===38&&row===0){mode='nav';nav=tab}
  else if(k===38||k===40){rememberLocation();row=(row+(k===38?-1:1)+shelves.length)%shelves.length;col=rememberedColumn(shelves[row])}
  else if(k===37||k===39)col=(col+(k===37?-1:1)+list.length)%list.length;

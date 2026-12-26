@@ -74,6 +74,10 @@ function hideBar(){
 }
 function showBar(i){
   const labels=['−'+pref('jump')+' s',playing?'Pause':'Play','+'+pref('jump')+' s',show.movie?'Film':'Episodes',muted?'Unmute':'Mute','CC','Audio'];
+  if(!show.movie&&confirmed&&!blocked){
+   if(episodes[index+1])labels.push('Next episode');
+   if(episodeCues().intro)labels.push('Skip intro');
+  }
   barIndex=(i+labels.length)%labels.length;
   remote.textContent='';
   const bar=document.createElement('div');
@@ -164,6 +168,7 @@ window.addEventListener('message',ev=>{
 });
 function handle(k,repeat=false){
  if(mode==='countdown'){nextKey(k);return}
+ if(handleCue(k))return;
  if(k===13)press();
  if(!frame&&routeKey(k))return;
 
@@ -182,6 +187,11 @@ function handle(k,repeat=false){
    if(k===13){
     const choice=barIndex;hideBar();
     if(choice===3){closePlayer();return}
+    if(choice>=7){
+     if(choice===7&&episodes[index+1])advanceEpisode();
+     else skipOpening(episodeCues().intro);
+     return;
+    }
     if(choice>=4){trackControl(choice);return}
     k=[37,13,39][choice];
    }

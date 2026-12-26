@@ -1,4 +1,4 @@
-# Series 4.4.0 for Samsung TV
+# Series 4.5.1 for Samsung TV
 
 Series runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
@@ -6,9 +6,13 @@ The app uses TVmaze for series metadata and CineSrc for embedded playback. Selec
 
 Watch history, recommendations and backups stay in the app on your TV. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
 
-## New in 4.4
+## New in 4.5
 
-The bundled catalogue now contains 5,000 series and 10,026 films. Recommendations run on the TV. Home combines personal picks with related titles, favourite genres and exploratory shelves. Open More → More like this for related movies and series, or Library → My activity for viewing trends. See [the guide](Guide.md) for ratings, privacy and limitations.
+The player offers Skip intro and Next episode using bundled [IntroDB](https://api.introdb.app/open-data/) timing data. See [the guide](Guide.md) for remote behavior and fallback timing. Contains data from IntroDB (introdb.app), available under the ODbL. The adapted database in TV/segments.js is available under the same license. No playback lookup or additional account is required for these markers.
+
+## Discovery
+
+The bundled catalogue now contains 5,000 series and 10,026 films. Recommendations run on the TV. Home combines personal picks with related titles, favourite genres and exploratory shelves. Open More → More like this for related movies and series, or Settings → History & ratings → My activity for viewing trends. See [the guide](Guide.md) for ratings, privacy and limitations.
 
 The release includes the generated [series catalogue](TV/catalogue.js), so building requires no private viewing export or metadata credentials. The catalogue joins TVmaze listings to the existing IMDb and TMDB mapping, supplements credits where available, and limits discovery to a subset of mapped shows. [Source credits and terms](TV/CREDITS.txt) apply. The artwork and episode guides for additional titles load on demand.
 

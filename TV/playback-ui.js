@@ -15,6 +15,7 @@ function playerTime(t){
  return n>=3600?Math.floor(n/3600)+':'+String(Math.floor(n/60)%60).padStart(2,'0')+':'+String(n%60).padStart(2,'0'):clock(n);
 }
 function refreshHUD(){
+ refreshCue();
  if(!frame||blocked){hud.hidden=true;return}
  const now=Date.now(),seeking=now-lastSeek<1200;
  const t=seeking?pendingSeek:time,valid=Number.isFinite(duration)&&duration>0;
@@ -49,6 +50,7 @@ function playerState(paused){
  reveal();
 }
 function resetHUD(){
+ resetCue();
  clearTimeout(hudTimer);lastSeek=-Infinity;hudUntil=0;pausedByPlayer=false;held=0;hud.hidden=true;
 }
 function jump(direction,repeat){
@@ -85,9 +87,10 @@ function paintNext(){
  ['Play now','Cancel'].forEach((txt,i)=>accessible(el(sheet,'span',txt,Number(cancelSelected)===i?'active':''),txt,Number(cancelSelected)===i));
  clearTimeout(nextTimer);nextTimer=setTimeout(paintNext,Math.min(1000,nextDeadline-Date.now()));
 }
-function episodeEnded(){
- if(!confirmed)return;
+function episodeEnded(manual=false){
+ if(!confirmed||blocked)return;
  save('watched-'+idOf(episodes[index]),1);time=0;save(key(),0);remember();closePlayer();
+ if(manual)return startNext();
  if(!auto||show.movie||!episodes[index+1]||document.hidden)return;
  if(!pref('count')){startNext();return}
  mode='countdown';cancelSelected=false;nextDeadline=Date.now()+pref('count')*1000;paintNext();

@@ -1,7 +1,7 @@
 'use strict';
 let level=0,button=0;
 function stillFor(ep,small=false){
- if(show.movie)return artURL(landscapes[show.movie]?.[0])||poster(show);
+ if(show.movie)return artURL(landscapes[show.movie]?.[0]||show.backdropPath)||poster(show);
  if(show.id===59344&&ep[0]<=4)return (small?'thumbs/':'art/')+idOf(ep)+'.jpg';
  return photo((small?ep[5]:ep[4])||ep[5]||ep[4]||show.image?.medium);
 }

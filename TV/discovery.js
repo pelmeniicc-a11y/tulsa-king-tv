@@ -145,7 +145,7 @@ function shelvesForHome(){
   const all=Object.values(vault).sort((a,b)=>(b.played||0)-(a.played||0));
   const recent=all.filter(x=>x.played),list=all.filter(x=>x.saved).map(x=>x.show);
   const pool=unique([...catalogue,...all.map(x=>x.show),...historyShows.map(x=>x.show)]);
-  const series=pool.filter(x=>!x.movie&&!hiddenTitle(x)),fresh=series.filter(unseen);
+  const series=pool.filter(x=>!x.movie&&!x.historyOnly&&!hiddenTitle(x)),fresh=series.filter(unseen);
   const p=profileCache=profile(all),used=new Set();
   const tv=scorePool(series,p),movies=scorePool(films,p);
   const picks=diverse(tv,30,used),moviePicks=diverse(movies,30,used);
@@ -172,9 +172,10 @@ function shelvesForHome(){
    ['Top rated',series.slice().sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0)).slice(0,35)]];
   const alphabet=series.slice().sort(byTitle);
   const genres=genreRows(alphabet);
-  const library=[['My List',emptyItem('My List',list)],['My activity',[activityCard]],['On this TV',recent.map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Not interested',Object.values(feedback).filter(x=>x.vote===-2).map(x=>x.show)],['Browse',series]];
+  const library=[['My List',emptyItem('My List',list)]];
+  const history=[['My activity',[activityCard]],['On this TV',recent.map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Disliked',Object.values(feedback).filter(x=>x.vote===-1).map(x=>x.show)],['Unlinked Netflix titles',unique([...list,...Object.values(feedback).map(x=>x.show)]).filter(x=>x.historyOnly)],['Not interested',Object.values(feedback).filter(x=>x.vote===-2).map(x=>x.show)]];
   const sections=[[...home,...genres,['All titles A–Z',alphabet]],cinema,
-   [['New seasons & episodes',emptyItem('New',fresh)],['For you',picks],['Featured',series.slice(0,42)],...genres,['All series',alphabet]],library];
+   [['New seasons & episodes',emptyItem('New',fresh)],['For you',picks],['Featured',series.slice(0,42)],...genres,['All series',alphabet]],library,[],history];
   collection={day:today,sections:sections.map(rows=>rows.filter(x=>x[1].length))};
  }
  return collection.sections[tab];

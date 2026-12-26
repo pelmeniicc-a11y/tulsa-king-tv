@@ -75,3 +75,7 @@ main{animation:openGuide .2s ease-out}
 .contrast .timing,.contrast .control-bar,.contrast #sheet{background:#05080d}
 .noGlow .control-item.active,.noGlow .strip .chosen{box-shadow:none}
 .still .strip .chosen{transform:none}
+.episodeCue{position:fixed;right:5%;bottom:18%;z-index:4;font-size:30px;font-weight:bold;padding:19px 30px;border-radius:14px;pointer-events:none}
+.contrast .episodeCue{outline:5px solid white;outline-offset:4px}
+.control-bar{max-width:96vw}
+.control-bar .control-item{padding:17px 20px}
