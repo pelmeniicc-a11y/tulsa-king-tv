@@ -1,0 +1,59 @@
+/* Series 5 • Samsung 1920 × 1080 stage */
+:root{--gold:linear-gradient(180deg,#ffcf66,#efa321);--glass:rgba(7,16,31,.79);--rim:1px solid #ffffff36}
+#browse{padding:0;background:#081324;overflow:hidden}
+#browse header,.control-bar,#sheet{background:var(--glass);border:var(--rim);backdrop-filter:blur(22px)}
+#browse header{position:absolute;top:30px;left:50%;transform:translateX(-50%);height:80px;padding:0 12px 0 38px;border-radius:48px;color:white;white-space:nowrap;font-size:27px}
+#browse header b{font-size:33px;letter-spacing:5px;color:#fff9ef;margin-right:34px}
+.tabs{gap:4px}
+.tabs span{border-radius:34px;padding:13px 26px}
+.tabs .current{color:white;background:#ffffff38;box-shadow:none}
+.artWindow{height:100%;background:#081324}
+.artWindow .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%;opacity:0;transition:opacity .72s ease}
+.artWindow .visible{opacity:1}
+.artWindow:after{z-index:1;background:linear-gradient(0deg,#050912ee,rgba(5,9,18,.53) 33%,transparent 55%,transparent 80%,#04102296),linear-gradient(90deg,#030d1df0,#06132aaa 31%,transparent 69%)}
+.clipTag{position:absolute;right:80px;bottom:40%;z-index:2;background:var(--glass);font-size:18px;letter-spacing:3px;padding:12px 20px;border-radius:22px}
+.spot{position:absolute;bottom:440px;left:102px;width:865px;text-shadow:0 3px 14px #000}
+.spot h1,.spot p,.spot strong,.story h1,.story h2,.story p,.caption strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.spot h1{font:bold 88px/1.03 Georgia,serif;color:#ffebc8;margin:24px 0;letter-spacing:-2px;max-width:865px}
+.spot h1.longTitle{font-size:64px}
+.story h1.longTitle{font-size:54px}
+.spot p{font-size:29px;line-height:1.34;-webkit-line-clamp:3;margin:20px 0}
+.spot strong{font-size:25px;color:#ffe1a3}
+.spot b,.spot h2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot h2{font-size:39px;margin:0 0 15px}
+.wordmark{display:none}
+.spot h1.branded,.story h1.branded{font-size:0}
+.branded .wordmark{display:block;width:655px;filter:brightness(0) invert(94%) sepia(24%) saturate(744%) hue-rotate(326deg) drop-shadow(0 3px 10px #0007)}
+.story .wordmark{width:506px}
+.watchTime,.heroActions{display:flex;align-items:center;gap:24px}
+.watchTime{font-size:26px;height:36px;margin-bottom:26px}
+.track{width:412px;background:#ffffff4d;height:11px;border-radius:8px;overflow:hidden}
+.track i,.meter i,.cardMeter span{display:block;height:100%;background:var(--gold);border-radius:8px}
+.heroActions>div,.buttons>div,.seasonTabs span{border-radius:46px;background:#08122099;border:2px solid #fff9}
+.heroActions>div{padding:17px 42px;min-width:256px;text-align:center;white-space:pre;font-size:32px;font-weight:bold}
+.heroActions .chosen,main .focus,.active{background:var(--gold)!important;color:#161109!important;border-color:#ffc350;text-shadow:none;box-shadow:0 3px 26px #e399253f}
+.band{position:absolute;left:52px;right:52px;bottom:52px;height:auto}
+.band h4{font-size:38px;line-height:50px;margin:0 36px 26px;text-shadow:0 2px 8px #000}
+.strip>div{height:244px;width:348px;overflow:hidden;background:linear-gradient(130deg,#36455c,#121b2c);box-shadow:0 4px 16px #0006}
+.strip>div>img{width:100%;height:100%;border-radius:0;object-fit:cover}
+.strip>div>.caption{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 14px 23px;background:linear-gradient(transparent 27%,#02071546 48%,#010610ed);box-shadow:inset 0 0 0 1px #ffffff38;border-radius:15px}
+.strip .caption strong{font:bold 31px/1.1 Georgia,serif;color:#fff4db;text-shadow:0 2px 6px black}
+.strip .caption strong.compact{font-size:25px}
+.strip .chosen,.focused .tile{outline:4px solid #ffca65;outline-offset:3px;box-shadow:0 0 33px #ffbd495e}
+.strip>div>.cardMeter{bottom:4px}
+.detailArt{height:100%;width:100%}
+main:before{background:linear-gradient(0deg,#040b18 4%,#061123bb 32%,transparent 66%),linear-gradient(90deg,#041021f2,#051025b3 40%,transparent 82%)}
+.story p{-webkit-line-clamp:4}
+.seasonTabs span{border-color:transparent}
+.seasonTabs .seasonOn{border-color:#ffcd78}
+#sheet{background:#0b1528f0;box-shadow:0 0 0 2000px #00071385,0 22px 84px #0008;border-radius:38px}
+#sheet>div:not(.keyboard){border-radius:22px}
+#sheet .keyboard span{border-radius:18px}
+.control-bar{border-radius:60px;background:#06101eda}
+.episodeCue{border-radius:50px;overflow:hidden}
+.episodeCue.next{border-radius:22px;min-width:510px;max-width:760px;padding:15px 28px 15px 15px}
+.episodeCue img{float:left;width:164px;height:94px;object-fit:cover;border-radius:13px;margin-right:22px}
+.episodeCue.next>div{overflow:hidden}
+.episodeCue small{display:block;margin:10px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contrast .spot,.contrast #browse header{background:#05080d}
+.noGlow .heroActions .chosen,.noGlow .focused .tile{box-shadow:none}

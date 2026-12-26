@@ -1,4 +1,4 @@
-# Series 4.5.1 for Samsung TV
+# Series 5.0.2 for Samsung TV
 
 Series runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
@@ -6,7 +6,13 @@ The app uses TVmaze for series metadata and CineSrc for embedded playback. Selec
 
 Watch history, recommendations and backups stay in the app on your TV. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
 
-## New in 4.5
+## Series 5.0
+
+Home puts the current episode and its progress over full-screen artwork. Press OK to resume, Right then OK for episodes or film details, or Down for recommendations. Browse one row of five landscape cards at a time. Library contains My List only. Settings → History & ratings holds viewing history and feedback.
+
+The episode guide and player use the same gold focus treatment. The credits prompt previews the following episode. Version 5.0.2 includes the poster fallback, a wider credits prompt and a compact Skip intro button. The application ID, storage format and Custom Home integration are unchanged.
+
+## Playback markers
 
 The player offers Skip intro and Next episode using bundled [IntroDB](https://api.introdb.app/open-data/) timing data. See [the guide](Guide.md) for remote behavior and fallback timing. Contains data from IntroDB (introdb.app), available under the ODbL. The adapted database in TV/segments.js is available under the same license. No playback lookup or additional account is required for these markers.
 

@@ -76,18 +76,6 @@ function cardProgress(s){
  const completed=x?.action==='Watch again'&&!pos;
  return {key,pos,length,completed,ratio:length&&pos?Math.min(99,100*pos/length):completed?100:0};
 }
-function drawResume(card,s){
- const x=vault[s.id].next,p=cardProgress(s);
- const img=el(card,'img','');img.alt='';
- img.src=(s.id===59344&&p.key&&Number(p.key.split('-')[0])<=4?'art/'+p.key+'.jpg':s.movie?artURL(landscapes[s.movie]?.[0]||s.backdropPath):x.art&&x.art!=='icon.png'?x.art:sceneCache.get(s.id)?.[0])||poster(s);
- img.onerror=()=>{img.onerror=null;img.src=poster(s)||'icon.png'};
- const details=el(card,'div','');
- const badge=p.pos?(p.length&&pref('remaining')==='On'?Math.ceil(Math.max(0,p.length-p.pos)/60)+' min left':'Resume '+clock(p.pos)):'▶  Up next';
- el(details,'i',badge);el(details,'strong',s.name);
- el(details,'small',s.movie?'Film':x.where.split('·')[0].trim()+'  ·  '+x.title);
- if(p.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=p.ratio+'%';
- accessible(card,s.name+', '+x.title+', '+badge,card.className==='chosen');
-}
 function toggleContinue(){
  const v=vault[show.id];if(!v)return;
  v.dismissed=!v.dismissed;invalidate();

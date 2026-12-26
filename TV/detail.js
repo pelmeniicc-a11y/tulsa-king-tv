@@ -13,7 +13,7 @@ function menu(){
  img.src=stillFor(ep);
  const info=el(main,'div','','story');
  el(info,'b',[show.movie?'FILM':'SERIES',show.premiered?.slice(0,4),...(show.genres||[]).slice(0,2),show.rating?.average?'★ '+show.rating.average:''].filter(Boolean).join('   /   '));
- el(info,'h1',show.name);
+ wordmark(info,show);
  if(!show.movie)el(info,'h2',label(ep)+'    ·    '+ep[2]);
  else el(info,'p',(show.summary||'').replace(/<[^>]*>/g,''));
  const status=pos?clock(pos)+'   ·   '+Math.ceil(Math.max(0,lengthOf(ep)-pos)/60)+' min left':done(ep)?'✓ Watched':viewed(ep)?'Netflix   ·   '+viewed(ep):ep[3]+' min';

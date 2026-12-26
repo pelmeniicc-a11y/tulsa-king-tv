@@ -1,11 +1,13 @@
-# Series 4.5.1 for Samsung TV
+# Series 5.0.2 for Samsung TV
 
 Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
 ## Navigation
 
+- With a title in progress, Home opens on **Resume** or **Play**. Press OK to start. Press Right then OK for **Episodes** or film **Details**. When multiple titles are in progress, continue past either end of the buttons to switch titles.
+- Press Down for recommendations, then Up to return. Press Up from the playback buttons for the top menu. With no active title you start on a browsing row.
 - Up and Down move between shelves. Left and Right move between titles. Press Up above the first shelf to reach Home, Movies, Series, Library, Search and Settings.
-- OK opens the title page with Play or Resume highlighted. Green saves a title. Blue opens ratings. Choose a rating with Up or Down and press OK. You can also open More → Rate. The next shelf redraw uses your new preferences.
+- On a browsing row, OK opens the title page with Play or Resume highlighted. Green saves a title. Blue opens ratings. Choose a rating with Up or Down and press OK. You can also open More → Rate. The next shelf redraw uses your new preferences.
 - On the title page use Left and Right to select Play, My List or More. Press Down to choose a season with Left and Right, then Down again to choose an episode. OK plays the selected episode. More contains playback preferences and ratings. Play uses the recommendation. Green toggles watched, Red restarts, Yellow changes preferred quality, Blue toggles auto-next.
 - In playback, OK pauses or plays. Left and Right seek 15 seconds by default. Hold to accelerate on remotes that send repeated presses. Up shows timing and title information. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
 - In Movies, Yellow searches films locally. From Home, Yellow also searches TVmaze for shows. Series data and movie years may differ from a provider's listing.

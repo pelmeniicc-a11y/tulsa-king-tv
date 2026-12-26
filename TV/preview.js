@@ -23,8 +23,16 @@ function previewsOn(){return read('settings.preview')!=='off'}
 function artURL(path,size='w1280'){
  return /^\/[A-Za-z0-9]+\.jpg$/.test(path)?'https://image.tmdb.org/t/p/'+size+path:'';
 }
-function heroArt(hero,s,v){
+function heroArt(hero,s,v,prior){
+ const blend=prior?.naturalWidth&&animateUI();
+ if(blend)hero.appendChild(prior.cloneNode(false));
  const initial=el(hero,'img','','scene visible');
+ if(blend){
+  const previous=hero.firstChild;
+  initial.className='scene';
+  initial.onload=()=>{initial.classList.add('visible');setTimeout(()=>previous.remove(),800)};
+  setTimeout(()=>previous.remove(),1500);
+ }
  const ep=v?.next?.where?.match(/S(\d+) E(\d+)/);
  const still=ep&&Number(ep[1])<=4?ep[1]+'-'+Number(ep[2]):'1-1';
  const fallback=poster(s);

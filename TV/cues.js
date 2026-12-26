@@ -2,9 +2,9 @@
 // Timings are local, optional and never seek or start another episode on their own.
 const cue=el(document.body,'div','','episodeCue active');
 cue.hidden=true;
-let cueAction='',dismissedCue='',skipUntil=0;
+let cueLabel='',cueAction='',dismissedCue='',skipUntil=0;
 function resetCue(){
- cueAction=dismissedCue='';skipUntil=0;cue.hidden=true;
+ cueLabel=cueAction=dismissedCue='';skipUntil=0;cue.hidden=true;
 }
 function episodeCues(){
  if(!confirmed||blocked||show.movie||!Number.isFinite(duration)||duration<=0)return {};
@@ -27,7 +27,14 @@ function refreshCue(){
  if(cue.hidden)return;
  const text=action==='intro'?'Skip intro   ›':'Next episode   ›';
  const label=post&&action==='next'?'Scene after credits   ·   '+text:text;
- if(cue.textContent!==label){cue.textContent=label;accessible(cue,label,true)}
+ if(cueLabel===label)return;
+ cueLabel=label;cue.textContent='';cue.className=action==='next'?'episodeCue active next':'episodeCue active';
+ if(action==='next'){
+  const ep=episodes[index+1],pic=el(cue,'img','');
+  pic.alt='';pic.onerror=()=>pic.hidden=true;pic.src=stillFor(ep,true);
+  el(cue,'small','S'+ep[0]+' E'+String(ep[1]).padStart(2,'0')+'   ·   '+ep[2]);
+ }
+ el(cue,'div',label);accessible(cue,label,true);
 }
 function skipOpening(end){
  if(!end||!confirmed||blocked)return;

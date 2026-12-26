@@ -58,56 +58,77 @@ function describe(s){
  if(imp)return imp.count+' Netflix entries   ·   '+imp.date;
  return [s.premiered?.slice(0,4),s.genres?.[0],s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   ·   ');
 }
-let previousStrip;
+let heroButton=0;
+function featured(){
+ return tab===0&&searchResults===null&&row===0&&shelves[0][0]==='Continue watching';
+}
+function wordmark(parent,s){
+ const title=el(parent,'h1',s.name);
+ if(s.id===59344){
+  const logo=el(title,'img','','wordmark');logo.alt=s.name;
+  logo.onload=()=>title.classList.add('branded');logo.src='tulsa.svg';
+ }else if(s.name.length>22)title.className='longTitle';
+}
+function featureActions(hero,s,v){
+ const x=v.next,p=cardProgress(s);
+ wordmark(hero,s);
+ el(hero,'h2',s.movie?'Film':x.where.split('·')[0].trim()+'   ·   '+x.title);
+ const timeLine=el(hero,'div','','watchTime');
+ if(p.pos&&p.length)el(el(timeLine,'div','','track'),'i','').style.width=p.ratio+'%';
+ el(timeLine,'span',p.pos?(p.length&&pref('remaining')==='On'?Math.ceil(Math.max(0,p.length-p.pos)/60)+' min left':clock(p.pos)):x.action);
+ const actions=el(hero,'div','','heroActions');
+ const labels=['▶   '+(p.pos?'Resume':'Play'),s.movie?'Details':'☷   Episodes'];
+ labels.forEach((text,i)=>{
+  const on=mode==='home'&&heroButton===i;
+  accessible(el(actions,'div',text,on?'chosen':''),text+', '+s.name,on);
+ });
+ const count=shelves[0][1].length;
+ if(count>1)el(actions,'small','‹   '+(col+1)+' / '+count+'   ›');
+}
+function shelfCard(line,x,chosen,label){
+ const card=el(line,'div','',chosen?'chosen':'');
+ if(x.empty){el(card,'strong',x.action,'emptyAction');accessible(card,x.action);return}
+ const p=cardProgress(x),latest=updates[x.id]?.latest;
+ accessible(card,x.name+', '+describe(x),chosen);
+ const art=x.movie?artURL(landscapes[x.movie]?.[0]||x.backdropPath,'w780'):sceneCache.get(x.id)?.[0]||artURL(credits[x.id]?.backdrop,'w780')||(latest?.[4]&&photo(latest[4]));
+ const pic=el(card,'img','');pic.alt='';
+ const fallback=()=>{pic.onerror=()=>pic.hidden=true;pic.style.objectPosition='50% 24%';if(poster(x))pic.src=poster(x);else pic.hidden=true};
+ if(art&&art!=='icon.png'){pic.onerror=fallback;pic.src=art}else fallback();
+ const caption=el(card,'div','','caption');
+ el(caption,'strong',x.name,x.name.length>22?'compact':'');
+ if(label==='New seasons & episodes'&&latest)el(caption,'small','S'+latest[0]+' E'+latest[1]);
+ if(p.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=p.ratio+'%';
+}
 function draw(){
+ const prior=panel.querySelector('.artWindow img.visible:last-of-type');
  stopPreview();
  panel.textContent='';
  const [name,items]=shelves[row],s=items[col],v=vault[s.id];
- const mast=el(panel,'header','');el(mast,'b','S E R I E S');
+ const mast=el(panel,'header','');el(mast,'b','SERIES');
  const tabs=el(mast,'div','','tabs');
  navItems.forEach((t,i)=>accessible(el(tabs,'span',t,mode==='nav'&&nav===i?'active':i===tab?'current':''),t,mode==='nav'&&nav===i));
- const hero=el(panel,'div','','intro');
+ const hero=el(panel,'div','',featured()?'spot feature':'spot');
  if(s.empty){
-  hero.className='intro emptyHero';el(hero,'h3',s.name);el(hero,'p',s.summary);el(hero,'strong',s.action);
+  el(hero,'h1',s.name);el(hero,'p',s.summary);
  }else{
- heroArt(el(hero,'div','','artWindow'),s,v);
- el(hero,'b',[s.movie?'FILM':s.historyOnly?'HISTORY':'SERIES',s.premiered?.slice(0,4),...(s.genres||[]).slice(0,3),s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   /   '));
- el(hero,'h3',s.name);el(hero,'p',(s.summary||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')||s.cast?.join('  ·  ')||'');
- const why=name==='Because you watched '+profileCache?.strong[0]?.s.name?'Picked for fans of '+profileCache.strong[0].s.name:/^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|.* for you)/.test(name)?reason(s):'';
- el(hero,'strong',[why||describe(s),v?.saved?'✓ My List':'',feedback[s.id]?voteName(s):'',s.historyOnly?'Find a match':!mapped(s)?'Guide only':''].filter(Boolean).join('     /     '));
- }
- const first=Math.min(row,Math.max(0,shelves.length-2));
- for(let ri=first;ri<Math.min(first+2,shelves.length);ri++){
-  const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
-  const band=el(panel,'div','','band');
-  const head=el(band,'h4',label);if(label==='Top picks for you')el(head,'small',historyShows.length||extra.length?'Based on Netflix and Series activity':'Based on Series activity','source');
-  if(arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
-  const line=el(band,'div','','strip');
-  const wide=label==='Continue watching',capacity=wide?4:5;
-  if(wide)line.className='strip wide';
-  const start=Math.max(0,Math.min(at-Math.floor(capacity/2),arr.length-capacity));
-  if(ri===row){
-   const old=previousStrip;
-   if(animateUI()&&line.animate&&old?.label===label&&Math.abs(start-old.start)===1)
-    line.animate([{transform:'translateX('+((start-old.start)*48)+'px)'},{transform:'translateX(0)'}],{duration:160,easing:'ease-out'});
-   previousStrip={label,start};
+  heroArt(el(panel,'div','','artWindow'),s,v,prior);
+  if(featured())featureActions(hero,s,v);
+  else{
+   el(hero,'b',[s.movie?'FILM':s.historyOnly?'HISTORY':'SERIES',s.premiered?.slice(0,4),...(s.genres||[]).slice(0,3),s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   ·   '));
+   wordmark(hero,s);
+   el(hero,'p',(s.summary||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')||s.cast?.join('  ·  ')||'');
+   const why=name==='Because you watched '+profileCache?.strong[0]?.s.name?'Picked for fans of '+profileCache.strong[0].s.name:/^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|.* for you)/.test(name)?reason(s):'';
+   el(hero,'strong',[why||describe(s),v?.saved?'✓ My List':'',feedback[s.id]?voteName(s):'',s.historyOnly?'Find a match':!mapped(s)?'Guide only':''].filter(Boolean).join('     /     '));
   }
-  arr.slice(start,start+capacity).forEach((x,i)=>{
-   const card=el(line,'div','',mode==='home'&&ri===row&&i+start===at?'chosen':'');
-   if(x.empty){el(card,'strong',x.action,'emptyAction');accessible(card,x.action);return}
-   if(wide){drawResume(card,x);return}
-   const status=cardProgress(x);
-   accessible(card,x.name+', '+describe(x),card.className==='chosen');
-   if(status.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=status.ratio+'%';
-   const pic=el(card,'img','');pic.alt='';pic.loading='lazy';const url=poster(x);if(url)pic.src=url;else pic.hidden=true;
-   pic.onerror=()=>pic.hidden=true;
-   const details=el(card,'div','');
-   el(details,'strong',x.name);
-   const latest=updates[x.id]?.latest;
-   el(details,'small',label==='New seasons & episodes'&&latest?'Latest   S'+latest[0]+' E'+latest[1]:describe(x));
-   if(vault[x.id]?.next?.count)el(details,'i',vault[x.id].next.count+' / '+vault[x.id].next.total+' watched');
-  });
  }
+ const ri=featured()?1:row;
+ if(!shelves[ri])return;
+ const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
+ const band=el(panel,'div','','band'),head=el(band,'h4',label);
+ if(!featured()&&arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
+ const line=el(band,'div','','strip');
+ const start=Math.max(0,Math.min(at-2,arr.length-5));
+ arr.slice(start,start+5).forEach((x,i)=>shelfCard(line,x,mode==='home'&&ri===row&&i+start===at,label));
 }
 function provider(){return read('settings.provider.'+show.id)||'Auto'}
 function providerName(){return archive[show.movie]?provider():'CineSrc'}
