@@ -73,20 +73,20 @@ function hideBar(){
  remote.textContent='';
 }
 function showBar(i){
- const labels=['−15 s',playing?'Pause':'Play','+15 s',show.movie?'Film':'Episodes',muted?'Unmute':'Mute','CC','Audio'];
- barIndex=(i+labels.length)%labels.length;
- remote.textContent='';
- const bar=document.createElement('div');
- bar.style.cssText='position:absolute;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:20px;padding:24px;background:#101823ed';
- labels.forEach((text,n)=>{
-  const item=document.createElement('span');
-  item.textContent=text;
-  item.style.cssText='display:inline-block;padding:14px 21px;border-radius:12px;'+(n===barIndex?'background:#ffdfaa;color:#201d1c':'color:white');
-  bar.appendChild(item);
- });
- remote.appendChild(bar);
- clearTimeout(barTimer);
- barTimer=setTimeout(hideBar,6500);
+  const labels=['−15 s',playing?'Pause':'Play','+15 s',show.movie?'Film':'Episodes',muted?'Unmute':'Mute','CC','Audio'];
+  barIndex=(i+labels.length)%labels.length;
+  remote.textContent='';
+  const bar=document.createElement('div');
+  bar.className='control-bar';
+  labels.forEach((text,n)=>{
+   const item=document.createElement('span');
+   item.textContent=text;
+   item.className='control-item'+(n===barIndex?' active':'');
+   bar.appendChild(item);
+  });
+  remote.appendChild(bar);
+  clearTimeout(barTimer);
+  barTimer=setTimeout(hideBar,6500);
 }
 function command(command,...args){if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
 function persist(){
