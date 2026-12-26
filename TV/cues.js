@@ -7,7 +7,7 @@ const introSeen=new Set();
 let introTimer,creditCancel=false,creditTime;
 function armIntro(){
  clearTimeout(introTimer);
- const hideMs=pref('introHide')==='Never'?0:9000;
+ const hideMs=pref('introHide')==='Never'?0:(pref('introHide')==='5 seconds'?5000:9000);
  if(!hideMs)return;
  introTimer=setTimeout(()=>{
   if(cueAction==='intro'&&!cue.hidden){dismissedCue='intro';cue.hidden=true}

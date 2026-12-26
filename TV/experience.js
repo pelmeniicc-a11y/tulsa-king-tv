@@ -13,7 +13,7 @@ const prefs=[
  ['remaining','Remaining time',['On','Off']],
  ['finish','Estimated finish time',['On','Off']],
  ['introMode','Skip intro prompt',['Always','Once per episode']],
- ['introHide','Hide Skip intro after',['Never','9 seconds']]
+ ['introHide','Hide Skip intro after',['Never','5 seconds','9 seconds']]
 ];
 const options=local('settings.appearance',{});
 const pref=k=>options[k]??prefs.find(x=>x[0]===k)[2][0];
@@ -38,7 +38,7 @@ function appearance(n=0){
   const line=el(sheet,'div',name,i===n?'active':'');
   el(line,'strong','‹   '+value+'   ›');accessible(line,name+', '+value,i===n);
  });
- el(sheet,'small','Left or right to adjust   ·   Back to return');
+ el(sheet,'small','Skip intro auto-hides after the chosen time unless “Never”.   Left or right to adjust   ·   Back to return');
 }
 function appearanceKey(k){
  if([27,10009].includes(k)){settings(6);return}
@@ -119,6 +119,7 @@ if(!hits.length){
     clear.textContent='Clear';
     accessible(clear,'Clear search',false);
     clear.onclick=()=>{query='';lookup();};
+    clear.onkeydown=e=>{if(e.keyCode===13){e.preventDefault();query='';lookup();}};
    }
    return;
   }
