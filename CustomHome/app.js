@@ -201,9 +201,37 @@
   for(const [provider,adapter] of Object.entries(H.PublicCatalogs||{}))H.discoverySources[provider]=new H.PublicDiscovery({provider,validate:adapter.validate,load:adapter.load});
   H.publicDiscovery=H.discoverySources.netflix;H.disneyDiscovery=H.discoverySources.disney;
   const sources=Object.values(H.discoverySources);
-  H.discoverySources.internet={collection:()=>H.discoverySources.plex?.collection('plex')||[]};
+  // Use bundled Tulsa King artwork even when the companion is closed.
+  const tulsaKey='home.tulsa.progress';
+  let progress;
+  function acceptProgress(raw){
+   try{
+    const x=JSON.parse(raw);
+    if(!['Continue watching','Start watching','Watch again','Up next'].includes(x.action)||
+       typeof x.where!=='string'||typeof x.title!=='string'||!Number.isInteger(x.count))return;
+    progress=x;
+    storage.setItem(tulsaKey,raw);
+   }catch{}
+  }
+  try{
+   acceptProgress(storage.getItem(tulsaKey));
+   H.tulsaPort=tizen.messageport.requestTrustedLocalMessagePort('TulsaProgress');
+   H.tulsaPort.addMessagePortListener(data=>{
+    const item=data.find(x=>x.key==='progress');
+    if(item)acceptProgress(item.value);
+    if(!document.hidden&&H.art.tile?.id==='internet'&&!panel)H.art.select(H.art.tile,true);
+   });
+  }catch{}
+  H.discoverySources.internet={collection:()=>[1,2,3,4].map(n=>({
+   file:!progress?.series||progress.series==='Tulsa King'?'tulsa/season'+n+'.jpg':null,
+   image:/^https:\/\/static\.tvmaze\.com\/uploads\//.test(progress?.art)?progress.art:null,
+   title:progress?.series||'Tulsa King',
+   description:progress?progress.where+'  ·  '+progress.title:'Four seasons  ·  39 episodes  ·  Open the episode guide',
+   sourceLabel:progress?progress.action.toUpperCase()+'   /   '+progress.count+' OF '+(progress.total||39)+' WATCHED':'SERIES   /   TULSA KING',
+   category:'public_collection'
+  }))};
   let discoveryTimer=null,discoveryDisposed=false;
-  const changed=provider=>{if(!document.hidden&&!panel&&(H.art.tile?.id===provider||provider==='plex'&&H.art.tile?.id==='internet'))H.art.select(H.art.tile,true);};
+  const changed=provider=>{if(!document.hidden&&!panel&&(H.art.tile?.id===provider))H.art.select(H.art.tile,true);};
   const scheduleDiscovery=()=>{clearTimeout(discoveryTimer);if(document.hidden||discoveryDisposed)return;discoveryTimer=setTimeout(()=>{discoveryTimer=null;if(document.hidden||discoveryDisposed)return;const preferred=H.art.tile?.id==='internet'?'plex':H.art.tile?.id;const ordered=sources.slice().sort((a,b)=>Number(b.provider===preferred)-Number(a.provider===preferred));ordered.forEach(source=>source.start(changed));},1200);};
   // Cached artwork and navigation render before any public catalog downloads start.
   requestAnimationFrame(()=>requestAnimationFrame(scheduleDiscovery));

@@ -20,3 +20,11 @@ node_modules/
 *.der
 author-signature.xml
 signature*.xml
+
+# Downloaded build assets and private viewing data
+/TV/art/
+/TV/thumbs/
+/TV/covers/
+/CustomHome/assets/tulsa/
+NetflixViewingHistory*.csv
+Series-private-backup*.json

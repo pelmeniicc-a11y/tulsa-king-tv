@@ -1,7 +1,7 @@
 /* Independent browser prototype. No Tizen calls, discovery or installation code. */
 window.Home = window.Home || {};
 Home.config = {
- version: '0.4.25', schema: 2, storageKey: 'custom-home.browser.v2',
+ version: '0.4.26', schema: 2, storageKey: 'custom-home.browser.v2',
  apps: [
   {id:'netflix',label:'Netflix',kind:'app',brand:'netflix',collection:'north'},
   {id:'tet',label:'Tet+',kind:'app',brand:'tet'},
@@ -13,7 +13,7 @@ Home.config = {
   {id:'spotify',label:'Spotify',kind:'app',brand:'spotify',collection:'earth'},
   {id:'plex',label:'Plex',kind:'app',brand:'plex',collection:'ocean'},
   {id:'go3',label:'Go3',kind:'app',brand:'go3',collection:'north'},
-  {id:'internet',label:'Tulsa King',kind:'app',brand:'internet',collection:'cosmos'},
+  {id:'internet',label:'Series',kind:'app',brand:'internet',collection:'cosmos'},
   {id:'ps5',label:'PlayStation 5 Pro',kind:'hdmi',port:1,brand:'ps5',collection:'ps5'},
   {id:'pc',label:'PC',kind:'hdmi',port:2,brand:'pc',collection:'pc'}
  ],

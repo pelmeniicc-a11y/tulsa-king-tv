@@ -1,0 +1,5 @@
+Tulsa King episode data and artwork sourced via TVmaze.
+https://www.tvmaze.com/shows/59344/tulsa-king
+https://api.tvmaze.com/shows/59344/images
+Episode data adapted under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Artwork belongs to its respective rights holders.

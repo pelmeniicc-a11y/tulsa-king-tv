@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://pelmeniicc.local/custom-home" version="0.4.25" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://pelmeniicc.local/custom-home" version="0.4.27" viewmodes="maximized">
   <tizen:application id="PelmHome01.CustomHome" package="PelmHome01" required_version="7.0"/>
   <tizen:profile name="tv-samsung"/>
   <name>Custom Home</name>
@@ -34,11 +34,12 @@
   <access origin="https://beam-images.warnermediacdn.com" subdomains="false"/>
   <access origin="https://watch.plex.tv" subdomains="false"/>
   <access origin="https://metadata-static.plex.tv" subdomains="false"/>
+  <access origin="https://static.tvmaze.com" subdomains="false"/>
   <access origin="https://image.tmdb.org" subdomains="false"/>
   <access origin="https://go3.lv" subdomains="false"/>
   <access origin="https://static3.go3.tv" subdomains="false"/>
   <access origin="https://ott-reverse-proxy-prd.tet.plus" subdomains="false"/>
   <access origin="https://imgprx-prd.strm.tech" subdomains="false"/>
-  <tizen:content-security-policy>default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://dnm.nflximg.net https://disney.images.edge.bamgrid.com https://is1-ssl.mzstatic.com https://is2-ssl.mzstatic.com https://is3-ssl.mzstatic.com https://is4-ssl.mzstatic.com https://is5-ssl.mzstatic.com https://image-cdn-fa.spotifycdn.com https://image-cdn-ak.spotifycdn.com https://i.scdn.co https://i.ytimg.com https://m.media-amazon.com https://beam-images.warnermediacdn.com https://metadata-static.plex.tv https://image.tmdb.org https://static3.go3.tv https://imgprx-prd.strm.tech; connect-src https://api.open-meteo.com https://www.netflix.com https://www.disneyplus.com https://tv.apple.com https://open.spotify.com https://charts.youtube.com https://www.primevideo.com https://www.hbomax.com https://watch.plex.tv https://go3.lv https://ott-reverse-proxy-prd.tet.plus; object-src 'none'; base-uri 'self';</tizen:content-security-policy>
+  <tizen:content-security-policy>default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://static.tvmaze.com data: blob: https://dnm.nflximg.net https://disney.images.edge.bamgrid.com https://is1-ssl.mzstatic.com https://is2-ssl.mzstatic.com https://is3-ssl.mzstatic.com https://is4-ssl.mzstatic.com https://is5-ssl.mzstatic.com https://image-cdn-fa.spotifycdn.com https://image-cdn-ak.spotifycdn.com https://i.scdn.co https://i.ytimg.com https://m.media-amazon.com https://beam-images.warnermediacdn.com https://metadata-static.plex.tv https://image.tmdb.org https://static3.go3.tv https://imgprx-prd.strm.tech; connect-src https://api.open-meteo.com https://www.netflix.com https://www.disneyplus.com https://tv.apple.com https://open.spotify.com https://charts.youtube.com https://www.primevideo.com https://www.hbomax.com https://watch.plex.tv https://go3.lv https://ott-reverse-proxy-prd.tet.plus; object-src 'none'; base-uri 'self';</tizen:content-security-policy>
   <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
 </widget>
