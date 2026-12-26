@@ -1,0 +1,33 @@
+# Series 4.2.2 for Samsung TV
+
+Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Navigation
+
+- Up and Down move between shelves. Left and Right move between titles. Press Up above the first shelf to reach Home, Movies, Series, Library, Search and Settings.
+- OK opens the title page with Play or Resume highlighted. Green saves a title. Blue cycles through Like, Dislike and Clear. You can also rate from the options menu. Reopen Home to refresh recommendations.
+- On the title page use Left and Right to select Play, My List or More. Press Down to choose a season with Left and Right, then Down again to choose an episode. OK plays the selected episode. More contains playback preferences and ratings. Play uses the recommendation. Green toggles watched, Red restarts, Yellow changes preferred quality, Blue toggles auto-next.
+- In playback, OK pauses or plays. Left and Right seek 15 seconds. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
+- In Movies, Yellow searches films locally. From Home, Yellow also searches TVmaze for shows. Series data and movie years may differ from a provider's listing.
+
+## Recommendations and updates
+
+For You and Movie picks use viewing frequency, saved titles, ratings, genre and theme overlap, and available actor and creator credits. These are local ranking signals. The app does not infer a completion from a Netflix date. A title in the history-only group opens a search with its name filled in. Use the date and year to check ambiguous matches.
+
+The TV checks followed, played and imported shows when opened, skipping titles updated within 24 hours. Updates pause during playback. Use Settings → Refresh seasons & episodes for an immediate check. The new episodes shelf opens the latest qualifying aired episode. Select the normal show card to return to your prior point.
+
+## Playback choices
+
+CineSrc is the default. Choose a previously observed server from More. Auto retries a confirmed stall once. For eligible Archive classics use Provider to choose CineSrc, Archive or Auto + Archive. The last choice opts into switching to the Archive version after a 25-second active stall, even if captions are absent. An explicit provider error or blocked playback does not trigger a switch. A different cut may need Start over. Archive files have fixed quality.
+
+The playback bar offers Mute, CC and Audio. CineSrc controls its own captions and available audio languages. On direct video the app cycles exposed tracks. Night of the Living Dead has an automatic English caption file. Timing and recognition may vary. Blue toggles direct captions.
+
+## Backup and restore
+
+Settings → Save private backup creates a verified manual snapshot on the TV. A separate snapshot is made on app startup if the daily copy is missing or over 24 hours old. Restore requires two OK presses and reloads the app. It replaces current positions, watched flags, list, ratings, imported history and saved playback preferences. Undo last restore retrieves the pre-restore snapshot. Disposable metadata and server IDs are excluded.
+
+The TV snapshots are local to the app. Uninstalling or clearing storage may delete them. Keep a separate private copy for recovery. Never include personal data or signed widgets in a public repository.
+
+## Sources
+
+TVmaze supplies TV metadata. Movie records use athanasso/movie-tv-offline-database and prust/wikipedia-movie-data. See TV/CREDITS.txt for attribution and licensing. A catalogue entry is not a guarantee of stream availability.
