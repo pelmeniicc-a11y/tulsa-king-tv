@@ -90,7 +90,7 @@ function drawResume(card,s){
 }
 function toggleContinue(){
  const v=vault[show.id];if(!v)return;
- v.dismissed=!v.dismissed;
+ v.dismissed=!v.dismissed;invalidate();
  if(save('library.v1',JSON.stringify(vault)))acknowledge(v.dismissed?'Removed from Continue Watching':'Restored to Continue Watching');
  else v.dismissed=!v.dismissed;
 }
@@ -105,7 +105,7 @@ const recentQueries=()=>local('recentSearches',[]);
 function cancelSearch(){clearTimeout(liveTimer);liveId++;livePending=false}
 function findLocal(q){
  const match=s=>!s.historyOnly&&s.name.toUpperCase().includes(q);
- const tv=tab===1?[]:[...starter,...historyShows.map(x=>x.show)].filter(match);
+ const tv=tab===1?[]:[...catalogue,...historyShows.map(x=>x.show)].filter(match);
  return unique([...tv,...films.filter(match),...extra.map(x=>x.show).filter(match),...Object.values(vault).map(x=>x.show).filter(match)])
   .filter(s=>tab!==1||s.movie).sort((a,b)=>Number(b.name.toUpperCase().startsWith(q))-Number(a.name.toUpperCase().startsWith(q)));
 }
@@ -114,6 +114,7 @@ function paintSearch(){
  const left=el(sheet,'section',''),right=el(sheet,'section','','matches');
  el(left,'b',tab===1?'SEARCH FILMS':'SEARCH MOVIES & SERIES');
  el(left,'h4',query.slice(-32)+'▏');
+ if(!query&&recentQueries().length)el(left,'small','Recent   ·   '+recentQueries().join('   /   '),'recents');
  const grid=el(left,'div','','keyboard');
  letters.forEach((v,i)=>accessible(el(grid,'span',v,pick<0&&i===cursor?'active':''),v,pick<0&&i===cursor));
  el(left,'small','Right from the last column for results   ·   Find opens all');

@@ -59,3 +59,19 @@
 .still .chosen,.still .focused .tile,.still .control-item.active{transform:none}
 main{animation:openGuide .2s ease-out}
 @keyframes openGuide{from{opacity:.55}to{opacity:1}}
+
+.wide>div>.cardMeter{height:10px}
+.band .source{margin-right:auto;margin-left:24px;font-weight:400;font-size:21px}
+.band h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet.drawer>div{padding:14px 22px}
+#sheet.stats{width:1420px;padding:58px}
+.stats header{margin:28px 0 38px;gap:12px}
+.stats header span{flex:1;text-align:center;white-space:nowrap}
+#sheet.stats>div{display:flex;justify-content:space-between;align-items:center;padding:14px 28px}
+.stats strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:68%}
+.stats em{font-style:normal;color:#ffdfaa;white-space:nowrap}
+#sheet .recents{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;margin:4px 0 16px}
+.contrast .stats em,.contrast .band small,.contrast .timing{color:white}
+.contrast .timing,.contrast .control-bar,.contrast #sheet{background:#05080d}
+.noGlow .control-item.active,.noGlow .strip .chosen{box-shadow:none}
+.still .strip .chosen{transform:none}

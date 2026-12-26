@@ -1,11 +1,11 @@
-# Series 4.3.0 for Samsung TV
+# Series 4.4.0 for Samsung TV
 
 Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
 ## Navigation
 
 - Up and Down move between shelves. Left and Right move between titles. Press Up above the first shelf to reach Home, Movies, Series, Library, Search and Settings.
-- OK opens the title page with Play or Resume highlighted. Green saves a title. Blue cycles through Like, Dislike and Clear. You can also rate from the options menu. Reopen Home to refresh recommendations.
+- OK opens the title page with Play or Resume highlighted. Green saves a title. Blue opens ratings. Choose a rating with Up or Down and press OK. You can also open More → Rate. The next shelf redraw uses your new preferences.
 - On the title page use Left and Right to select Play, My List or More. Press Down to choose a season with Left and Right, then Down again to choose an episode. OK plays the selected episode. More contains playback preferences and ratings. Play uses the recommendation. Green toggles watched, Red restarts, Yellow changes preferred quality, Blue toggles auto-next.
 - In playback, OK pauses or plays. Left and Right seek 15 seconds by default. Hold to accelerate on remotes that send repeated presses. Up shows timing and title information. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
 - In Movies, Yellow searches films locally. From Home, Yellow also searches TVmaze for shows. Series data and movie years may differ from a provider's listing.
@@ -25,6 +25,22 @@ Use Left or Right to adjust each setting. Focus glow, high contrast and animatio
 - **Smart** shows progress during pause, status, seeking or controls. **Always** leaves a thin line during playback. **Minimal** shows the line only with controls. Progress requires a known duration.
 - The player bar closes after 4, 6 or 8 seconds. Seek steps are 10, 15 or 30 seconds. Remaining time and estimated finish can be switched off individually. Finish time uses the TV clock and assumes uninterrupted playback.
 - Enable Auto-next under More to advance after a confirmed episode end. Choose a 5, 10 or 15 second countdown or Immediate. OK selects Play now. Right then OK cancels, as does Back. The default countdown is 10 seconds. A provider that sends no end event cannot trigger it.
+
+## Discovery and ratings
+
+- Home shows Top picks for you when viewing data or positive preferences are available. With no history it starts with top-rated titles. Shared actors, creators, genres or themes can appear under a recommendation. Different shelves appear depending on available matches.
+- Open a title and select More → More like this for related series and films. Back from those shelves returns to the original title. Some suggestions share a cast member rather than a genre.
+- Love this has the strongest positive weight. Like favours similar titles. Dislike reduces related scores. Not interested hides the title from discovery without deleting progress. Open Library → Not interested, then Blue → Clear rating to restore it. Search and personal history remain accessible.
+- The TV considers viewing dates, distinct Netflix episode matches, completion, repeat visits, My List, explicit ratings, genres, themes, credits, decade and available language and country data. Repeated short starts may reduce a score slightly after a month. Removing a card from Continue Watching does not record a dislike. Franchise grouping uses title patterns and can miss related titles.
+- Watch again can include imported movie entries even when completion is unknown. Recently added draws from the new catalogue, sorted by premiere date. The catalogue is a snapshot, not a live list of provider releases.
+
+## Library → My activity
+
+Select the My activity card below My List. Left and Right switch between Overview, My taste, Most watched, Monthly and Recent. Up and Down page through long lists. Back returns to Library.
+
+TV time is an estimate based on confirmed playback advances since 4.4. It excludes large jumps and saves when leaving playback. Abrupt interruptions can lose time. Monthly counts use available matched episode dates and other imported entries. Duplicate episode dates may already have been collapsed by import. Most watched combines imported counts with TV episode flags, which can overlap. Recent lists the latest activity per tracked series and imported film or other entry.
+
+Activity stays on the TV and is included in private app snapshots. Older snapshots predate the new time counters. Restoring one replaces current activity along with the other saved data. Playback providers, artwork hosts and TVmaze still receive their usual playback, image, search and metadata requests.
 
 ## Recommendations and updates
 

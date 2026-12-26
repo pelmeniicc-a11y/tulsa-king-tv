@@ -3,7 +3,7 @@ const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',qual
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
 const context=vm.createContext({localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,navigator:{onLine:true}});
-for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','series','playback-ui'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','series','playback-ui'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
 vm.runInContext(`
 assert.equal(episodes.filter(done).length,19);assert.equal(recommendation(),19);assert.equal(quality,1);assert(!auto);
 handle(13);assert.equal(index,19);assert.equal(position(episodes[index]),859);handle(39);handle(39);handle(13);assert.equal(mode,'actions');handle(27);assert.equal(mode,'guide');
@@ -59,3 +59,33 @@ for(let i=0;i<3;i++){lastRepeat=Date.now()-300;jump(1,true)}
 assert.equal(pendingSeek-firstJump,60);closePlayer();
 `,context)
 console.log('PASS recent searches, clear, empty results, minimal progress and repeat acceleration')
+vm.runInContext(`
+assert.equal(catalogue.length,5000);
+assert.equal(new Set(catalogue.map(s=>s.id)).size,5000);
+assert(catalogue.every(s=>mapped(s)));
+assert(recentBoost(Date.now())>recentBoost(Date.now()-dayMs*400));
+assert.equal(family({id:'sim-1',name:'Example Film 2'}),family({id:'sim-2',name:'Example Film: The Return'}));
+tab=0;const sampleTitle=additions[0];
+assert(findLocal(sampleTitle.name.toUpperCase()).some(s=>s.id===sampleTitle.id));
+tab=0;searchResults=null;browse(true);
+const session=collection;browse();assert.strictEqual(session,collection);
+const ids=shelves.filter(x=>/^(Top picks|Because you|Movie picks|More like|Hidden gems|Something different)/.test(x[0])).flatMap(x=>x[1].map(s=>s.id));
+assert.equal(ids.length,new Set(ids).size);
+const picks44=shelves.find(x=>x[0]==='Top picks for you')[1];
+assert.equal(new Set(picks44.map(family)).size,picks44.length);
+assert(!picks44.some(x=>x.id===starter[0].id));
+const choice44=picks44[0];
+ratings(choice44);handle(13);assert.equal(voteName(choice44),'Loved');
+ratings(choice44);handle(40);handle(40);handle(40);handle(13);
+assert(hiddenTitle(choice44));assert(!recommend([choice44],[]).length);
+assert(!shelves.some(x=>x[1].some(s=>s.id===choice44.id)));
+rate(choice44,0);assert(!hiddenTitle(choice44));
+enter(starter[0]);const from=index;moreLike();assert(searchResults.length);assert(!searchResults.includes(show));
+returnToTitle();assert.equal(mode,'guide');assert.equal(index,from);
+showActivity();assert.equal(mode,'activity');handle(39);assert.equal(activityPage,1);
+assert.equal(activityRows().length,5);handle(27);assert.equal(mode,'home');
+assert(durable('activity.v1'));
+beginActivity();playing=confirmed=true;time=3;recordActivity();time=90;recordActivity();assert.equal(sessionSeconds,3);confirmed=playing=false;
+assert.equal(db['position-3-1'],'859');
+`,context)
+console.log('PASS 4.4 catalogue, recency, discovery, diversity, cache, rating, exclusion, related titles, activity, seek accounting')

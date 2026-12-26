@@ -1,4 +1,4 @@
-# Series 4.3.0 for Samsung TV
+# Series 4.4.0 for Samsung TV
 
 Series runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
@@ -6,7 +6,15 @@ The app uses TVmaze for series metadata and CineSrc for embedded playback. Selec
 
 Watch history, recommendations and backups stay in the app on your TV. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
 
-## New in 4.3
+## New in 4.4
+
+The bundled catalogue now contains 5,000 series and 10,026 films. Recommendations run on the TV. Home combines personal picks with related titles, favourite genres and exploratory shelves. Open More → More like this for related movies and series, or Library → My activity for viewing trends. See [the guide](Guide.md) for ratings, privacy and limitations.
+
+The release includes the generated [series catalogue](TV/catalogue.js), so building requires no private viewing export or metadata credentials. The catalogue joins TVmaze listings to the existing IMDb and TMDB mapping, supplements credits where available, and limits discovery to a subset of mapped shows. [Source credits and terms](TV/CREDITS.txt) apply. The artwork and episode guides for additional titles load on demand.
+
+Run the regression checks with Node using `node tools/series-test.cjs` and `node tools/series-v4-test.cjs`. They use synthetic in-memory data.
+
+## Display and playback
 
 Continue Watching shows episode artwork and progress. Browse with stronger focus cues, live search results and session memory for shelves and episode selections. Settings → Appearance & Playback includes high contrast, reduced motion, progress visibility, seek intervals and the next-episode timer.
 

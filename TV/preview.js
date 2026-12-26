@@ -28,7 +28,7 @@ function heroArt(hero,s,v){
  const ep=v?.next?.where?.match(/S(\d+) E(\d+)/);
  const still=ep&&Number(ep[1])<=4?ep[1]+'-'+Number(ep[2]):'1-1';
  const fallback=poster(s);
- const primary=s.id===59344?'art/'+still+'.jpg':s.movie?artURL(landscapes[s.movie]?.[0]):sceneCache.get(s.id)?.[0]||updates[s.id]?.latest?.[4];
+ const primary=s.id===59344?'art/'+still+'.jpg':s.movie?artURL(landscapes[s.movie]?.[0]):sceneCache.get(s.id)?.[0]||artURL(credits[s.id]?.backdrop)||updates[s.id]?.latest?.[4];
  initial.onerror=()=>{initial.onerror=null;if(primary&&fallback)initial.src=fallback;else initial.hidden=true};
  if(primary||fallback)initial.src=primary||fallback;else initial.hidden=true;
  if(mode!=='home'||document.hidden)return;

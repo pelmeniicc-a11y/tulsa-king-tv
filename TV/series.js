@@ -8,11 +8,12 @@ const vault=json('library.v1',{});
 const imported=json('netflix.v1',{});
 const historyShows=Object.values(imported).sort((a,b)=>a.order-b.order);
 const saved=id=>vault[id]?.saved;
-const compact=s=>s.movie?s:Object.fromEntries(['name','id','image','externals','genres','language','premiered','rating','averageRuntime','summary'].map(k=>[k,s[k]]));
+const compact=s=>s.movie?s:Object.fromEntries(['name','id','country','image','externals','genres','language','premiered','rating','averageRuntime','summary'].map(k=>[k,s[k]]));
 function remember(toggle=false){
  const id=show.id,old=vault[id]||{};
  vault[id]={...old,show:compact(show),...(toggle?{saved:!old.saved}:{played:Date.now(),dismissed:false,next:suggestion()})};
  if(!save('library.v1',JSON.stringify(vault))){vault[id]=old;return false}
+ invalidate();
  if(toggle)acknowledge(vault[id].saved?'Saved to My List':'Removed from My List');
  return true;
 }
@@ -69,35 +70,13 @@ let mode='home',row=0,col=0,shelves=[],query='',cursor=0,generation=0,searchResu
 const panel=$('browse'),sheet=$('sheet');
 const byTitle=(a,b)=>a.name.localeCompare(b.name);
 const unique=items=>Array.from(new Map(items.map(s=>[s.id,s])).values());
-function shelvesForHome(){
- const all=Object.values(vault).sort((a,b)=>(b.played||0)-(a.played||0));
- const recent=all.filter(x=>x.played),list=all.filter(x=>x.saved);
- const pool=unique([...starter,...all.map(x=>x.show),...historyShows.map(x=>x.show)]);
- const series=pool.filter(x=>!x.movie);
- const fresh=series.filter(unseen);
- const picks=recommend(series,all);
- const cinema=movieRows(all);
- if(tab===1)return cinema;
- if(tab===2)return [['New seasons & episodes',emptyItem('New',fresh)],['For you',picks],['Featured',starter.slice(0,42)],...genreRows(series)].filter(x=>x[1].length);
- if(tab===3)return [['My List',emptyItem('My List',list.map(x=>x.show))],['On this TV',recent.map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Browse',starter]].filter(x=>x[1].length);
- const rows=[
- ['Continue watching',recent.filter(x=>!x.dismissed&&x.next?.action!=='Watch again').map(x=>x.show)],
- ['For you',picks],cinema[0],['New seasons & episodes',fresh],['My List',list.map(x=>x.show)],
- ['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],
- ['Featured series',starter.slice(0,42)],['Recently watched',recent.map(x=>x.show)],
- ['Top rated',pool.slice().sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0)).slice(0,35)]];
- for(const g of ['Crime','Thriller','Drama','Comedy','Science-Fiction','Adventure','Mystery','Fantasy','Horror','Action','Romance'])
-  rows.push([g,pool.filter(s=>s.genres?.includes(g)).sort(byTitle)]);
- rows.push(['All titles A–Z',pool.sort(byTitle)]);
- return rows.filter(x=>x[1].length);
-}
 function el(p,tag,txt,cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=txt;p.appendChild(e);return e;
 }
 function browse(reset=false,restore=false){
  const prior=shelves[row],id=prior?.[1][col]?.id;
  mode='home';generation++;sheet.hidden=true;main.hidden=true;panel.hidden=false;
- shelves=searchResults===null?shelvesForHome():[['Series',searchResults.filter(s=>!s.movie)],['Movies',searchResults.filter(s=>s.movie)]].filter(x=>x[1].length);
+ shelves=searchResults===null?shelvesForHome():[[related?'Series like '+related.show.name:'Series',searchResults.filter(s=>!s.movie)],[related?'Films like '+related.show.name:'Movies',searchResults.filter(s=>s.movie)]].filter(x=>x[1].length);
  const desired=restore?tabMemory.get(tab):!reset?prior?.[0]:null;
  const nr=shelves.findIndex(x=>x[0]===desired);
  row=nr<0?0:nr;
@@ -110,6 +89,7 @@ function keyboard(){
  stopPreview();mode='keyboard';lookup();
 }
 async function enter(s){
+ if(s===activityCard){activityStart=activityPage=0;return showActivity()}
  if(s.empty){switchTab(s.action==='Browse titles'?0:2);if(tab===2){row=1;draw()}return}
  rememberLocation();
  stopPreview();
@@ -140,7 +120,7 @@ async function enter(s){
  note('');episodes=rows;index=recommendation();
  const remembered=episodes.findIndex(e=>idOf(e)===guideMemory.get(s.id));
  if(remembered>=0&&shelves[row][0]!=='Continue watching')index=remembered;
- mode='guide';if(shelves[row]?.[0]==='New seasons & episodes'){const fresh=episodes.findIndex(e=>idOf(e)===idOf(updates[s.id].latest));if(fresh>=0)index=fresh}menu();
+ mode='guide';if(shelves[row]?.[0]==='New seasons & episodes'&&updates[s.id]?.latest){const fresh=episodes.findIndex(e=>idOf(e)===idOf(updates[s.id].latest));if(fresh>=0)index=fresh}menu();
 }
 let option=0,choices=[];
 function actions(n=0){
@@ -151,7 +131,7 @@ function actions(n=0){
  choices=[];
  if(mapped(show))choices.push(['Start over',()=>launch(true)]);
  choices.push([done(ep)?'Mark unwatched':'Mark watched',mark],
-  ['Rate    ·    '+voteName(show),()=>{rate(show);actions(option)}]);
+  ['Rate    ·    '+voteName(show),()=>ratings(show,true)],['More like this',moreLike]);
  if(!show.movie)choices.push(['Auto-next    ·    '+(auto?'On':'Off'),()=>{auto=!auto;save('auto',auto);actions(option)}]);
  if(mapped(show)&&provider()!=='Archive')choices.push(
   ['Quality    ·    '+qualities[quality]+(quality?'p':''),()=>{quality=(quality+1)%qualities.length;save('quality',quality);actions(option)}],
@@ -164,6 +144,8 @@ function actions(n=0){
 }
 function routeKey(k){
  const back=k===27||k===10009;
+ if(mode==='activity'){if(back){lastBack=performance.now();browse()}else showActivity(k);return true}
+ if(mode==='ratings'){ratingKey(k);return true}
  if(mode==='appearance'){appearanceKey(k);return true}
  if(mode==='settings'){settingsKey(k);return true}
  if(mode==='guide')return false;
@@ -171,8 +153,10 @@ function routeKey(k){
   if(performance.now()-lastBack<350)return true;
   lastBack=performance.now();note('');
   if(mode==='keyboard'){cancelSearch();searchResults=null;browse(true,true);return true}
+  if(mode==='home'&&related){returnToTitle();return true}
   if(mode==='home'&&searchResults){cursor=39;keyboard();return true}
   if(mode==='actions'){sheet.hidden=true;mode='guide';menu()}
+  else if(mode==='nav'){mode='home';draw()}
   else if(mode==='home'&&searchResults===null&&tab!==0){switchTab(0)}
   else if(mode==='home'&&searchResults===null){try{tizen.application.getCurrentApplication().exit()}catch{}}
   else {if(mode==='home')searchResults=null;browse()}
@@ -185,6 +169,8 @@ function routeKey(k){
   return true;
  }
  if(mode==='keyboard'){searchKey(k);return true}
+ if(related&&mode==='home'&&k===38&&row===0)return true;
+ if(related&&k===405)return true;
  if(k===405||(mode==='nav'&&k===13&&nav===4)){rememberLocation();cursor=0;keyboard();return true}
  if(mode==='nav'){
   if(k===37||k===39)nav=(nav+(k===37?5:1))%6;
@@ -195,7 +181,7 @@ function routeKey(k){
  const list=shelves[row][1],s=list[col];
  if(k===13){enter(s);return true}
  if(s.empty&&[404,406].includes(k))return true;
- if(k===406){rate(s);draw();return true}
+ if(k===406){ratings(s);return true}
  if(k===404){if(s.historyOnly)return note('Match this title first');show=s;remember(true);browse();return true}
  if(k===38&&row===0){mode='nav';nav=tab}
  else if(k===38||k===40){rememberLocation();row=(row+(k===38?-1:1)+shelves.length)%shelves.length;col=rememberedColumn(shelves[row])}

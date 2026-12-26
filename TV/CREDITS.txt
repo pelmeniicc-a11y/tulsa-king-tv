@@ -13,3 +13,7 @@ Movies for private noncommercial use. https://github.com/athanasso/movie-tv-offl
 Internet Archive public domain items TheGeneral1926, HisGirlFriday and Night.Of.The.Living.Dead_1080p. English ASR track adapted from NightOfTheLivingDead_DVD5.asr.srt to WebVTT.
 Landscape metadata from https://huggingface.co/datasets/ada-datadruids/full_tmdb_movies_dataset (TMDB); film images via image.tmdb.org, series artwork via TVmaze. This product uses TMDB but is not endorsed or certified by TMDB.
 Classic trailer item identifiers and filenames in trailers.js refer to Internet Archive trailer collection records marked public domain. Each item page is https://archive.org/details/ followed by the identifier before the first slash.
+
+Series 4.4 catalogue.js includes adapted TVmaze listings (CC BY-SA 4.0) from https://api.tvmaze.com/shows and ID matches as above.
+Creator names and backdrop paths via Asaniczka, Full TMDB TV Shows Dataset, https://www.kaggle.com/datasets/asaniczka/full-tmdb-tv-shows-dataset-2023-150k-shows (ODC-By https://opendatacommons.org/licenses/by/1-0/). Credits and images remain attributable to their owners.
+Cast names from Victor Soeiro's CC0 titles and credits datasets at https://www.kaggle.com/victorsoeiro/datasets (Netflix, Disney+, HBO Max, Amazon Prime, Hulu and Paramount+). Joined by IMDb identifier. Listings are not provider availability claims.

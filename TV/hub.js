@@ -5,58 +5,11 @@ const local=(k,f)=>{try{return JSON.parse(read(k))??f}catch{return f}};
 const extra=local('netflix.extra',[]),feedback=local('feedback.v1',{}),updates=local('updates.v1',{});
 const filmHistory=new Map(extra.map(x=>[x.show.id,x]));
 const filmIndex=new Map(films.map(s=>[s.id,s]));
-function voteName(s){return ({1:'Liked','-1':'Disliked'})[feedback[s.id]?.vote]||'Not rated'}
-function rate(s){
- if(s.historyOnly)return note('Match this title first');
- const prior=feedback[s.id]?.vote;
- if(prior===-1)delete feedback[s.id];
- else feedback[s.id]={show:compact(s),vote:prior===1?-1:1};
- if(save('feedback.v1',JSON.stringify(feedback)))acknowledge(voteName(s)+'   ·   '+s.name);
-}
 function genreRows(pool){return ['Comedy','Crime','Drama','Action','Thriller','Sci-Fi','Adventure','Animation','Horror','Romance','Fantasy','Mystery','Documentary'].map(g=>[g,pool.filter(s=>s.genres?.includes(g))])}
-const themes=['detective','politic','medical','family','space','alien','gang','prison','survival','lawyer','robot','murder','spy','apocalyp','superhero','heist','police','school','mafia','sati','dystop','psycholog','hospital','supernatural'];
-function tags(s){
- const info=updates[s.id]||{},text=(s.summary||'').toLowerCase();
- return [...(s.genres||[]).map(g=>'g'+g),...(s.cast||info.cast||[]).map(n=>'a'+n),...(s.creator?[s.creator]:info.creators||[]).map(n=>'c'+n),...themes.filter(t=>text.includes(t)).map(t=>'t'+t)];
-}
-function recommend(pool,all){
- const w=new Map(),seen=new Set(),add=(s,n)=>{
-  seen.add(s.id);
-  for(const key of tags(s))w.set(key,(w.get(key)||0)+n);
- };
- for(const x of historyShows)add(x.show,Math.log2(1+x.count));
- for(const x of extra)if(x.show.movie)add(x.show,1);
- for(const x of all)if(x.played||x.saved)add(x.show,x.played?5:3);
- for(const x of Object.values(feedback))add(x.show,x.vote*16);
- const scores=[];
- for(const s of pool){
-  if(!mapped(s)||seen.has(s.id))continue;
-  const keys=tags(s);
-  let score=(s.rating?.average||6)-6;
-  for(const k of keys){
-   const n=w.get(k)||0;
-   score+=Math.sign(n)*Math.log1p(Math.abs(n))*({a:.44,c:.8,t:.27,g:.35}[k[0]]);
-  }
-  scores.push({s,score});
- }
- const picks=[];
- const top=scores.sort((a,b)=>b.score-a.score).slice(0,120);
- while(top.length&&picks.length<30){
-  const best=top.shift().s;picks.push(best);
-  for(const x of top)x.score-=.45*x.s.genres.filter(g=>best.genres.includes(g)).length;
-  top.sort((a,b)=>b.score-a.score);
- }
- return picks;
-}
-let cinemaCache,cinemaKey;
-function movieRows(all){
- const key=JSON.stringify([Object.entries(feedback).map(([id,f])=>[id,f.vote]),all.map(x=>[x.show.id,x.saved,x.played])]);
- if(key!==cinemaKey){
-  const pool=unique([...films,...extra.filter(x=>x.show.movie).map(x=>x.show)]);
-  cinemaCache=[['Movie picks',recommend(pool,all)],['Archive classics',films.filter(s=>archive[s.movie])],['Classic trailers',pool.filter(s=>trailers[s.movie])],['Recently released',pool.filter(s=>s.premiered>='2024')],...genreRows(pool),['All films',pool.slice().sort(byTitle)]].filter(x=>x[1].length);
-  cinemaKey=key;
- }
- return cinemaCache;
+const themes=['detective','politic','medical','family','space','alien','gang','prison','survival','lawyer','robot','murder','spy','apocalyp','superhero','heist','police','school','mafia','sati','dystop','psycholog','hospital','supernatural','cartel','corruption','undercover','conspiracy','assassin','military','comedy','revenge','journalist','politician','friendship','vampire','zombie','time travel','espionage','romance','rivalry','kidnapping','drug trade','courtroom','serial killer'];
+function movieRows(all,picks){
+ const pool=unique([...films,...extra.filter(x=>x.show.movie).map(x=>x.show)]).filter(x=>!hiddenTitle(x));
+ return [['Movie picks',picks],['Archive classics',films.filter(s=>archive[s.movie]&&!hiddenTitle(s))],['Classic trailers',pool.filter(s=>trailers[s.movie])],['Recently released',pool.filter(s=>s.premiered>='2024')],...genreRows(pool),['All films',pool.slice().sort(byTitle)]].filter(x=>x[1].length);
 }
 function unseen(s){
  const recent=updates[s.id]?.latest;
@@ -86,11 +39,12 @@ async function refresh(force=false){
     if(added.length)cache(s.id,tulsaEpisodes.concat(added));
    }else if(rows.length<300)cache(s.id,rows);
    updates[s.id]={at:Date.now(),latest:rows[rows.length-1],cast:(data.cast||[]).slice(0,6).map(x=>x.person.name),creators:(data.crew||[]).filter(x=>x.type==='Creator').map(x=>x.person.name)};
-   save('updates.v1',JSON.stringify(updates));changed++;
+   save('updates.v1',JSON.stringify(updates));tagCache.delete(s.id);changed++;
   }catch{if(Date.now()<waitUntil)break}
   await new Promise(resolve=>setTimeout(resolve,900));
  }
  checking=false;cinemaKey=null;
+ if(changed)invalidate();
  if(mode==='home'&&!frame&&searchResults===null&&row===0)browse();
  if(force)note('Checked '+changed+' of '+targets.length+' shows');
 }
@@ -118,13 +72,15 @@ function draw(){
  heroArt(el(hero,'div','','artWindow'),s,v);
  el(hero,'b',[s.movie?'FILM':s.historyOnly?'HISTORY':'SERIES',s.premiered?.slice(0,4),...(s.genres||[]).slice(0,3),s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   /   '));
  el(hero,'h3',s.name);el(hero,'p',(s.summary||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')||s.cast?.join('  ·  ')||'');
- el(hero,'strong',[describe(s),v?.saved?'✓ My List':'',feedback[s.id]?voteName(s):'',s.historyOnly?'Find a match':!mapped(s)?'Guide only':''].filter(Boolean).join('     /     '));
+ const why=name==='Because you watched '+profileCache?.strong[0]?.s.name?'Picked for fans of '+profileCache.strong[0].s.name:/^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|.* for you)/.test(name)?reason(s):'';
+ el(hero,'strong',[why||describe(s),v?.saved?'✓ My List':'',feedback[s.id]?voteName(s):'',s.historyOnly?'Find a match':!mapped(s)?'Guide only':''].filter(Boolean).join('     /     '));
  }
  const first=Math.min(row,Math.max(0,shelves.length-2));
  for(let ri=first;ri<Math.min(first+2,shelves.length);ri++){
   const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
   const band=el(panel,'div','','band');
-  const head=el(band,'h4',label);if(arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
+  const head=el(band,'h4',label);if(label==='Top picks for you')el(head,'small',historyShows.length||extra.length?'Based on Netflix and Series activity':'Based on Series activity','source');
+  if(arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
   const line=el(band,'div','','strip');
   const wide=label==='Continue watching',capacity=wide?4:5;
   if(wide)line.className='strip wide';
@@ -142,7 +98,7 @@ function draw(){
    const status=cardProgress(x);
    accessible(card,x.name+', '+describe(x),card.className==='chosen');
    if(status.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=status.ratio+'%';
-   const pic=el(card,'img','');const url=poster(x);if(url)pic.src=url;else pic.hidden=true;
+   const pic=el(card,'img','');pic.alt='';pic.loading='lazy';const url=poster(x);if(url)pic.src=url;else pic.hidden=true;
    pic.onerror=()=>pic.hidden=true;
    const details=el(card,'div','');
    el(details,'strong',x.name);
@@ -207,7 +163,7 @@ function direct(pos){
    lastMove=Date.now();
    if(!confirmed){confirmed=true;save('last','1-1')}
   }
-  time=video.currentTime;refreshHUD();
+  time=video.currentTime;recordActivity();refreshHUD();
   if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}
  });
  on('ended',()=>{if(confirmed){save('watched-1-1',1);save(key(),0);time=0;remember()}closePlayer()});
@@ -216,13 +172,13 @@ function direct(pos){
  remote.hidden=false;focusRemote();focusTimer=setInterval(focusRemote,400);
  monitor=setInterval(checkProgress,1000);note('Opening Internet Archive …',0);
 }
-const durable=k=>/^(library\.v1$|migration\.v1$|quality$|auto$|netflix\.(extra|v1)$|feedback\.v1$|settings\.|maze:[m]?\d+:(last$|(?:duration|position|watched)-\d+-\d+$))/.test(k);
+const durable=k=>/^(activity\.v1$|library\.v1$|migration\.v1$|quality$|auto$|netflix\.(extra|v1)$|feedback\.v1$|settings\.|maze:[m]?\d+:(last$|(?:duration|position|watched)-\d+-\d+$))/.test(k);
 function snapshot(){
  return Object.fromEntries(Object.keys(localStorage).filter(durable).map(k=>[k,read(k)]));
 }
 function restoreData(data){
  if(!data||!data['library.v1']||!data['migration.v1']||Object.keys(data).some(k=>!durable(k)||typeof data[k]!=='string'))throw Error('Invalid snapshot');
- for(const k of ['library.v1','feedback.v1','netflix.extra','netflix.v1'])if(data[k])JSON.parse(data[k]);
+ for(const k of ['activity.v1','library.v1','feedback.v1','netflix.extra','netflix.v1'])if(data[k])JSON.parse(data[k]);
  const old=snapshot();
  function replace(d){
   for(const k of Object.keys(localStorage).filter(durable))if(!(k in d))localStorage.removeItem(k);

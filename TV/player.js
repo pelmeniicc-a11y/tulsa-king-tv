@@ -100,12 +100,13 @@ function persist(){
 }
 let lastShare=0;
 function closePlayer(){
- clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
+ flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
  clearTimeout(watchdog);persist();if(confirmed)shareProgress();clearInterval(monitor);confirmed=false;if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
 }
 function launch(restart=false,alternate=false){
  stopPreview();stopCountdown();resetHUD();
  if(frame)closePlayer();
+ beginActivity();
  if(show.movie){$('sheet').hidden=true;mode='guide'}
  if(!mapped(show))return note('No verified playback ID for this series');
  blocked=false;confirmed=false;lastWrite=0;lastShare=0;
@@ -152,7 +153,7 @@ window.addEventListener('message',ev=>{
   lastMove=Date.now();
   if(!confirmed){confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
  }
- time=m.currentTime;duration=Number(m.duration)||0;refreshHUD();if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}}
+ time=m.currentTime;duration=Number(m.duration)||0;recordActivity();refreshHUD();if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}}
  break;
  case 'cinesrc:nextepisode':{
  if(m.internalNavigation)closePlayer();break}
