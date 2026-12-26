@@ -57,3 +57,22 @@ main:before{background:linear-gradient(0deg,#040b18 4%,#061123bb 32%,transparent
 .episodeCue small{display:block;margin:10px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .contrast .spot,.contrast #browse header{background:#05080d}
 .noGlow .heroActions .chosen,.noGlow .focused .tile{box-shadow:none}
+/* Living-room contrast and focus */
+.spot{bottom:423px;text-shadow:0 2px 6px #000,0 3px 20px #000c}
+.spot:not(.feature) strong{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.switchHint{font-size:23px;white-space:pre;color:#fff4db}
+.strip .chosen{transform:scale(1.055);box-shadow:0 0 42px #ffbd4973}
+.strip .match{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:#ffe0a3}
+.strip .chosen .caption{background:linear-gradient(transparent 8%,#02071592 50%,#010610fa)}
+.timeline.slim{height:6px}
+#sheet.preferences>div{padding:10px 24px;margin:6px 0}
+#sheet.nextEpisode{border-radius:24px;border:var(--rim);background:#081323f7}
+#sheet.nextEpisode span{border-radius:32px}
+.episodeCue.next{min-width:620px;max-width:900px}
+.episodeCue.next em{display:block;font:20px/1.35 Arial,sans-serif}
+.episodeCue.next small{margin:0 0 5px}
+.creditsTime{float:right;font-size:20px;margin-left:20px}
+.contrast .spot{padding:14px 22px;border-radius:20px}
+.contrast .strip>div>.caption{background:linear-gradient(transparent 15%,#000 60%)}
+.contrast .band h4{background:#05080d;padding:0 14px;border-radius:12px}
+.contrast .episodeCue.active,.contrast #sheet.nextEpisode .active{color:black!important;background:#ffdd85!important}

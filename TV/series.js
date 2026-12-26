@@ -189,7 +189,8 @@ function routeKey(k){
    if(list.length===1)return true;
    col=(col+(k===37?-1:1)+list.length)%list.length;
   }
-  heroButton=(next+2)%2;draw();return true
+  else heroMemory.set(s.id,next);
+  draw();return true
  }
  if(s.empty&&[404,406].includes(k))return true;
  if(k===406){ratings(s);return true}

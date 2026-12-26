@@ -11,7 +11,9 @@ const prefs=[
  ['jump','Seek interval',[15,10,30]],
  ['count','Next episode countdown',[10,5,15,0]],
  ['remaining','Remaining time',['On','Off']],
- ['finish','Estimated finish time',['On','Off']]
+ ['finish','Estimated finish time',['On','Off']],
+ ['introMode','Skip intro prompt',['Always','Once per episode']],
+ ['introHide','Hide Skip intro after',['Never','9 seconds']]
 ];
 const options=local('settings.appearance',{});
 const pref=k=>options[k]??prefs.find(x=>x[0]===k)[2][0];

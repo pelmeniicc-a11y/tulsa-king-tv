@@ -12,7 +12,7 @@ function rate(s,value){
   return;
  }
  invalidate();
- acknowledge(vote===-2?'Hidden from discovery':vote>0?'More like '+s.name:vote<0?'Fewer like '+s.name:'Rating cleared');
+ acknowledge(vote===-2?'Hidden from discovery':vote>0?voteName(s)+' · We’ll suggest more like this':vote<0?'Disliked · We’ll suggest fewer like this':'Rating cleared');
 }
 function ratings(s,guide=false){
  if(s.historyOnly&&!s.id.startsWith('nf'))return note('Match this title first');

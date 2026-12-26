@@ -59,6 +59,10 @@ function describe(s){
  return [s.premiered?.slice(0,4),s.genres?.[0],s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   ·   ');
 }
 let heroButton=0;
+const heroMemory=new Map();
+function restoreHero(){
+ if(featured())heroButton=heroMemory.get(shelves[row][1][col].id)??0;
+}
 function featured(){
  return tab===0&&searchResults===null&&row===0&&shelves[0][0]==='Continue watching';
 }
@@ -83,7 +87,7 @@ function featureActions(hero,s,v){
   accessible(el(actions,'div',text,on?'chosen':''),text+', '+s.name,on);
  });
  const count=shelves[0][1].length;
- if(count>1)el(actions,'small','‹   '+(col+1)+' / '+count+'   ›');
+ if(count>1)el(actions,'small','‹   '+(col+1)+' of '+count+' in progress   ›','switchHint');
 }
 function shelfCard(line,x,chosen,label){
  const card=el(line,'div','',chosen?'chosen':'');
@@ -91,15 +95,20 @@ function shelfCard(line,x,chosen,label){
  const p=cardProgress(x),latest=updates[x.id]?.latest;
  accessible(card,x.name+', '+describe(x),chosen);
  const art=x.movie?artURL(landscapes[x.movie]?.[0]||x.backdropPath,'w780'):sceneCache.get(x.id)?.[0]||artURL(credits[x.id]?.backdrop,'w780')||(latest?.[4]&&photo(latest[4]));
- const pic=el(card,'img','');pic.alt='';
+ const pic=el(card,'img','');pic.alt='';if(!chosen)pic.loading='lazy';
  const fallback=()=>{pic.onerror=()=>pic.hidden=true;pic.style.objectPosition='50% 24%';if(poster(x))pic.src=poster(x);else pic.hidden=true};
  if(art&&art!=='icon.png'){pic.onerror=fallback;pic.src=art}else fallback();
  const caption=el(card,'div','','caption');
  el(caption,'strong',x.name,x.name.length>22?'compact':'');
+ if(chosen&&recommendationShelf(label)&&reason(x))el(caption,'small',reason(x),'match');
  if(label==='New seasons & episodes'&&latest)el(caption,'small','S'+latest[0]+' E'+latest[1]);
  if(p.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=p.ratio+'%';
 }
+function recommendationShelf(name){
+ return /^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|Series like|Films like|.* for you)/.test(name);
+}
 function draw(){
+ restoreHero();
  const prior=panel.querySelector('.artWindow img.visible:last-of-type');
  stopPreview();
  panel.textContent='';
@@ -117,7 +126,7 @@ function draw(){
    el(hero,'b',[s.movie?'FILM':s.historyOnly?'HISTORY':'SERIES',s.premiered?.slice(0,4),...(s.genres||[]).slice(0,3),s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   ·   '));
    wordmark(hero,s);
    el(hero,'p',(s.summary||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')||s.cast?.join('  ·  ')||'');
-   const why=name==='Because you watched '+profileCache?.strong[0]?.s.name?'Picked for fans of '+profileCache.strong[0].s.name:/^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|.* for you)/.test(name)?reason(s):'';
+   const why=name==='Because you watched '+profileCache?.strong[0]?.s.name?'Picked for fans of '+profileCache.strong[0].s.name:recommendationShelf(name)?reason(s):'';
    el(hero,'strong',[why||describe(s),v?.saved?'✓ My List':'',feedback[s.id]?voteName(s):'',s.historyOnly?'Find a match':!mapped(s)?'Guide only':''].filter(Boolean).join('     /     '));
   }
  }
@@ -125,7 +134,10 @@ function draw(){
  if(!shelves[ri])return;
  const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
  const band=el(panel,'div','','band'),head=el(band,'h4',label);
- if(!featured()&&arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
+ if(label==='Not interested')el(head,'small','Blue → Clear rating to restore');
+ else if(tab===3)el(head,'small','Settings → History & ratings');
+ else if(tab===0&&row===0&&!featured()&&searchResults===null)el(head,'small','OK to choose a title and start watching');
+ else if(!featured()&&arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
  const line=el(band,'div','','strip');
  const start=Math.max(0,Math.min(at-2,arr.length-5));
  arr.slice(start,start+5).forEach((x,i)=>shelfCard(line,x,mode==='home'&&ri===row&&i+start===at,label));
@@ -229,7 +241,7 @@ async function backup(key){
  return item;
 }
 let setting=0,confirmRestore='',busy=false;
-function settings(n=0){
+function settings(n=8){
  sheet.className='';
  stopPreview();
  mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','SETTINGS');

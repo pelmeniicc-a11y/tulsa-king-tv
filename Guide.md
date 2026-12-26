@@ -1,6 +1,20 @@
-# Series 5.0.2 for Samsung TV
+# Series 5.1.0 for Samsung TV
 
 Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Home focus
+
+```text
+             Top menu                    Left / Right to move
+                ↑ ↓
+  ‹ title   Resume ↔ Episodes   title ›   OK to activate
+                ↑ ↓
+        Recommendations                  Left / Right to browse
+                ↑ ↓
+            More rows
+```
+
+With several titles in progress, go past either button to change titles. Home remembers each title’s selected button until the app restarts. Without an active title, Up from the first row goes directly to the top menu. Settings opens on History & ratings. On Not interested, use Blue → Clear rating to restore a title.
 
 ## Navigation
 
@@ -15,7 +29,7 @@ Open **Series** from Custom Home. The TV can run independently. Internet is requ
 ## Intro and credits
 
 - When Skip intro is visible, press OK to jump to the episode's timed intro end. Back dismisses it. Play/Pause remains available on the media key. Outside a prompt, OK still toggles playback.
-- During credits, OK on Next episode starts the next episode immediately. Back hides the prompt and lets the credits play. The existing Auto-next setting and countdown still apply at the actual end.
+- During credits, OK on Next episode starts the following episode. Left selects Keep watching, Right returns to Next episode. Left then OK dismisses the prompt. While the card is visible, dismiss it before seeking. The time shown is the estimated time to the end of the video, when enabled. A known post-credits scene takes priority. Back hides the prompt and lets the credits play. The existing Auto-next setting and countdown still apply at the actual end.
 - During series playback, Down opens the player controls. Navigate right past Audio to Next episode. Using this before the credits keeps normal progress tracking. The final available episode has no Next episode button.
 - The player uses local IntroDB timestamps. Some edits differ. If no suitable credit timestamp exists, a manual prompt appears in the final 4% (at most 75 seconds) unless credits are marked absent. Without a usable intro marker the player retains normal seeking and does not guess an intro length. A prompt alone never triggers a jump.
 
@@ -32,6 +46,8 @@ Open More → Remove from Continue Watching to hide a title without losing your 
 Typing shows local matches immediately. Outside Movies, searches of two or more characters also send the text to TVmaze after a short pause. Press Right from the last keyboard column to choose a match, or Find to browse separate Series and Movies shelves. Back returns to the keyboard. The TV stores up to four recent searches separately from watch backups. Clear them in Settings.
 
 ## Appearance & Playback
+
+Skip intro defaults to Always with no timeout. Once per episode prevents another prompt when revisiting the intro during the same app session. The optional nine-second timeout hides the button without seeking. Back dismisses it. Holding seek shows the current ×2 or ×4 speed on supported remotes.
 
 Use Left or Right to adjust each setting. Focus glow, high contrast and animations have individual switches. Reduced motion also suppresses automatic previews. The preview switch in Settings retains its value.
 

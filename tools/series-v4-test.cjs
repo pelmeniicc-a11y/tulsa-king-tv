@@ -95,11 +95,17 @@ vm.runInContext(`
 tab=0;searchResults=null;browse(true);enter(starter[0]);index=episodes.findIndex(e=>idOf(e)==='3-5');assert(index>=0);
 launch(true);playing=true;tick(297,frame,2630);assert(cue.hidden);
 tick(300,frame,2630);assert(!cue.hidden);assert.equal(cueAction,'intro');assert(!cue.className.split(' ').includes('intro'));
+const realTimeout=setTimeout;let hidePrompt;
+setTimeout=(fn,ms)=>{if(ms===9000)hidePrompt=fn};
+options.introHide='9 seconds';armIntro();hidePrompt();assert(cue.hidden);assert.equal(time,300);
+options.introHide='Never';setTimeout=realTimeout;
+options.introMode='Once per episode';tick(390,frame,2630);tick(310,frame,2630);assert(cue.hidden);
+options.introMode='Always';tick(390,frame,2630);tick(300,frame,2630);assert(!cue.hidden);
 let seekTarget=0;frame.contentWindow.postMessage=m=>{if(m.command==='seek')seekTarget=m.args[0]};
 handle(13);assert.equal(seekTarget,363);assert.equal(time,300);assert(cue.hidden);
 tick(371,frame,2630);skipUntil=0;tick(2561,frame,2630);assert(cue.hidden);
 tick(2563,frame,2630);assert(!cue.hidden);assert.equal(cueAction,'next');
-handle(10009);assert(cue.hidden);assert(frame);tick(2564,frame,2630);assert(cue.hidden);
+handle(37);assert(creditCancel);handle(39);assert(!creditCancel);handle(37);handle(13);assert(cue.hidden);assert(frame);tick(2564,frame,2630);assert(cue.hidden);
 tick(2200,frame,2630);tick(2565,frame,2630);assert(!cue.hidden);
 auto=false;handle(13);assert(frame);assert.equal(idOf(episodes[index]),'3-6');assert(done(episodes[index-1]));
 playing=true;tick(100,frame,2300);showBar(7);handle(13);assert.equal(idOf(episodes[index]),'3-7');assert(!done(episodes[index-1]));
@@ -115,7 +121,7 @@ switchTab(3);assert.equal(shelves.length,1);
 console.log('PASS Library contains only My List, history accessible via Settings')
 vm.runInContext(`
 tab=0;searchResults=null;
-const resumeFilm=films[0];
+heroMemory.clear();const resumeFilm=films[0];
 vault[resumeFilm.id]={show:resumeFilm,played:Date.now()+10000,next:{where:'Film',title:resumeFilm.name,action:'Continue watching'}};
 db['maze:'+resumeFilm.id+':position-1-1']='91';
 db['maze:'+resumeFilm.id+':duration-1-1']='5800';
@@ -124,7 +130,11 @@ assert(featured());assert.equal(shelves[0][1][0].id,resumeFilm.id);assert(shelve
 handle(39);assert.equal(heroButton,1);handle(39);assert.equal(col,1);assert.equal(heroButton,0);
 handle(37);assert.equal(col,0);assert.equal(heroButton,1);handle(37);handle(13);
 assert.equal(show.id,resumeFilm.id);assert.equal(resumeAt,91);closePlayer();
+const warmed=profileCache,tagCount=tagCache.size;
+switchTab(1);switchTab(3);switchTab(0);assert.strictEqual(profileCache,warmed);assert(tagCache.size>=tagCount);
+settings();assert.equal(setting,8);handle(27);
 Object.values(vault).forEach(item=>item.dismissed=true);invalidate();browse(true);
 assert(!featured());handle(13);assert(!frame);
 `,context)
 console.log('PASS 5.0 multiple active titles, movie resume, browsing without Continue Watching')
+console.log('PASS 5.1 intro timeout, repeat preference, credits cancel, session focus, cache reuse and history shortcut')

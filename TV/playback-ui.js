@@ -58,11 +58,12 @@ function jump(direction,repeat){
  if(repeat&&now-lastRepeat<230)return;
  held=repeat&&direction===lastDirection&&now-lastRepeat<650?held+1:0;
  lastRepeat=now;lastDirection=direction;
- const delta=direction*pref('jump')*(held>=7?4:held>=3?2:1);
+ const speed=held>=7?4:held>=3?2:1;
+ const delta=direction*pref('jump')*speed;
  const base=now-lastSeek<1100?pendingSeek:time;
  pendingSeek=Math.max(0,Math.min(duration||Infinity,base+delta));lastSeek=now;
  command('seek',pendingSeek);
- skipBadge.textContent=(direction>0?'+':'−')+Math.abs(delta)+' s     ·     '+playerTime(pendingSeek);
+ skipBadge.textContent=(speed>1?'×'+speed+'   ':'')+(direction>0?'+':'−')+Math.abs(delta)+' s     ·     '+playerTime(pendingSeek);
  reveal(1300);
 }
 function stopCountdown(){
@@ -82,7 +83,7 @@ function paintNext(){
  const ep=episodes[index+1];
  sheet.className='nextEpisode';sheet.hidden=false;sheet.textContent='';
  const art=el(sheet,'img','');art.src=stillFor(ep,true);art.alt='';
- el(sheet,'b','NEXT   /   '+label(ep)+'   ·   '+seconds+' s');
+ el(sheet,'b','NEXT EPISODE   ·   '+label(ep)+'   ·   '+seconds+' s');
  el(sheet,'h4',ep[2]);
  ['Play now','Cancel'].forEach((txt,i)=>accessible(el(sheet,'span',txt,Number(cancelSelected)===i?'active':''),txt,Number(cancelSelected)===i));
  clearTimeout(nextTimer);nextTimer=setTimeout(paintNext,Math.min(1000,nextDeadline-Date.now()));

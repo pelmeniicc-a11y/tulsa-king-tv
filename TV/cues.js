@@ -3,7 +3,17 @@
 const cue=el(document.body,'div','','episodeCue active');
 cue.hidden=true;
 let cueLabel='',cueAction='',dismissedCue='',skipUntil=0;
+const introSeen=new Set();
+let introTimer,creditCancel=false,creditTime;
+function armIntro(){
+ clearTimeout(introTimer);
+ if(pref('introHide')==='Never')return;
+ introTimer=setTimeout(()=>{
+  if(cueAction==='intro'&&!cue.hidden){dismissedCue='intro';cue.hidden=true}
+ },9000);
+}
 function resetCue(){
+ clearTimeout(introTimer);creditCancel=false;
  cueLabel=cueAction=dismissedCue='';skipUntil=0;cue.hidden=true;
 }
 function episodeCues(){
@@ -21,20 +31,36 @@ function refreshCue(){
  const {intro,credits,post}=episodeCues();
  const action=intro?'intro':credits?'next':'';
  if(dismissedCue!==action)dismissedCue='';
+ if(action!==cueAction){
+  creditCancel=false;
+  clearTimeout(introTimer);
+  if(action==='intro'&&pref('introMode')!=='Always'&&introSeen.has(show.id+':'+idOf(episodes[index])))dismissedCue='intro';
+ }
+ const wasIntro=cueAction==='intro'&&!cue.hidden;
  cueAction=action;
  cue.hidden=!frame||!playing||pausedByPlayer||document.hidden||barIndex>=0||!action||
   dismissedCue===action||Date.now()<skipUntil||Date.now()-lastSeek<1200;
- if(cue.hidden)return;
+ if(cue.hidden){clearTimeout(introTimer);return}
+ if(action==='intro'&&!wasIntro){
+  introSeen.add(show.id+':'+idOf(episodes[index]));armIntro();
+ }
  const text=action==='intro'?'Skip intro   ›':'Next episode   ›';
- const label=post&&action==='next'?'Scene after credits   ·   '+text:text;
- if(cueLabel===label)return;
+ const label=creditCancel?'Keep watching':text;
+ const remaining=post?'Scene after credits':pref('remaining')==='On'?playerTime(Math.ceil(Math.max(0,duration-time)))+' left':'';
+ if(cueLabel===label){
+  if(action==='next')creditTime.textContent=remaining;
+  return;
+ }
  cueLabel=label;cue.textContent='';cue.className=action==='next'?'episodeCue active next':'episodeCue active';
  if(action==='next'){
   const ep=episodes[index+1],pic=el(cue,'img','');
   pic.alt='';pic.onerror=()=>pic.hidden=true;pic.src=stillFor(ep,true);
+  creditTime=el(cue,'span',remaining,'creditsTime');
   el(cue,'small','S'+ep[0]+' E'+String(ep[1]).padStart(2,'0')+'   ·   '+ep[2]);
  }
- el(cue,'div',label);accessible(cue,label,true);
+ el(cue,'div',label);
+ if(action==='next')el(cue,'em',creditCancel?'Next episode  ›':'‹  Keep watching');
+ accessible(cue,label,true);
 }
 function skipOpening(end){
  if(!end||!confirmed||blocked)return;
@@ -49,7 +75,11 @@ function advanceEpisode(){
 }
 function handleCue(k){
  if(cue.hidden||barIndex>=0||!frame)return false;
- if(k===27||k===10009){
+ if(cueAction==='intro')armIntro();
+ if(cueAction==='next'&&(k===37||k===39)){
+  creditCancel=k===37;refreshCue();return true;
+ }
+ if(k===27||k===10009||(creditCancel&&k===13)){
   lastBack=performance.now();dismissedCue=cueAction;cue.hidden=true;return true;
  }
  if(k!==13)return false;

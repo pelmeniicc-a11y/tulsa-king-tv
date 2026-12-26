@@ -1,10 +1,14 @@
-# Series 5.0.2 for Samsung TV
+# Series 5.1.0 for Samsung TV
 
 Series runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Watch history, recommendations and backups stay in the app on your TV. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Series 5.1
+
+Home remembers the selected button for each title during the session. Focused recommendations show a reason when one is available. Settings opens on History & ratings. Appearance & Playback includes optional intro prompt timing. The credits card shows time remaining and lets you keep watching. See the [remote guide](Guide.md) for focus and playback controls.
 
 ## Series 5.0
 
