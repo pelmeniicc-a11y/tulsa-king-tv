@@ -188,6 +188,7 @@ function routeKey(k){
   if(next<0||next>1){
    if(list.length===1)return true;
    col=(col+(k===37?-1:1)+list.length)%list.length;
+   note('Title   '+(col+1)+' of '+list.length+' in progress',1400);
   }
   else heroMemory.set(s.id,next);
   draw();return true
