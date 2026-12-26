@@ -1,18 +1,40 @@
-# Series 5.1.0 for Samsung TV
+# Series 6.0 for Samsung TV and macOS
 
 Series runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
-Watch history, recommendations and backups stay in the app on your TV. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Series 6.0
+
+Open **Series** on either device. In Settings, **Series Cloud** shows the sync state. Select it to sync now. Watch history, Netflix imports, My List, ratings, activity and resume positions sync across devices. Playback preferences, provider choices, searches and artwork caches stay on each device. Library continues to show My List only.
+
+On Mac, use the mouse or arrow keys and Return, Space to pause, Escape to go back, Command-F to search, and Control-Command-F for full screen. AirPlay and Picture in Picture depend on native video support. The embedded provider controls its own media.
+
+Open **Series → Series Cloud** on the enrolled owner Mac. Paste the one-time code into the dashboard. Use it to review history, disconnect devices and export a private backup. Import and restore replace the shared library. Export first and let any pending offline edits finish syncing.
+
+See [cloud setup and builds](Cloud/README.md).
+
+## Playback and responsiveness in 5.3.1
+
+Movie playback prefers Thunder. Series rejects Nebula for movies because it can supply a dubbed soundtrack with no English alternative. TV episodes keep their existing server selection. CineSrc controls the tracks inside its embedded player. Its [documented interface](https://cinesrc.st/docs) supports server preference but does not expose a language selector or guarantee English audio and captions.
+
+For embedded playback, press Down, select **Try other audio** and press OK to switch sources. This restarts the player at the saved position and remembers the server choice for that title. Different sources may offer different cuts, languages or resolutions. Use More on the title page to choose another server. The native Archive player selects English audio and caption tracks when identified. Some Archive films have only an unlabelled original soundtrack.
+
+The app reuses Home elements for focus changes, delays large artwork requests during rapid navigation and keeps cached recommendations for ordinary position updates.
+
+## Series 5.2
+
+Continue watching shows up to three active titles side by side. Left and Right select a title. OK plays it, Up selects Episodes or Details and Down browses recommendations. Focus stays on your choice until you move it.
 
 ## Series 5.1
 
-Home remembers the selected button for each title during the session; wrapping past Resume/Episodes shows “Title n of m in progress”. Focused recommendations show a reason when one is available. Settings opens on History & ratings. Appearance & Playback includes optional intro prompt timing and a **Hide Skip intro after** control (Never / 9 seconds). The credits card shows time remaining and lets you keep watching. See the [remote guide](Guide.md) for focus and playback controls.
+Focused recommendations show a reason when one is available. Settings opens on History & ratings. Appearance & Playback includes optional intro prompt timing and a **Hide Skip intro after** control (Never / 5 seconds / 9 seconds). The credits card shows time remaining and lets you keep watching. See the [remote guide](Guide.md) for focus and playback controls.
 
 ## Series 5.0
 
-Home puts the current episode and its progress over full-screen artwork. Press OK to resume, Right then OK for episodes or film details, or Down for recommendations. Browse one row of five landscape cards at a time. Library contains My List only. Settings → History & ratings holds viewing history and feedback.
+Home puts the current episode and its progress over full-screen artwork. Press OK to resume, or Down for recommendations. Browse one row of five landscape cards at a time. Library contains My List only. Settings → History & ratings holds viewing history and feedback.
 
 The episode guide and player use the same gold focus treatment. The credits prompt previews the following episode. Version 5.0.2 includes the poster fallback, a wider credits prompt and a compact Skip intro button. The application ID, storage format and Custom Home integration are unchanged.
 

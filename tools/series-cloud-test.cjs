@@ -1,0 +1,48 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync('TV/sync.js','utf8');
+const item={show:{name:'Sample'},saved:true,played:1,next:{where:'Episode 1'}};
+const initial={'library.v1':JSON.stringify({1:item}),'feedback.v1':'{}','netflix.v1':'{ "10": {}, "1": {} }','maze:1:position-1-1':'40'};
+let rev=1,data=initial,offline=false;
+function client(){
+ const storage=Object.assign(Object.create({
+  setItem(k,v){this[k]=v},getItem(k){return this[k]??null},removeItem(k){delete this[k]}
+ }),{'cloud.device':'mock','settings.preview':'off','migration.v1':'1'});
+ const w={addEventListener(){}};
+ const context={window:w,localStorage:storage,document:w,location:{reload(){}},frame:null,mode:'home',
+  AbortController,setInterval(){},setTimeout(){},clearTimeout(){},durable:k=>!k.startsWith('cloud.'),
+  async fetch(_,params){
+   if(offline)throw Error();
+   const request=JSON.parse(params.body);
+   let reply={rev};
+   if(request.rev!==rev)reply.data=data;
+   else if(request.data){data=request.data;reply={accepted:true,rev:++rev}}
+   return {ok:true,json:async()=>reply};
+  }};
+ vm.runInNewContext(source,context);
+ return {sync:w.SeriesCloud.sync,storage,context};
+}
+(async()=>{
+ const tv=client(),mac=client();
+ await tv.sync();await mac.sync();
+ assert.equal(mac.storage['maze:1:position-1-1'],'40');
+ offline=true;
+ tv.storage['library.v1']=JSON.stringify({1:{...item,saved:false}});
+ tv.storage['feedback.v1']=JSON.stringify({1:{vote:2}});
+ await tv.sync();assert.equal(rev,1);
+ offline=false;
+ mac.storage['library.v1']=JSON.stringify({1:{...item,played:2,next:{where:'Episode 2'}}});
+ mac.storage['maze:1:position-1-1']='80';
+ await mac.sync();await tv.sync();await tv.sync();
+ assert.equal(JSON.parse(data['library.v1'])[1].saved,false);
+ assert.equal(JSON.parse(data['library.v1'])[1].played,2);
+ assert.equal(tv.storage['maze:1:position-1-1'],'80');
+ assert.equal(tv.storage['netflix.v1'],initial['netflix.v1']);
+ mac.context.frame={};await mac.sync();assert.equal(mac.storage['feedback.v1'],'{}');
+ mac.context.frame=null;await mac.sync();
+ assert.equal(JSON.parse(mac.storage['feedback.v1'])[1].vote,2);
+ assert.equal(mac.storage['settings.preview'],'off');
+ assert(!Object.keys(data).some(k=>/^(cloud|migration|settings)/.test(k)));
+ tv.storage['maze:1:position-1-1']='90';mac.storage['maze:1:position-1-1']='50';
+ await tv.sync();await mac.sync();assert.equal(mac.storage['maze:1:position-1-1'],'90');
+ console.log('PASS offline recovery, two-way merge, stale conflicts, playback deferral, settings isolation');
+})().catch(err=>{console.error(err);process.exitCode=1});

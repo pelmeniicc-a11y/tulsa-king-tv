@@ -1,14 +1,14 @@
 /* Series 5 • Samsung 1920 × 1080 stage */
 :root{--gold:linear-gradient(180deg,#ffcf66,#efa321);--glass:rgba(7,16,31,.79);--rim:1px solid #ffffff36}
 #browse{padding:0;background:#081324;overflow:hidden}
-#browse header,.control-bar,#sheet{background:var(--glass);border:var(--rim);backdrop-filter:blur(22px)}
+#browse header,.control-bar,#sheet{background:var(--glass);border:var(--rim);}
 #browse header{position:absolute;top:30px;left:50%;transform:translateX(-50%);height:80px;padding:0 12px 0 38px;border-radius:48px;color:white;white-space:nowrap;font-size:27px}
 #browse header b{font-size:33px;letter-spacing:5px;color:#fff9ef;margin-right:34px}
 .tabs{gap:4px}
 .tabs span{border-radius:34px;padding:13px 26px}
 .tabs .current{color:white;background:#ffffff38;box-shadow:none}
 .artWindow{height:100%;background:#081324}
-.artWindow .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%;opacity:0;transition:opacity .72s ease}
+.artWindow .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%;opacity:0;transition:opacity .22s ease}
 .artWindow .visible{opacity:1}
 .artWindow:after{z-index:1;background:linear-gradient(0deg,#050912ee,rgba(5,9,18,.53) 33%,transparent 55%,transparent 80%,#04102296),linear-gradient(90deg,#030d1df0,#06132aaa 31%,transparent 69%)}
 .clipTag{position:absolute;right:80px;bottom:40%;z-index:2;background:var(--glass);font-size:18px;letter-spacing:3px;padding:12px 20px;border-radius:22px}
@@ -60,7 +60,6 @@ main:before{background:linear-gradient(0deg,#040b18 4%,#061123bb 32%,transparent
 /* Living-room contrast and focus */
 .spot{bottom:423px;text-shadow:0 2px 6px #000,0 3px 20px #000c}
 .spot:not(.feature) strong{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
-.switchHint{font-size:23px;white-space:pre;color:#fff4db}
 .strip .chosen{transform:scale(1.055);box-shadow:0 0 42px #ffbd4973}
 .strip .match{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:#ffe0a3}
 .strip .chosen .caption{background:linear-gradient(transparent 8%,#02071592 50%,#010610fa)}
@@ -76,3 +75,23 @@ main:before{background:linear-gradient(0deg,#040b18 4%,#061123bb 32%,transparent
 .contrast .strip>div>.caption{background:linear-gradient(transparent 15%,#000 60%)}
 .contrast .band h4{background:#05080d;padding:0 14px;border-radius:12px}
 .contrast .episodeCue.active,.contrast #sheet.nextEpisode .active{color:black!important;background:#ffdd85!important}
+/* Multiple titles in progress */
+.multi .wordmark{width:505px}
+.multi h1{font-size:72px;margin:12px 0}
+.multi h1.longTitle{font-size:56px}
+.multi h2{font-size:34px;margin-bottom:12px}
+.multi .watchTime{height:52px;margin-bottom:20px}
+.multi .track{width:305px}
+.guideLink{padding:9px 24px;border-radius:32px;background:#07101ddd;border:2px solid #ffffff99;font-weight:bold}
+.resumeHeading{font-size:28px;font-weight:bold;margin:0 0 15px}
+.resumeRow{display:flex;gap:22px;width:1544px}
+.resumeRow>div{display:flex;align-items:center;width:496px;height:118px;background:#081324eb;border:2px solid #ffffff50;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px #0006}
+.resumeRow img{width:157px;height:100%;object-fit:cover}
+.resumeRow>div>div{min-width:0;padding:0 20px}
+.resumeRow strong,.resumeRow span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resumeRow strong{font-size:27px;color:inherit;margin-bottom:9px}
+.resumeRow span{font-size:23px}
+.resumeRow .chosen,.guideLink.chosen{color:#140e02;background:var(--gold);text-shadow:none;border-color:#ffe0a2}
+.resumeRow .chosen{box-shadow:0 0 26px #ffbd495e;transform:scale(1.025)}
+.noGlow .resumeRow .chosen{box-shadow:none}
+.still .resumeRow .chosen{transform:none}

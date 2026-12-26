@@ -138,6 +138,16 @@ function reason(s){
  }
  reasons.set(s.id,text);return text;
 }
+function bumpProgressRows(title){
+ if(!collection)return;
+ for(const [section,label] of [[0,'Continue watching'],[0,'Recently watched'],[5,'On this TV']]){
+  const row=collection.sections[section].find(r=>r[0]===label);
+  if(!row||!row[1].some(x=>x.id===title.id)){invalidate();return}
+  // Preserve the currently displayed list until browse() restores its selection.
+  if(row[1][0].id!==title.id)collection.sections[section]=collection.sections[section].map(r=>
+   r===row?[label,[title,...row[1].filter(x=>x.id!==title.id)]]:r);
+ }
+}
 function shelvesForHome(){
  const today=Math.floor(Date.now()/dayMs);
  if(!collection||collection.day!==today){

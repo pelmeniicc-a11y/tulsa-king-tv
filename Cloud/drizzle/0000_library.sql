@@ -1,0 +1,5 @@
+CREATE TABLE devices (hash TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL, label TEXT NOT NULL, admin INTEGER NOT NULL, seen INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0);
+--> statement-breakpoint
+CREATE TABLE tickets (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+--> statement-breakpoint
+CREATE TABLE revisions (rev INTEGER PRIMARY KEY, payload TEXT NOT NULL, stamp INTEGER NOT NULL, author TEXT NOT NULL);

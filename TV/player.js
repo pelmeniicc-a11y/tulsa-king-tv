@@ -62,6 +62,7 @@ remote.setAttribute('aria-label','Playback controls');
 remote.style.cssText='position:fixed;inset:0;outline:none;z-index:1;pointer-events:none';
 remote.hidden=true;
 document.body.appendChild(remote);
+let activeSource='';
 let focusTimer,barIndex=-1,barTimer,lastBack=-1000;
 function focusRemote(){
  if(frame&&!document.hidden&&document.activeElement!==remote)remote.focus();
@@ -73,7 +74,7 @@ function hideBar(){
  remote.textContent='';refreshHUD();
 }
 function showBar(i){
-  const labels=['−'+pref('jump')+' s',playing?'Pause':'Play','+'+pref('jump')+' s',show.movie?'Film':'Episodes',muted?'Unmute':'Mute','CC','Audio'];
+  const labels=['−'+pref('jump')+' s',playing?'Pause':'Play','+'+pref('jump')+' s',show.movie?'Film':'Episodes',muted?'Unmute':'Mute','CC',native()?'Audio':'Try other audio'];
   if(!show.movie&&confirmed&&!blocked){
    if(episodes[index+1])labels.push('Next episode');
    if(episodeCues().intro)labels.push('Skip intro');
@@ -117,7 +118,7 @@ function hideLoading(){
 }
 function closePlayer(){
  flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
- clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();clearInterval(monitor);confirmed=false;if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
+ clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();clearInterval(monitor);confirmed=false;if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
 }
 function launch(restart=false,alternate=false){
  stopPreview();stopCountdown();resetHUD();
@@ -133,7 +134,9 @@ function launch(restart=false,alternate=false){
  const url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
  const params={s,e,autoplay:true,autonext:false,continueprompt:false,back:'close',seek:pref("jump")};
  if(show.movie){delete params.s;delete params.e;delete params.autonext}
- const preferred=read('server');
+ activeSource='';
+ const preferred=preferredSource();
+ if(show.movie||muted)params.muted=true;
  if(preferred&&servers().includes(preferred)){params.lastserver=preferred;params.prioritize=true}
  if(pos)params.t=pos;if(quality)params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
@@ -155,11 +158,18 @@ window.addEventListener('message',ev=>{
  const m=ev.data;
  switch(m.type){
  case 'cinesrc:sourceused':
+ if(show.movie&&m.sourceId==='nebula'){
+  // This fallback can serve a Russian dub as the only audio track.
+  command('setMuted',true);closePlayer();
+  note('Movie source unavailable in English · Choose another server in More',6000);return;
+ }
+ activeSource=String(m.sourceId);
+ if(show.movie&&ready)command('setMuted',muted);
  if(/^[a-zA-Z0-9_-]{1,48}$/.test(String(m.sourceId))&&['string','number'].includes(typeof m.sourceId))save('servers',JSON.stringify([...new Set([...servers(),String(m.sourceId)])].slice(-10)));
  break;
- case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted);command('setVolume',1);command('play');if(show.movie){command('setAudioLanguage',['en']);command('setSubtitleLanguage',['en'])}break;
+ case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted||(!!show.movie&&!activeSource));command('setVolume',1);command('play');break;
  case 'cinesrc:play':playing=true;lastMove=Date.now();focusRemote();clearTimeout(watchdog);hideLoading();note('');playerState(false);break;
- case 'cinesrc:pause':playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();break;
+ case 'cinesrc:pause':playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();break;
  case 'cinesrc:timeupdate':
  if(Number.isFinite(m.currentTime)&&m.currentTime>=0){
  if(m.currentTime>0)hideLoading();

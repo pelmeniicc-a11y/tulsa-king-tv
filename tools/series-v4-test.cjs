@@ -133,8 +133,11 @@ db['maze:'+resumeFilm.id+':position-1-1']='91';
 db['maze:'+resumeFilm.id+':duration-1-1']='5800';
 invalidate();browse(true);
 assert(featured());assert.equal(shelves[0][1][0].id,resumeFilm.id);assert(shelves[0][1].length>1);
-handle(39);assert.equal(heroButton,1);handle(39);assert.equal(col,1);assert.equal(heroButton,0);
-handle(37);assert.equal(col,0);assert.equal(heroButton,1);handle(37);handle(13);
+handle(39);assert.equal(col,1);assert.equal(heroButton,0);
+handle(38);assert.equal(heroButton,1);handle(38);assert.equal(mode,'nav');
+handle(40);handle(40);assert.equal(heroButton,0);assert.equal(row,0);
+handle(40);assert.equal(row,1);handle(38);assert.equal(col,1);
+handle(37);assert.equal(col,0);assert.equal(heroButton,0);handle(13);
 assert.equal(show.id,resumeFilm.id);assert.equal(resumeAt,91);closePlayer();
 const warmed=profileCache,tagCount=tagCache.size;
 switchTab(1);switchTab(3);switchTab(0);assert.strictEqual(profileCache,warmed);assert(tagCache.size>=tagCount);
@@ -144,3 +147,28 @@ assert(!featured());handle(13);assert(!frame);
 `,context)
 console.log('PASS 5.0 multiple active titles, movie resume, browsing without Continue Watching')
 console.log('PASS 5.1 intro timeout, repeat preference, credits cancel, session focus, cache reuse and history shortcut')
+vm.runInContext(`
+show=films[0];episodes=[[1,1,show.name,90]];index=0;
+save('server','nebula');launch();
+assert.equal(new URL(frame.src).searchParams.get('lastserver'),'thunder');
+assert.equal(new URL(frame.src).searchParams.get('muted'),'true');
+const sourceEvent=id=>listeners.message({origin:originURL,source:frame.contentWindow,data:{type:'cinesrc:sourceused',sourceId:id}});
+sourceEvent('thunder');assert.equal(activeSource,'thunder');
+sourceEvent('nebula');assert(!frame);
+const v={audioTracks:[{language:'rus',enabled:true},{language:'eng',enabled:false}],textTracks:[{kind:'subtitles',language:'ru',mode:'showing'},{kind:'captions',language:'en-US',mode:'disabled'}]};
+forceEnglish(v);
+assert(v.audioTracks[1].enabled&&!v.audioTracks[0].enabled);
+assert.equal(v.textTracks[1].mode,'showing');assert.equal(v.textTracks[0].mode,'disabled');
+assert(!englishTrack({language:'rus',label:'English'}));
+assert(englishTrack({language:'en-GB'}));
+`,context)
+console.log('PASS 5.3 movie source preference, fallback rejection and native English tracks')
+vm.runInContext(`
+show=starter[0];episodes=tulsaEpisodes;index=19;tab=0;
+save('last',idOf(episodes[index]));save(key(),120);remember();browse(true);
+const cachedProgress=collection;
+save(key(),135);remember();assert.strictEqual(collection,cachedProgress);
+assert.equal(cardProgress(show).pos,135);
+remember(true);assert(!collection);
+`,context)
+console.log('PASS 5.3.1 progress cache reuse and invalidation on list edits')

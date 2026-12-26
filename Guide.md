@@ -1,25 +1,45 @@
-# Series 5.1.0 for Samsung TV
+# Series 6.0 for Samsung TV and macOS
 
 Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Series 6.0
+
+Open **Series** on either device. In Settings, **Series Cloud** shows the sync state. Select it to sync now. Watch history, Netflix imports, My List, ratings, activity and resume positions sync across devices. Playback preferences, provider choices, searches and artwork caches stay on each device. Library continues to show My List only.
+
+On Mac, use the mouse or arrow keys and Return, Space to pause, Escape to go back, Command-F to search, and Control-Command-F for full screen. AirPlay and Picture in Picture depend on native video support. The embedded provider controls its own media.
+
+Open **Series → Series Cloud** on the enrolled owner Mac. Paste the one-time code into the dashboard. Use it to review history, disconnect devices and export a private backup. Import and restore replace the shared library. Export first and let any pending offline edits finish syncing.
+
+See [cloud setup and builds](Cloud/README.md).
+
+## Playback and responsiveness in 5.3.1
+
+Movie playback prefers Thunder. Series rejects Nebula for movies because it can supply a dubbed soundtrack with no English alternative. TV episodes keep their existing server selection. CineSrc controls the tracks inside its embedded player. Its [documented interface](https://cinesrc.st/docs) supports server preference but does not expose a language selector or guarantee English audio and captions.
+
+For embedded playback, press Down, select **Try other audio** and press OK to switch sources. This restarts the player at the saved position and remembers the server choice for that title. Different sources may offer different cuts, languages or resolutions. Use More on the title page to choose another server. The native Archive player selects English audio and caption tracks when identified. Some Archive films have only an unlabelled original soundtrack.
+
+The app reuses Home elements for focus changes, delays large artwork requests during rapid navigation and keeps cached recommendations for ordinary position updates.
 
 ## Home focus
 
 ```text
-             Top menu                    Left / Right to move
+             Top menu
                 ↑ ↓
-  ‹ title   Resume ↔ Episodes   title ›   OK to activate
+         Episodes or Details
+                ↑ ↓
+    Title 1 ↔ Title 2 ↔ Title 3          OK to play or resume
                 ↑ ↓
         Recommendations                  Left / Right to browse
                 ↑ ↓
             More rows
 ```
 
-With several titles in progress, go past either button to change titles. Home remembers each title’s selected button until the app restarts. Without an active title, Up from the first row goes directly to the top menu. Settings opens on History & ratings. On Not interested, use Blue → Clear rating to restore a title. When focus wraps past Resume/Episodes to another in-progress title, a notice reads “Title n of m in progress”.
+With multiple active titles, press Left or Right to switch shows. Press Up then OK to open the episode guide or film details. Up twice reaches the menu. Without an active title, Up from the first row goes directly to the top menu. Settings opens on History & ratings. On Not interested, use Blue → Clear rating to restore a title. When focus wraps past Resume/Episodes to another in-progress title, a notice reads “Title n of m in progress”.
 
 ## Navigation
 
-- With a title in progress, Home opens on **Resume** or **Play**. Press OK to start. Press Right then OK for **Episodes** or film **Details**. When multiple titles are in progress, continue past either end of the buttons to switch titles.
-- Press Down for recommendations, then Up to return. Press Up from the playback buttons for the top menu. With no active title you start on a browsing row.
+- With one title in progress, Right selects Episodes or Details and Up reaches the top menu.
+- Press Down for recommendations, then Up to return.
 - Up and Down move between shelves. Left and Right move between titles. Press Up above the first shelf to reach Home, Movies, Series, Library, Search and Settings.
 - On a browsing row, OK opens the title page with Play or Resume highlighted. Green saves a title. Blue opens ratings. Choose a rating with Up or Down and press OK. You can also open More → Rate. The next shelf redraw uses your new preferences.
 - On the title page use Left and Right to select Play, My List or More. Press Down to choose a season with Left and Right, then Down again to choose an episode. OK plays the selected episode. More contains playback preferences and ratings. Play uses the recommendation. Green toggles watched, Red restarts, Yellow changes preferred quality, Blue toggles auto-next.
@@ -47,7 +67,7 @@ Typing shows local matches immediately. Outside Movies, searches of two or more 
 
 ## Appearance & Playback
 
-Skip intro defaults to Always with no timeout. Once per episode prevents another prompt when revisiting the intro during the same app session. The optional nine-second timeout hides the button without seeking. Back dismisses it. Holding seek shows the current ×2 or ×4 speed on supported remotes.
+Skip intro defaults to Always with no timeout. Once per episode prevents another prompt when revisiting the intro during the same app session. The optional five- or nine-second timeout hides the button without seeking. Back dismisses it. Holding seek shows the current ×2 or ×4 speed on supported remotes.
 
 Use Left or Right to adjust each setting. Focus glow, high contrast and animations have individual switches. Reduced motion also suppresses automatic previews. The preview switch in Settings retains its value.
 
@@ -69,7 +89,7 @@ Select the My activity card. Left and Right switch between Overview, My taste, M
 
 TV time is an estimate based on confirmed playback advances since 4.4. It excludes large jumps and saves when leaving playback. Abrupt interruptions can lose time. Monthly counts use available matched episode dates and other imported entries. Duplicate episode dates may already have been collapsed by import. Most watched combines imported counts with TV episode flags, which can overlap. Recent lists the latest activity per tracked series and imported film or other entry.
 
-Activity stays on the TV and is included in private app snapshots. Older snapshots predate the new time counters. Restoring one replaces current activity along with the other saved data. Playback providers, artwork hosts and TVmaze still receive their usual playback, image, search and metadata requests.
+Activity is saved locally, included in snapshots and synchronized on paired devices. Older snapshots predate the new time counters. Restoring one replaces current activity along with the other saved data. Playback providers, artwork hosts and TVmaze still receive their usual playback, image, search and metadata requests.
 
 ## Recommendations and updates
 

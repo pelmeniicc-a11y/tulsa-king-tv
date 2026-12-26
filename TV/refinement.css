@@ -38,9 +38,9 @@
 .chipRow{display:flex;flex-wrap:wrap;gap:12px;padding:10px 0 16px}
 .chipRow>div{padding:14px 26px;border-radius:28px;border:2px solid #ffffff1f;background:#ffffff0d;color:#fff;font-size:24px;cursor:pointer}
 .chipRow>.chosen{border-color:#ffca65;background:#ffca651f;box-shadow:0 0 0 3px #ffca6544}
-.contrast .chipRow>div{border-color:#fff;background:#fff14;color:#000}
-.contrast .chipRow>.chosen{border-color:#000;background:#ffca65}
-.contrast .recentChip{border-color:#fff;background:#fff14;color:#000}
+.contrast .chipRow>div{border-color:#fff;background:#151d28;color:#fff}
+.contrast .chipRow>.chosen{border-color:#000;background:#ffca65;color:#000}
+.contrast .recentChip{border-color:#fff;background:#151d28;color:#fff}
 .contrast .recentChip.active{border-color:#000;background:#ffca65}
 .contrast .recentChip.clearChip{border-color:#b00020;color:#b00020}
 .matches img{width:62px;height:85px;object-fit:cover;border-radius:6px}
@@ -109,3 +109,4 @@ main{animation:openGuide .2s ease-out}
 .contrast .episodeCue em{color:#ffdd85}
 .control-bar{max-width:96vw}
 .control-bar .control-item{padding:17px 20px}
+#sheet.cloudSettings>div:not(.keyboard){padding:9px 22px;margin:9px 0}

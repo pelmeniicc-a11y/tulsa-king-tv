@@ -1,0 +1,102 @@
+'use strict';
+// Each revision contains viewing records only. Leave playback and device preferences local.
+function mergeSeries(base,local,remote){
+ const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ function merge(b,l,r,depth){
+  if(eq(l,b)||eq(l,r))return r;
+  if(eq(r,b))return l;
+  if(!depth||![b||{},l,r].every(x=>x&&typeof x==='object'&&!Array.isArray(x)))return r;
+  const out=Object.create(null);
+  for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
+   const v=merge(b?.[k],l[k],r[k],depth-1);
+   if(v!==undefined)out[k]=v;
+  }
+  return out;
+ }
+ const result={};
+ for(const k of new Set([...Object.keys(remote),...Object.keys(local)])){
+  const depth=k==='library.v1'?2:['activity.v1','feedback.v1','netflix.v1'].includes(k)?1:0;
+  const parse=x=>depth&&x?JSON.parse(x):x;
+  // Keep the original bytes for unchanged JSON maps. Reformatting looks like a new edit.
+  if(local[k]===base[k]||local[k]===remote[k]){
+   if(remote[k]!==undefined)result[k]=remote[k];
+   continue;
+  }
+  if(remote[k]===base[k]){
+   if(local[k]!==undefined)result[k]=local[k];
+   continue;
+  }
+  const value=merge(parse(base[k]),parse(local[k]),parse(remote[k]),depth);
+  if(value!==undefined)result[k]=depth?JSON.stringify(value):value;
+ }
+ return result;
+}
+if(typeof module!=='undefined')module.exports=mergeSeries;
+else window.SeriesCloud=(()=>{
+ const endpoint='https://series.example.invalid/api';
+ const store=localStorage,tokenKey='cloud.device',baseKey='cloud.baseline';
+ const allowed=k=>durable(k)&&! /^(migration|settings|quality|auto)/.test(k);
+ const capture=()=>Object.fromEntries(Object.keys(store).filter(allowed).map(k=>[k,store.getItem(k)]));
+ const same=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
+ let status=store[tokenKey]?'Connecting':'Unpaired',running=false,again=false;
+ async function request(body,token=store[tokenKey]){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  try{
+   const r=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',signal:controller.signal,
+    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!r.ok)throw Error(r.status===401?'Access denied':'Offline');
+   return await r.json();
+  }finally{clearTimeout(timer)}
+ }
+ async function pair(code){
+  const res=await request({op:'pair'},code);
+  if(!res.token)throw Error('Pairing failed');
+  await request({op:'probe'},res.token);
+  store.setItem(tokenKey,res.token);
+  return sync();
+ }
+ function replace(old,next){
+  if(!next['library.v1']||!Object.keys(next).every(k=>allowed(k)&&typeof next[k]==='string'))throw Error('Invalid library');
+  for(const k of Object.keys(next))if(!k.startsWith('maze:'))JSON.parse(next[k]);
+  for(const k of Object.keys(old))if(!(k in next))store.removeItem(k);
+  for(const k of Object.keys(next))if(old[k]!==next[k])store.setItem(k,next[k]);
+ }
+ async function sync(manual=false){
+  if(!store[tokenKey]){if(manual)note('Pair this device from Series Cloud on your Mac');return}
+  if(running){again=true;return}
+  running=true;
+  try{
+   const base=JSON.parse(store.getItem(baseKey)||'null'),local=capture();
+   const dirty=base&&!same(base.data,local);
+   const res=await request({op:'sync',rev:base?.rev||0,data:dirty?local:undefined});
+   if(res.accepted)store.setItem(baseKey,JSON.stringify({rev:res.rev,data:local}));
+   else if(res.data){
+    if(!base&&res.data['library.v1']==='{}'){status='Waiting for library';return}
+    if(!base&&Object.keys(local).length&&!same(local,res.data)){
+     status='Local library differs · backup required';return;
+    }
+    if(!same(local,capture())){again=true;return}
+    const next=base?mergeSeries(base.data,local,res.data):res.data;
+    const change=!same(next,local);
+    if(change&&(frame||!['home','settings','nav'].includes(mode))){status='Pending · return Home';return}
+    try{
+     if(change)replace(local,next);
+     store.setItem(baseKey,JSON.stringify(res));
+    }catch(err){if(change)replace(capture(),local);throw err}
+    if(change){location.reload();return}
+    if(!same(next,res.data))again=true;
+   }
+   status='Synced · '+res.rev;
+  }catch(e){status=e.message==='Access denied'?'Access denied':e.name==='QuotaExceededError'?'Storage full':'Offline · retrying'}
+  finally{
+   running=false;
+   if(manual){if(mode==='settings')settings(9);note('Series Cloud · '+status)}
+   if(again){again=false;setTimeout(()=>sync(),600)}
+  }
+ }
+ setInterval(()=>{if(!document.hidden||window.webkit?.messageHandlers?.seriesDesktop)sync()},15000);
+ document.addEventListener('visibilitychange',()=>sync());
+ for(const event of ['online','pagehide','focus'])window.addEventListener(event,()=>sync());
+ setTimeout(()=>sync(),700);
+ return {get status(){return status},sync,pair};
+})();

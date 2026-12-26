@@ -109,12 +109,17 @@ function paintSearch(){
  const left=el(sheet,'section',''),right=el(sheet,'section','','matches');
  el(left,'b',tab===1?'SEARCH FILMS':'SEARCH MOVIES & SERIES');
  el(left,'h4',query.slice(-32)+'▏');
+ const keys=el(left,'div','','keyboard');
+ letters.forEach((name,i)=>{
+  const selected=pick<0&&cursor===i;
+  accessible(el(keys,'span',name,selected?'active':''),name,selected);
+ });
  const q=cleanQuery(query);
  el(right,'b',q?hits.length+' MATCHES'+(livePending?'  ·  SEARCHING':''):'RECENT SEARCHES');
  if(!q&&hits.length){
   const chips=el(right,'div','','recentChips');
   hits.forEach((s,i)=>{
-   const line=el(chips,'div','',s.clear?'recentChip clearChip':(i===pick?'recentChip active':'recentChip'));
+   const line=el(chips,'div','','recentChip'+(s.clear?' clearChip':'')+(i===pick?' active':''));
    line.textContent=s.clear?'Clear history':s.name;
    accessible(line,s.clear?'Clear recent searches':s.name,i===pick);
    line.onclick=()=>chooseRecent(s);
@@ -171,7 +176,7 @@ function openResults(target){
  if(target){row=shelves.findIndex(x=>x[1].some(s=>s.id===target.id));col=shelves[row][1].findIndex(s=>s.id===target.id);draw();enter(target)}
 }
 function searchKey(k){
-  if(!hits.length&&query.trim()&&!livePending&&k===13){query='';lookup();return}
+  if(!hits.length&&query.trim()&&!livePending&&k===13&&cursor===39){query='';lookup();return}
   if(pick>=0){
   if(k===37)pick=-1;
   else if(k===38||k===40)pick=Math.max(0,Math.min(hits.length-1,pick+(k===38?-1:1)));

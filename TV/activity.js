@@ -55,13 +55,15 @@ function flushActivity(){
  if(!confirmed||sessionSeconds<1||blocked)return;
  const id=show.id,month=new Date().toISOString().slice(0,7),day=new Date().toISOString().slice(0,10);
  const a=activity[id]||(activity[id]={days:0,months:{},seconds:0,short:0});
+ const priorDays=a.days,priorShort=a.short;
  if(a.date!==day){a.date=day;a.days++}
  a.months[month]=(a.months[month]||0)+Math.floor(sessionSeconds);
  a.seconds+=Math.floor(sessionSeconds);
  if(!loggedShort&&sessionSeconds>=20&&sessionSeconds<180&&duration>600&&time<duration*.2)a.short++;
  if(sessionSeconds>=180)a.short=0;
  loggedShort=true;sessionSeconds=0;
- save('activity.v1',JSON.stringify(activity));invalidate();
+ save('activity.v1',JSON.stringify(activity));
+ if(a.days!==priorDays||a.short!==priorShort)invalidate();
 }
 function activityRows(){
  const all=Object.values(vault),months=new Map(),plays=all.filter(x=>x.played);

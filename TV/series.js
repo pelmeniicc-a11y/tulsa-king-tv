@@ -1,7 +1,22 @@
 'use strict';
 let blocked=false,confirmed=false,monitor,started,lastMove,resumeAt,retries=0;
 const json=(k,f)=>{try{return JSON.parse(read(k))??f}catch{return f}};
-const servers=()=>json('servers',[]);
+// The embed exposes server IDs, but not the language of its media tracks.
+const englishSources=['thunder','comet','light'];
+function servers(){
+ return [...new Set([...englishSources,...json('servers',[])])].filter(id=>!(show.movie&&id==='nebula'));
+}
+function preferredSource(){
+ const id=read('server');
+ return id&&servers().includes(id)?id:show.movie?englishSources[0]:'';
+}
+function retryAudio(){
+ const ids=englishSources,at=ids.indexOf(activeSource||preferredSource());
+ const next=ids[(at+1)%ids.length];
+ closePlayer();
+ if(!save('server',next))return;
+ retries=0;launch();note('Trying '+next+' · English audio and captions depend on the source');
+}
 const photo=url=>/^https:\/\/static\.tvmaze\.com\/uploads\//.test(url)?url:'icon.png';
 const mapped=s=>s.movie|| (Number.isSafeInteger(mappings[s.externals?.imdb])?mappings[s.externals.imdb]:0);
 const vault=json('library.v1',{});
@@ -13,7 +28,14 @@ function remember(toggle=false){
  const id=show.id,old=vault[id]||{};
  vault[id]={...old,show:compact(show),...(toggle?{saved:!old.saved}:{played:Date.now(),dismissed:false,next:suggestion()})};
  if(!save('library.v1',JSON.stringify(vault))){vault[id]=old;return false}
- invalidate();
+ // A timestamp update changes recency, not the set of recommendations.
+ const current=vault[id],next=current.next;
+ if(!toggle&&old.played&&!old.dismissed&&old.next?.key===next.key&&
+    old.next.count===next.count&&old.next.total===next.total&&
+    old.next.action!=='Watch again'&&next.action!=='Watch again'&&
+    Date.now()-old.played<dayMs){
+  bumpProgressRows(current.show);
+ }else invalidate();
  if(toggle)acknowledge(vault[id].saved?'Saved to My List':'Removed from My List');
  return true;
 }
@@ -128,7 +150,7 @@ async function enter(s,quick=false){
  if(remembered>=0&&shelves[row][0]!=='Continue watching')index=remembered;
  mode='guide';if(shelves[row]?.[0]==='New seasons & episodes'&&updates[s.id]?.latest){const fresh=episodes.findIndex(e=>idOf(e)===idOf(updates[s.id].latest));if(fresh>=0)index=fresh}openTitle();
 }
-let option=0,choices=[],lastWrapToast=0;
+let option=0,choices=[];
 function actions(n=0){
  mode='actions';sheet.className='drawer';sheet.hidden=false;sheet.textContent='';
  const ep=episodes[index];
@@ -141,7 +163,7 @@ function actions(n=0){
  if(!show.movie)choices.push(['Auto-next    ·    '+(auto?'On':'Off'),()=>{auto=!auto;save('auto',auto);actions(option)}]);
  if(mapped(show)&&provider()!=='Archive')choices.push(
   ['Quality    ·    '+qualities[quality]+(quality?'p':''),()=>{quality=(quality+1)%qualities.length;save('quality',quality);actions(option)}],
-  ['CineSrc    ·    '+(read('server')||'Auto'),()=>{const ids=['',...servers()];save('server',ids[(ids.indexOf(read('server')||'')+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
+  ['CineSrc    ·    '+(preferredSource()||'Auto'),()=>{const ids=show.movie?servers():['',...servers()];save('server',ids[(ids.indexOf(preferredSource())+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
  if(archive[show.movie])choices.push(['Provider    ·    '+providerName(),cycleProvider]);
  if(vault[show.id]?.played&&vault[show.id].next?.action!=='Watch again')choices.push([vault[show.id].dismissed?'Restore to Continue Watching':'Remove from Continue Watching',toggleContinue]);
  option=Math.min(n,choices.length-1);
@@ -160,10 +182,11 @@ function routeKey(k){
   lastBack=performance.now();note('');
   if(mode==='home'&&genreFilter){genreFilter=null;browse(true);return true}
   if(mode==='keyboard'){cancelSearch();searchResults=null;browse(true,true);return true}
+  if(mode==='home'&&multipleActive()&&heroButton){heroButton=0;focusOnly();return true}
   if(mode==='home'&&related){returnToTitle();return true}
   if(mode==='home'&&searchResults){cursor=39;keyboard();return true}
   if(mode==='actions'){sheet.hidden=true;mode='guide';menu()}
-  else if(mode==='nav'){mode='home';draw()}
+  else if(mode==='nav'){mode='home';focusOnly()}
   else if(mode==='home'&&searchResults===null&&tab===5){switchTab(0);settings(8)}
   else if(mode==='home'&&searchResults===null&&tab!==0){switchTab(0)}
   else if(mode==='home'&&searchResults===null){try{tizen.application.getCurrentApplication().exit()}catch{}}
@@ -184,24 +207,25 @@ function routeKey(k){
   if(k===37||k===39)nav=(nav+(k===37?5:1))%6;
   if(k===40)mode='home';
   if(k===13){if(nav===5)settings();else switchTab(nav);return true}
-  draw();return true
+  focusOnly();return true
  }
  const list=shelves[row][1],s=list[col];
- if(k===13){enter(s,featured()&&heroButton===0);return true}
- if(featured()&&(k===37||k===39)){
-  const next=heroButton+(k===37?-1:1);
-  if(next<0||next>1){
-   if(list.length===1)return true;
-   col=(col+(k===37?-1:1)+list.length)%list.length;
-   if(Date.now()-lastWrapToast>2000){note('Title   '+(col+1)+' of '+list.length+' in progress',2500);lastWrapToast=Date.now()}
-  }
-  else heroMemory.set(s.id,next);
-  draw();return true
+ if(k===13){
+  const quick=featured()&&heroButton===0;
+  if(multipleActive())heroButton=0;
+  enter(s,quick);return true
  }
- if(s.empty&&[404,406].includes(k))return true;
+ if(multipleActive()){
+  if(k===38&&!heroButton){heroButton=1;focusOnly();return true}
+  if(k===40&&heroButton){heroButton=0;focusOnly();return true}
+  if(k===37||k===39)heroButton=0;
+ }else if(featured()&&(k===37||k===39)){
+  heroMemory.set(s.id,k===37?0:1);focusOnly();return true
+ }
+ if((s.empty||s.chip)&&[404,406].includes(k))return true;
  if(k===406){ratings(s);return true}
  if(k===404){if(s.historyOnly&&!vault[s.id]?.importedList)return note('Match this title first');show=s;remember(true);browse();return true}
- if(k===38&&row===0){mode='nav';nav=tab}
+ if(k===38&&row===0){mode='nav';nav=tab;focusOnly();return true}
  else if(k===38||k===40){rememberLocation();row=(row+(k===38?-1:1)+shelves.length)%shelves.length;col=rememberedColumn(shelves[row])}
  else if(k===37||k===39)col=(col+(k===37?-1:1)+list.length)%list.length;
  draw();return true;
