@@ -1,4 +1,4 @@
-# Series 4.2.2 for Samsung TV
+# Series 4.3.0 for Samsung TV
 
 Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
@@ -7,8 +7,24 @@ Open **Series** from Custom Home. The TV can run independently. Internet is requ
 - Up and Down move between shelves. Left and Right move between titles. Press Up above the first shelf to reach Home, Movies, Series, Library, Search and Settings.
 - OK opens the title page with Play or Resume highlighted. Green saves a title. Blue cycles through Like, Dislike and Clear. You can also rate from the options menu. Reopen Home to refresh recommendations.
 - On the title page use Left and Right to select Play, My List or More. Press Down to choose a season with Left and Right, then Down again to choose an episode. OK plays the selected episode. More contains playback preferences and ratings. Play uses the recommendation. Green toggles watched, Red restarts, Yellow changes preferred quality, Blue toggles auto-next.
-- In playback, OK pauses or plays. Left and Right seek 15 seconds. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
+- In playback, OK pauses or plays. Left and Right seek 15 seconds by default. Hold to accelerate on remotes that send repeated presses. Up shows timing and title information. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
 - In Movies, Yellow searches films locally. From Home, Yellow also searches TVmaze for shows. Series data and movie years may differ from a provider's listing.
+
+## Continue Watching
+
+Open More → Remove from Continue Watching to hide a title without losing your history. Reopen it from Library → On this TV and use More to restore it, or play again. Continue Watching follows saved progress. Other shelves remember the selected episode during this session.
+
+## Search
+
+Typing shows local matches immediately. Outside Movies, searches of two or more characters also send the text to TVmaze after a short pause. Press Right from the last keyboard column to choose a match, or Find to browse separate Series and Movies shelves. Back returns to the keyboard. The TV stores up to four recent searches separately from watch backups. Clear them in Settings.
+
+## Appearance & Playback
+
+Use Left or Right to adjust each setting. Focus glow, high contrast and animations have individual switches. Reduced motion also suppresses automatic previews. The preview switch in Settings retains its value.
+
+- **Smart** shows progress during pause, status, seeking or controls. **Always** leaves a thin line during playback. **Minimal** shows the line only with controls. Progress requires a known duration.
+- The player bar closes after 4, 6 or 8 seconds. Seek steps are 10, 15 or 30 seconds. Remaining time and estimated finish can be switched off individually. Finish time uses the TV clock and assumes uninterrupted playback.
+- Enable Auto-next under More to advance after a confirmed episode end. Choose a 5, 10 or 15 second countdown or Immediate. OK selects Play now. Right then OK cancels, as does Back. The default countdown is 10 seconds. A provider that sends no end event cannot trigger it.
 
 ## Recommendations and updates
 

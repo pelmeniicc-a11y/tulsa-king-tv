@@ -21,17 +21,18 @@ function menu(){
  if(pos)el(el(info,'div','','meter'),'i','').style.width=percent(ep)+'%';
  const bar=el(main,'div','','buttons');
  const primary=mapped(show)?'▶   '+(pos?'Resume':done(ep)?'Play again':show.movie?'Play film':'Play episode'):'Guide only';
- [primary,saved(show.id)?'✓   My List':'+   My List','•••   More'].forEach((txt,i)=>el(bar,'div',txt,!level&&button===i?'focus':''));
+ [primary,saved(show.id)?'✓   My List':'+   My List','•••   More'].forEach((txt,i)=>accessible(el(bar,'div',txt,!level&&button===i?'focus':''),txt+', '+show.name,!level&&button===i));
  if(show.movie)return;
  const seasons=[...new Set(episodes.map(e=>e[0]))],at=seasons.indexOf(s);
  const tabs=el(main,'div','','seasonTabs');
  const offset=Math.min(Math.max(0,at-2),Math.max(0,seasons.length-6));
- for(const n of seasons.slice(offset,offset+6))el(tabs,'span','Season '+n,s===n?(level===1?'focus':'seasonOn'):'');
+ for(const n of seasons.slice(offset,offset+6))accessible(el(tabs,'span','Season '+n,s===n?(level===1?'focus':'seasonOn'):''),'Season '+n,s===n);
  el(tabs,'small',list.filter(done).length+' / '+list.length+' watched');
  const rail=el(main,'div','','rail');
  const start=Math.min(Math.max(0,list.indexOf(ep)-2),Math.max(0,list.length-5));
  for(const x of list.slice(start,start+5)){
   const card=el(rail,'div','',x===ep?(level===2?'currentEpisode focused':'currentEpisode'):'');
+  accessible(card,label(x)+', '+x[2]+(done(x)?', watched':''),x===ep);
   const tile=el(card,'div','','tile');
   const pic=el(tile,'img','');pic.alt='';pic.src=stillFor(x,true);
   el(tile,'span',position(x)?clock(position(x)):done(x)?'✓ Watched':viewed(x)?'Netflix':x[3]+' min');

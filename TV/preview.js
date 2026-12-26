@@ -35,7 +35,7 @@ function heroArt(hero,s,v){
  const token=previewSession={timers:[]};
  const active=()=>previewSession===token&&!document.hidden&&!frame&&mode==='home';
  const later=(ms,fn)=>token.timers.push(setTimeout(()=>{if(active())fn()},ms));
- const motion=previewsOn();
+ const motion=previewsOn()&&pref('reduce')==='Off';
  let shown=initial;
  function fade(url){
   if(!active()||!url||shown.getAttribute('src')===url)return;

@@ -11,7 +11,7 @@ function rate(s){
  const prior=feedback[s.id]?.vote;
  if(prior===-1)delete feedback[s.id];
  else feedback[s.id]={show:compact(s),vote:prior===1?-1:1};
- if(save('feedback.v1',JSON.stringify(feedback)))note(voteName(s),1400);
+ if(save('feedback.v1',JSON.stringify(feedback)))acknowledge(voteName(s)+'   ·   '+s.name);
 }
 function genreRows(pool){return ['Comedy','Crime','Drama','Action','Thriller','Sci-Fi','Adventure','Animation','Horror','Romance','Fantasy','Mystery','Documentary'].map(g=>[g,pool.filter(s=>s.genres?.includes(g))])}
 const themes=['detective','politic','medical','family','space','alien','gang','prison','survival','lawyer','robot','murder','spy','apocalyp','superhero','heist','police','school','mafia','sati','dystop','psycholog','hospital','supernatural'];
@@ -103,27 +103,45 @@ function describe(s){
  if(imp)return imp.count+' Netflix entries   ·   '+imp.date;
  return [s.premiered?.slice(0,4),s.genres?.[0],s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   ·   ');
 }
+let previousStrip;
 function draw(){
  stopPreview();
  panel.textContent='';
  const [name,items]=shelves[row],s=items[col],v=vault[s.id];
  const mast=el(panel,'header','');el(mast,'b','S E R I E S');
  const tabs=el(mast,'div','','tabs');
- navItems.forEach((t,i)=>el(tabs,'span',t,mode==='nav'&&nav===i?'active':i===tab?'current':''));
+ navItems.forEach((t,i)=>accessible(el(tabs,'span',t,mode==='nav'&&nav===i?'active':i===tab?'current':''),t,mode==='nav'&&nav===i));
  const hero=el(panel,'div','','intro');
+ if(s.empty){
+  hero.className='intro emptyHero';el(hero,'h3',s.name);el(hero,'p',s.summary);el(hero,'strong',s.action);
+ }else{
  heroArt(el(hero,'div','','artWindow'),s,v);
  el(hero,'b',[s.movie?'FILM':s.historyOnly?'HISTORY':'SERIES',s.premiered?.slice(0,4),...(s.genres||[]).slice(0,3),s.rating?.average?'★ '+s.rating.average:''].filter(Boolean).join('   /   '));
  el(hero,'h3',s.name);el(hero,'p',(s.summary||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')||s.cast?.join('  ·  ')||'');
  el(hero,'strong',[describe(s),v?.saved?'✓ My List':'',feedback[s.id]?voteName(s):'',s.historyOnly?'Find a match':!mapped(s)?'Guide only':''].filter(Boolean).join('     /     '));
+ }
  const first=Math.min(row,Math.max(0,shelves.length-2));
  for(let ri=first;ri<Math.min(first+2,shelves.length);ri++){
-  const [label,arr]=shelves[ri],at=ri===row?col:0;
+  const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
   const band=el(panel,'div','','band');
   const head=el(band,'h4',label);if(arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
   const line=el(band,'div','','strip');
-  const start=Math.max(0,Math.min(at-1,arr.length-5));
-  arr.slice(start,start+5).forEach((x,i)=>{
+  const wide=label==='Continue watching',capacity=wide?4:5;
+  if(wide)line.className='strip wide';
+  const start=Math.max(0,Math.min(at-Math.floor(capacity/2),arr.length-capacity));
+  if(ri===row){
+   const old=previousStrip;
+   if(animateUI()&&line.animate&&old?.label===label&&Math.abs(start-old.start)===1)
+    line.animate([{transform:'translateX('+((start-old.start)*48)+'px)'},{transform:'translateX(0)'}],{duration:160,easing:'ease-out'});
+   previousStrip={label,start};
+  }
+  arr.slice(start,start+capacity).forEach((x,i)=>{
    const card=el(line,'div','',mode==='home'&&ri===row&&i+start===at?'chosen':'');
+   if(x.empty){el(card,'strong',x.action,'emptyAction');accessible(card,x.action);return}
+   if(wide){drawResume(card,x);return}
+   const status=cardProgress(x);
+   accessible(card,x.name+', '+describe(x),card.className==='chosen');
+   if(status.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=status.ratio+'%';
    const pic=el(card,'img','');const url=poster(x);if(url)pic.src=url;else pic.hidden=true;
    pic.onerror=()=>pic.hidden=true;
    const details=el(card,'div','');
@@ -181,15 +199,15 @@ function direct(pos){
   const audio=Array.from(video.audioTracks||[]).find(x=>x.language===read('settings.audio'));
   if(audio)audio.enabled=true;
  });
- on('playing',()=>{playing=true;lastMove=Date.now();note('Down   Controls    ·    Blue   Captions')});
- on('pause',()=>{playing=false;persist()});
+ on('playing',()=>{playing=true;lastMove=Date.now();note('');playerState(false)});
+ on('pause',()=>{playing=false;if(confirmed&&!blocked)playerState(true);persist()});
  on('timeupdate',()=>{
   if(blocked||video.seeking||video.currentTime<pos-5&&!confirmed)return;
   if(video.currentTime>time&&video.currentTime>1&&!video.paused){
    lastMove=Date.now();
    if(!confirmed){confirmed=true;save('last','1-1')}
   }
-  time=video.currentTime;
+  time=video.currentTime;refreshHUD();
   if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}
  });
  on('ended',()=>{if(confirmed){save('watched-1-1',1);save(key(),0);time=0;remember()}closePlayer()});
@@ -237,16 +255,18 @@ function settings(n=0){
  sheet.className='';
  stopPreview();
  mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','LIBRARY   /   SETTINGS');
- const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Back'];
- items.forEach((t,i)=>el(sheet,'div',i===n&&confirmRestore?'Press OK again to replace current progress':t,i===n?'active':''));
+ const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Appearance & Playback','Clear recent searches','Back'];
+ items.forEach((t,i)=>accessible(el(sheet,'div',i===n&&confirmRestore?'Press OK again to replace current progress':t,i===n?'active':''),t,i===n));
  el(sheet,'small','TVmaze · Wikipedia · TMDB   /   Backups stay on this TV. Uninstalling or clearing app storage can remove them. A restore replaces current viewing data.');
 }
 async function settingsKey(k){
  if(busy)return;
  if(k===27||k===10009){confirmRestore='';browse();return}
- if(k===38||k===40){confirmRestore='';settings((setting+(k===38?6:1))%7);return}
+ if(k===38||k===40){confirmRestore='';settings((setting+(k===38?8:1))%9);return}
  if(k!==13)return;
- if(setting===6)return browse();
+ if(setting===8)return browse();
+ if(setting===6)return appearance();
+ if(setting===7){query='';save('recentSearches','[]');acknowledge('Recent searches cleared');return}
  if(setting===5){save('settings.preview',previewsOn()?'off':'on');settings(5);return}
  if(setting===0){browse();note('Checking tracked series …');refresh(true);return}
  busy=true;
