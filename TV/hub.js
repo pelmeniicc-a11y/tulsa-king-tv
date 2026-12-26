@@ -60,6 +60,13 @@ function describe(s){
 }
 let heroButton=0;
 const heroMemory=new Map();
+let homeHintShown=false;
+function maybeHomeHint(){
+ if(homeHintShown)return;
+ homeHintShown=true;
+ const hasHistory=Object.values(vault).some(x=>x.played)||Object.values(feedback).length>0;
+ if(!hasHistory)note('Rate titles with Blue to personalise suggestions',3200);
+}
 function restoreHero(){
  if(featured())heroButton=heroMemory.get(shelves[row][1][col].id)??0;
 }
@@ -108,7 +115,7 @@ function recommendationShelf(name){
  return /^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|Series like|Films like|.* for you)/.test(name);
 }
 function draw(){
- restoreHero();
+ restoreHero();maybeHomeHint();
  const prior=panel.querySelector('.artWindow img.visible:last-of-type');
  stopPreview();
  panel.textContent='';

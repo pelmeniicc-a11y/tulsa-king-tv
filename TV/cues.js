@@ -67,7 +67,7 @@ function skipOpening(end){
  if(!end||!confirmed||blocked)return;
  // Wait for the provider's timeupdate before treating the seek as successful.
  skipUntil=Date.now()+2000;cue.hidden=true;
- command('seek',Math.ceil(end));note('Skipping intro',1200);
+ command('seek',Math.ceil(end));acknowledge('Skipping intro');
 }
 function advanceEpisode(){
  if(!confirmed||blocked||show.movie||!episodes[index+1])return;
@@ -80,9 +80,11 @@ function handleCue(k){
  if(cueAction==='next'&&(k===37||k===39)){
   creditCancel=k===37;refreshCue();return true;
  }
- if(k===27||k===10009||(creditCancel&&k===13)){
-  lastBack=performance.now();dismissedCue=cueAction;cue.hidden=true;return true;
- }
+if(k===27||k===10009||(creditCancel&&k===13)){
+   lastBack=performance.now();
+   if(creditCancel)acknowledge('Keep watching');
+   dismissedCue=cueAction;cue.hidden=true;return true
+  }
  if(k!==13)return false;
  const {intro,credits}=episodeCues();
  if(cueAction==='intro'&&intro)skipOpening(intro);
