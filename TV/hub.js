@@ -186,8 +186,18 @@ function trackControl(n){
   save('settings.audio',tracks[next].language||'');note(tracks[next].label||tracks[next].language||'Track '+(next+1));
  }
 }
-function direct(pos){
- panel.hidden=main.hidden=true;
+// Movies always play English audio and English subtitles when the source
+  // exposes them, regardless of the file's default track language.
+  function forceEnglish(video){
+   const audio=Array.from(video.audioTracks||[]);
+   const au=audio.find(t=>/^en/i.test(t.language||'')||/english/i.test(t.label||''))||audio.find(t=>t.enabled);
+   if(au)audio.forEach(t=>t.enabled=t===au);
+   const subs=Array.from(video.textTracks||[]);
+   const st=subs.find(t=>/^en/i.test(t.language||'')||/english/i.test(t.label||''))||subs.find(t=>t.mode==='showing');
+   if(st)subs.forEach(t=>t.mode=t===st?'showing':'disabled');
+  }
+  function direct(pos){
+  panel.hidden=main.hidden=true;
  const video=document.createElement('video');frame=video;
  video.autoplay=true;video.muted=muted;video.tabIndex=-1;
  if(show.movie===10331){
@@ -199,8 +209,8 @@ function direct(pos){
   const prior=Number(read('duration-1-1'));
   if(pos&&prior&&Math.abs(duration-prior)>Math.min(90,prior*.05)){blocked=true;video.pause();note('Different cut · Back then Start over',0);return}
   if(pos)video.currentTime=pos;
-  const audio=Array.from(video.audioTracks||[]).find(x=>x.language===read('settings.audio'));
-  if(audio)audio.enabled=true;
+if(show.movie)forceEnglish(video);
+   else{const audio=Array.from(video.audioTracks||[]).find(x=>x.language===read('settings.audio'));if(audio)audio.enabled=true}
  });
  on('playing',()=>{playing=true;lastMove=Date.now();note('');playerState(false)});
  on('pause',()=>{playing=false;if(confirmed&&!blocked)playerState(true);persist()});

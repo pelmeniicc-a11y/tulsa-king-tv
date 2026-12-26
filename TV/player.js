@@ -143,7 +143,7 @@ window.addEventListener('message',ev=>{
  case 'cinesrc:sourceused':
  if(/^[a-zA-Z0-9_-]{1,48}$/.test(String(m.sourceId))&&['string','number'].includes(typeof m.sourceId))save('servers',JSON.stringify([...new Set([...servers(),String(m.sourceId)])].slice(-10)));
  break;
- case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted);command('setVolume',1);command('play');break;
+ case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted);command('setVolume',1);command('play');if(show.movie){command('setAudioLanguage',['en']);command('setSubtitleLanguage',['en'])}break;
  case 'cinesrc:play':playing=true;lastMove=Date.now();focusRemote();clearTimeout(watchdog);note('');playerState(false);break;
  case 'cinesrc:pause':playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();break;
  case 'cinesrc:timeupdate':
