@@ -98,7 +98,13 @@ function featureActions(hero,s,v){
 }
 function shelfCard(line,x,chosen,label){
  const card=el(line,'div','',chosen?'chosen':'');
- if(x.empty){el(card,'strong',x.action,'emptyAction');accessible(card,x.action);return}
+ if(x.empty){
+  card.className=(card.className?card.className+' ':'')+'emptyWrap';
+  el(card,'strong',x.name);
+  if(x.summary)el(card,'small',x.summary);
+  accessible(card,x.name+(x.summary?' — '+x.summary:''));
+  return
+ }
  const p=cardProgress(x),latest=updates[x.id]?.latest;
  accessible(card,x.name+', '+describe(x),chosen);
  const art=x.movie?artURL(landscapes[x.movie]?.[0]||x.backdropPath,'w780'):sceneCache.get(x.id)?.[0]||artURL(credits[x.id]?.backdrop,'w780')||(latest?.[4]&&photo(latest[4]));

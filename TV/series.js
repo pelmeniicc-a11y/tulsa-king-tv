@@ -124,7 +124,7 @@ async function enter(s,quick=false){
  if(remembered>=0&&shelves[row][0]!=='Continue watching')index=remembered;
  mode='guide';if(shelves[row]?.[0]==='New seasons & episodes'&&updates[s.id]?.latest){const fresh=episodes.findIndex(e=>idOf(e)===idOf(updates[s.id].latest));if(fresh>=0)index=fresh}openTitle();
 }
-let option=0,choices=[];
+let option=0,choices=[],lastWrapToast=0;
 function actions(n=0){
  mode='actions';sheet.className='drawer';sheet.hidden=false;sheet.textContent='';
  const ep=episodes[index];
@@ -188,7 +188,7 @@ function routeKey(k){
   if(next<0||next>1){
    if(list.length===1)return true;
    col=(col+(k===37?-1:1)+list.length)%list.length;
-   note('Title   '+(col+1)+' of '+list.length+' in progress',1400);
+   if(Date.now()-lastWrapToast>2000){note('Title   '+(col+1)+' of '+list.length+' in progress',1400);lastWrapToast=Date.now()}
   }
   else heroMemory.set(s.id,next);
   draw();return true

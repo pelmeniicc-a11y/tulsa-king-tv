@@ -9,7 +9,9 @@ const timing=el(hud,'div','','timing');
 const elapsed=el(timing,'strong',''),remaining=el(timing,'span','');
 const timeline=el(hud,'div','','timeline'),playedLine=el(timeline,'i','');
 const skipBadge=el(hud,'div','','seekBadge');
-hud.hidden=true;skipBadge.hidden=true;
+const seekMult=el(hud,'div','','seekMult');
+let seekSpeed=1;
+hud.hidden=true;skipBadge.hidden=true;seekMult.hidden=true;
 function playerTime(t){
  const n=Math.max(0,Math.floor(t));
  return n>=3600?Math.floor(n/3600)+':'+String(Math.floor(n/60)%60).padStart(2,'0')+':'+String(n%60).padStart(2,'0'):clock(n);
@@ -38,6 +40,7 @@ function refreshHUD(){
  timeline.className='timeline'+(full?'':' slim');
  if(valid)playedLine.style.width=Math.min(100,t/duration*100)+'%';
  skipBadge.hidden=!seeking;
+ seekMult.hidden=!seeking||seekSpeed<=1;
 }
 function reveal(ms=2400){
  hudUntil=Date.now()+ms;refreshHUD();
@@ -64,6 +67,7 @@ function jump(direction,repeat){
  pendingSeek=Math.max(0,Math.min(duration||Infinity,base+delta));lastSeek=now;
  command('seek',pendingSeek);
  skipBadge.textContent=(speed>1?'×'+speed+'   ':'')+(direction>0?'+':'−')+Math.abs(delta)+' s     ·     '+playerTime(pendingSeek);
+ seekSpeed=speed;seekMult.hidden=speed<=1;seekMult.textContent='×'+speed;
  reveal(1300);
 }
 function stopCountdown(){

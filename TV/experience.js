@@ -87,7 +87,7 @@ function toggleContinue(){
 function emptyItem(name,items){
  if(items.length)return items;
  const list=name==='My List';
- return [{id:'empty-'+name,empty:true,name:list?'Your list is empty':'You’re all caught up',summary:list?'Save a title with My List to find it here.':'New episodes of your tracked shows will appear here.',action:list?'Browse titles':'Explore series'}];
+ return [{id:'empty-'+name,empty:true,name:list?'Your list is empty':'You’re all caught up',summary:list?'Save a title with My List to find it here. On a fresh profile Home shows Top picks.':'New episodes of your tracked shows will appear here.',action:list?'Browse titles':'Explore series'}];
 }
 function cleanQuery(s){return s.trim().toUpperCase()}
 let hits=[],liveTimer,liveId=0,pick=-1,livePending=false;
