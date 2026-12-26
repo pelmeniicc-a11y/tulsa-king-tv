@@ -8,7 +8,7 @@ Watch history, recommendations and backups stay in the app on your TV. The optio
 
 ## Series 5.1
 
-Home remembers the selected button for each title during the session. Focused recommendations show a reason when one is available. Settings opens on History & ratings. Appearance & Playback includes optional intro prompt timing. The credits card shows time remaining and lets you keep watching. See the [remote guide](Guide.md) for focus and playback controls.
+Home remembers the selected button for each title during the session; wrapping past Resume/Episodes shows “Title n of m in progress”. Focused recommendations show a reason when one is available. Settings opens on History & ratings. Appearance & Playback includes optional intro prompt timing and a **Hide Skip intro after** control (Never / 9 seconds). The credits card shows time remaining and lets you keep watching. See the [remote guide](Guide.md) for focus and playback controls.
 
 ## Series 5.0
 

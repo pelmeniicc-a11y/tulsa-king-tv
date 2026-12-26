@@ -14,7 +14,7 @@ Open **Series** from Custom Home. The TV can run independently. Internet is requ
             More rows
 ```
 
-With several titles in progress, go past either button to change titles. Home remembers each title’s selected button until the app restarts. Without an active title, Up from the first row goes directly to the top menu. Settings opens on History & ratings. On Not interested, use Blue → Clear rating to restore a title.
+With several titles in progress, go past either button to change titles. Home remembers each title’s selected button until the app restarts. Without an active title, Up from the first row goes directly to the top menu. Settings opens on History & ratings. On Not interested, use Blue → Clear rating to restore a title. When focus wraps past Resume/Episodes to another in-progress title, a notice reads “Title n of m in progress”.
 
 ## Navigation
 

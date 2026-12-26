@@ -35,6 +35,8 @@
 .matches>div>div{min-width:0}
 .matches strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:26px}
 #sheet .matches small{margin-top:5px;color:inherit}.matches .noHits{flex-direction:column;justify-content:center;height:355px}
+.emptyClear{margin-top:18px;padding:14px 34px;border-radius:30px;border:2px solid #ffca65;background:#ffca6518;color:#ffdfaa;font-size:26px;font-weight:bold;cursor:pointer}
+.emptyClear:focus-visible{outline:3px solid #ffca65;outline-offset:3px}
 #sheet.nextEpisode{left:auto;top:auto;right:66px;bottom:62px;transform:none;width:810px;padding:34px;background:#152233f7;box-shadow:0 14px 90px #0009}
 .nextEpisode img{float:left;width:230px;height:152px;object-fit:cover;border-radius:16px;margin-right:28px}
 .nextEpisode h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:29px;margin:12px 0 24px}
@@ -84,5 +86,6 @@ main{animation:openGuide .2s ease-out}
 .still .strip .chosen{transform:none}
 .episodeCue{position:fixed;right:5%;bottom:18%;z-index:4;font-size:30px;font-weight:bold;padding:19px 30px;border-radius:14px;pointer-events:none}
 .contrast .episodeCue{outline:5px solid white;outline-offset:4px}
+.contrast .episodeCue em{color:#ffdd85}
 .control-bar{max-width:96vw}
 .control-bar .control-item{padding:17px 20px}

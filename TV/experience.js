@@ -110,11 +110,18 @@ function paintSearch(){
  el(left,'small','Right from the last column for results   ·   Find opens all');
  const q=cleanQuery(query);
  el(right,'b',q?hits.length+' MATCHES'+(livePending?'  ·  SEARCHING':''):'RECENT SEARCHES');
- if(!hits.length){
-  const empty=el(right,'div','','noHits');
-  el(empty,'strong',q?livePending?'Looking for titles…':'No matching titles':'Find a title');
-  el(empty,'small',q?'Try a shorter title or select Clear.':'Start typing to see matches here.');return;
- }
+if(!hits.length){
+   const empty=el(right,'div','','noHits');
+   el(empty,'strong',q?livePending?'Looking for titles…':'No matching titles':'Find a title');
+   el(empty,'small',q?'Try a shorter title or select Clear.':'Start typing to see matches here.');
+   if(q&&!livePending){
+    const clear=el(empty,'button','','emptyClear');
+    clear.textContent='Clear';
+    accessible(clear,'Clear search',false);
+    clear.onclick=()=>{query='';lookup();};
+   }
+   return;
+  }
  const start=Math.max(0,pick-4);
  hits.slice(start,start+5).forEach((s,i)=>{
   const selected=i+start===pick,line=el(right,'div','',selected?'active':'');
