@@ -13,7 +13,7 @@
 .wide i{margin:0 0 7px;color:#ffdfaa;font-size:18px}
 .wide strong{font-size:22px;-webkit-line-clamp:1}
 .wide small{font-size:18px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.strip>div.emptyWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:0 16px}
+.strip>div.emptyWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:0 16px;min-height:200px}
 .strip>div.emptyWrap strong{font-size:26px;line-height:1.15}
 .strip>div.emptyWrap small{font-size:19px;line-height:1.3;color:#c3ccd7}
 .emptyHero{text-align:center}.emptyHero h3,.emptyHero p,.emptyHero strong{margin-left:auto;margin-right:auto}
@@ -52,7 +52,7 @@
 .timeline.slim{bottom:0;left:0;right:0;height:4px}
 .controls .timing{bottom:24%}.controls .timeline{bottom:22%}
 .seekBadge{position:absolute;bottom:40%;left:50%;transform:translateX(-50%);background:#101b2bef;font-size:48px;border-radius:24px;padding:30px 48px;color:#ffdfaa;box-shadow:0 12px 50px #000a;animation:badgeIn .18s ease-out}
-.seekMult{position:absolute;bottom:58%;left:50%;transform:translateX(-50%);font-size:140px;font-weight:bold;line-height:1;color:#ffdfaa;text-shadow:0 8px 48px #000c;animation:badgeIn .15s ease-out;pointer-events:none}
+.seekMult{position:absolute;bottom:58%;left:50%;transform:translateX(-50%);font-size:clamp(80px,10vw,140px);font-weight:bold;line-height:1;color:#ffdfaa;text-shadow:0 8px 48px #000c;animation:badgeIn .15s ease-out;pointer-events:none}
 @keyframes badgeIn{from{opacity:0;transform:translateX(-50%) scale(.85)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 .control-bar{bottom:7%;padding:22px 24px;gap:14px}
 .control-item{font-size:28px;border-radius:32px}.control-item.active{transform:scale(1.08)}
@@ -61,6 +61,7 @@
 .noGlow .focused .tile{box-shadow:0 0 0 5px #ffdfaa}
 .contrast .strip>div,.contrast .tabs,.contrast .story,.contrast .intro p,.contrast .runtime{color:white;background:#070c13}
 .contrast .strip small,.contrast .strip i,.contrast .seasonTabs span{color:white}
+.contrast .wide i,.contrast .band h4 small,.contrast .runtime,.contrast .stats em{color:white}
 .contrast .chosen,.contrast .focus,.contrast .active,.contrast .focused{outline:5px solid white;outline-offset:3px}
 .contrast #browse header{box-shadow:0 10px 40px #000,0 0 0 1px #ffffff22}
 .contrast .seasonTabs .focus{color:black}

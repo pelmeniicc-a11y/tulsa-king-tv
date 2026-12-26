@@ -113,7 +113,7 @@ function paintSearch(){
 if(!hits.length){
    const empty=el(right,'div','','noHits');
    el(empty,'strong',q?livePending?'Looking for titles…':'No matching titles':'Find a title');
-   el(empty,'small',q?'Try a shorter title or select Clear.':'Start typing to see matches here.');
+   el(empty,'small',q?'Try a shorter title, or press OK / Clear to start a new search.':'Start typing to see matches here.');
    if(q&&!livePending){
     const clear=el(empty,'button','','emptyClear');
     clear.textContent='Clear';
@@ -157,7 +157,8 @@ function openResults(target){
  if(target){row=shelves.findIndex(x=>x[1].some(s=>s.id===target.id));col=shelves[row][1].findIndex(s=>s.id===target.id);draw();enter(target)}
 }
 function searchKey(k){
- if(pick>=0){
+  if(!hits.length&&query.trim()&&!livePending&&k===13){query='';lookup();return}
+  if(pick>=0){
   if(k===37)pick=-1;
   else if(k===38||k===40)pick=Math.max(0,Math.min(hits.length-1,pick+(k===38?-1:1)));
   else if(k===13){
