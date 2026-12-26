@@ -113,12 +113,8 @@ function paintSearch(){
 if(!hits.length){
    const empty=el(right,'div','','noHits');
    el(empty,'strong',q?livePending?'Looking for titles…':'No matching titles':'Find a title');
-   if(q&&!livePending){
-   const tip=el(empty,'small','');
-   tip.append(document.createTextNode('Try a shorter title, or press '));
-   const ok=el(tip,'span','','okChip');ok.textContent='OK';
-   tip.append(document.createTextNode(' / Clear to start a new search.'));
-  }else el(empty,'small','Start typing to see matches here.');
+   if(q&&!livePending)el(empty,'small','Try a shorter title, or press OK / Clear to start a new search.');
+  else el(empty,'small','Start typing to see matches here.');
    if(q&&!livePending){
     const clear=el(empty,'button','','emptyClear');
     clear.textContent='Clear';

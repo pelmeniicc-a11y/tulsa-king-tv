@@ -37,7 +37,6 @@
 #sheet .matches small{margin-top:5px;color:inherit}.matches .noHits{flex-direction:column;justify-content:center;height:355px}
 .emptyClear{margin-top:18px;padding:14px 34px;border-radius:30px;border:2px solid #ffca65;background:#ffca6518;color:#ffdfaa;font-size:26px;font-weight:bold;cursor:pointer}
 .emptyClear:focus-visible{outline:4px solid #ffdfaa;outline-offset:3px;transform:scale(1.06);background:#ffca6538}
-.okChip{display:inline-block;padding:2px 12px;margin:0 2px;border-radius:14px;border:2px solid #ffca65;color:#ffdfaa;font-weight:bold;font-size:.85em}
 #sheet.nextEpisode{left:auto;top:auto;right:66px;bottom:62px;transform:none;width:810px;padding:34px;background:#152233f7;box-shadow:0 14px 90px #0009}
 .nextEpisode img{float:left;width:230px;height:152px;object-fit:cover;border-radius:16px;margin-right:28px}
 .nextEpisode h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:29px;margin:12px 0 24px}
