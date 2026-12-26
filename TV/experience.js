@@ -61,7 +61,7 @@ function rememberedColumn(line){
  return at>=0?at:Math.min(line[1].length-1,location.col);
 }
 function switchTab(n){
- rememberLocation();tab=nav=n;searchResults=null;
+ rememberLocation();genreFilter=null;tab=nav=n;searchResults=null;
  browse(true,true);
  if(animateUI()&&panel.animate)panel.animate([{opacity:.55},{opacity:1}],{duration:190,easing:'ease-out'});
 }
@@ -99,22 +99,34 @@ function findLocal(q){
  return unique([...tv,...films.filter(match),...extra.map(x=>x.show).filter(match),...Object.values(vault).map(x=>x.show).filter(match),...Object.values(feedback).map(x=>x.show).filter(match)])
   .filter(s=>tab!==1||s.movie).sort((a,b)=>Number(b.name.toUpperCase().startsWith(q))-Number(a.name.toUpperCase().startsWith(q)));
 }
+function chooseRecent(s){
+ if(s.clear){save('recentSearches','[]');acknowledge('Recent searches cleared');lookup();return}
+ query=s.name;const match=findLocal(s.name)[0];lookup();
+ if(match)openResults(match);else lookup();
+}
 function paintSearch(){
  sheet.className='searchPanel';sheet.hidden=false;sheet.textContent='';
  const left=el(sheet,'section',''),right=el(sheet,'section','','matches');
  el(left,'b',tab===1?'SEARCH FILMS':'SEARCH MOVIES & SERIES');
  el(left,'h4',query.slice(-32)+'▏');
- if(!query&&recentQueries().length)el(left,'small','Recent   ·   '+recentQueries().join('   /   '),'recents');
- const grid=el(left,'div','','keyboard');
- letters.forEach((v,i)=>accessible(el(grid,'span',v,pick<0&&i===cursor?'active':''),v,pick<0&&i===cursor));
- el(left,'small','Right from the last column for results   ·   Find opens all');
  const q=cleanQuery(query);
  el(right,'b',q?hits.length+' MATCHES'+(livePending?'  ·  SEARCHING':''):'RECENT SEARCHES');
-if(!hits.length){
+ if(!q&&hits.length){
+  const chips=el(right,'div','','recentChips');
+  hits.forEach((s,i)=>{
+   const line=el(chips,'div','',s.clear?'recentChip clearChip':(i===pick?'recentChip active':'recentChip'));
+   line.textContent=s.clear?'Clear history':s.name;
+   accessible(line,s.clear?'Clear recent searches':s.name,i===pick);
+   line.onclick=()=>chooseRecent(s);
+   line.onkeydown=e=>{if(e.keyCode===13){e.preventDefault();chooseRecent(s)}};
+  });
+  return;
+ }
+ if(!hits.length){
    const empty=el(right,'div','','noHits');
    el(empty,'strong',q?livePending?'Looking for titles…':'No matching titles':'Find a title');
    if(q&&!livePending)el(empty,'small','Try a shorter title, or press OK / Clear to start a new search.');
-  else el(empty,'small','Start typing to see matches here.');
+   else el(empty,'small','Start typing to see matches here.');
    if(q&&!livePending){
     const clear=el(empty,'button','','emptyClear');
     clear.textContent='Clear';
@@ -154,7 +166,7 @@ function lookup(immediate=false){
 function openResults(target){
  if(!hits.length||!cleanQuery(query))return;
  cancelSearch();
- save('recentSearches',JSON.stringify([cleanQuery(query),...recentQueries().filter(x=>x!==cleanQuery(query))].slice(0,4)));
+ save('recentSearches',JSON.stringify([cleanQuery(query),...recentQueries().filter(x=>x!==cleanQuery(query))].slice(0,5)));
  searchResults=hits;browse(true);
  if(target){row=shelves.findIndex(x=>x[1].some(s=>s.id===target.id));col=shelves[row][1].findIndex(s=>s.id===target.id);draw();enter(target)}
 }
@@ -166,8 +178,8 @@ function searchKey(k){
   else if(k===13){
    if(cleanQuery(query))return openResults(hits[pick]);
    if(hits[pick].clear){save('recentSearches','[]');acknowledge('Recent searches cleared')}
-   else query=hits[pick].name;
-   return lookup();
+   else chooseRecent(hits[pick]);
+   return;
   }
   paintSearch();return;
  }

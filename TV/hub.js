@@ -6,6 +6,13 @@ const extra=local('netflix.extra',[]),feedback=local('feedback.v1',{}),updates=l
 const filmHistory=new Map(extra.map(x=>[x.show.id,x]));
 const filmIndex=new Map(films.map(s=>[s.id,s]));
 function genreRows(pool){return ['Comedy','Crime','Drama','Action','Thriller','Sci-Fi','Adventure','Animation','Horror','Romance','Fantasy','Mystery','Documentary'].map(g=>[g,pool.filter(s=>s.genres?.includes(g))])}
+const genreNames=['Drama','Comedy','Action','Horror','Thriller','Sci-Fi','Romance','Documentary','Animation','Crime','Mystery','Fantasy'];
+const genreChip=g=>({id:'genre-'+g,name:g,genre:g,chip:true});
+function genreChips(){return genreNames.map(genreChip)}
+function genreTitles(g){
+ const uniq=arr=>Array.from(new Map(arr.map(s=>[s.id,s])).values());
+ return uniq([...catalogue,...films,...Object.values(vault).map(x=>x.show),...historyShows.map(x=>x.show)]).filter(s=>!hiddenTitle(s)&&(s.genres||[]).includes(g)).sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0)).slice(0,80);
+}
 const themes=['detective','politic','medical','family','space','alien','gang','prison','survival','lawyer','robot','murder','spy','apocalyp','superhero','heist','police','school','mafia','sati','dystop','psycholog','hospital','supernatural','cartel','corruption','undercover','conspiracy','assassin','military','comedy','revenge','journalist','politician','friendship','vampire','zombie','time travel','espionage','romance','rivalry','kidnapping','drug trade','courtroom','serial killer'];
 function movieRows(all,picks){
  const pool=unique([...films,...extra.filter(x=>x.show.movie).map(x=>x.show)]).filter(x=>!hiddenTitle(x));
@@ -152,10 +159,15 @@ function draw(){
  if(label==='Not interested')el(head,'small','Blue → Clear rating to restore');
  else if(tab===3)el(head,'small','Settings → History & ratings');
  else if(tab===0&&row===0&&!featured()&&searchResults===null)el(head,'small','OK to choose a title and start watching');
- else if(!featured()&&arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
- const line=el(band,'div','','strip');
- const start=Math.max(0,Math.min(at-2,arr.length-5));
- arr.slice(start,start+5).forEach((x,i)=>shelfCard(line,x,mode==='home'&&ri===row&&i+start===at,label));
+ else if(label!=='Browse by genre'&&!featured()&&arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
+ if(label==='Browse by genre'){
+  const chipRow=el(band,'div','','chipRow');
+  arr.forEach((x,i)=>{const c=el(chipRow,'div','',ri===row&&i===at?'chosen':'');c.textContent=x.name;accessible(c,x.name,ri===row&&i===at)});
+ }else{
+  const line=el(band,'div','','strip');
+  const start=Math.max(0,Math.min(at-2,arr.length-5));
+  arr.slice(start,start+5).forEach((x,i)=>shelfCard(line,x,mode==='home'&&ri===row&&i+start===at,label));
+ }
 }
 function provider(){return read('settings.provider.'+show.id)||'Auto'}
 function providerName(){return archive[show.movie]?provider():'CineSrc'}

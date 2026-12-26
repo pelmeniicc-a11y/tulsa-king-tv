@@ -66,7 +66,7 @@ async function request(path){
   return await r.json();
  }finally{clearTimeout(timer)}
 }
-let mode='home',row=0,col=0,shelves=[],query='',cursor=0,generation=0,searchResults=null;
+let mode='home',row=0,col=0,shelves=[],query='',cursor=0,generation=0,searchResults=null,genreFilter=null;
 const panel=$('browse'),sheet=$('sheet');
 const byTitle=(a,b)=>a.name.localeCompare(b.name);
 const unique=items=>Array.from(new Map(items.map(s=>[s.id,s])).values());
@@ -77,7 +77,7 @@ function browse(reset=false,restore=false){
  if(reset)heroButton=0;
  const prior=shelves[row],id=prior?.[1][col]?.id;
  mode='home';generation++;sheet.hidden=true;main.hidden=true;panel.hidden=false;
- shelves=searchResults===null?shelvesForHome():[[related?'Series like '+related.show.name:'Series',searchResults.filter(s=>!s.movie)],[related?'Films like '+related.show.name:'Movies',searchResults.filter(s=>s.movie)]].filter(x=>x[1].length);
+ shelves=genreFilter&&tab===0?[[genreFilter+' titles',genreTitles(genreFilter)]]:searchResults===null?shelvesForHome():[[related?'Series like '+related.show.name:'Series',searchResults.filter(s=>!s.movie)],[related?'Films like '+related.show.name:'Movies',searchResults.filter(s=>s.movie)]].filter(x=>x[1].length);
  const desired=restore?tabMemory.get(tab):!reset?prior?.[0]:null;
  const nr=shelves.findIndex(x=>x[0]===desired);
  row=nr<0?0:nr;
@@ -93,6 +93,10 @@ async function enter(s,quick=false){
  const openTitle=()=>quick&&mapped(s)?launch():menu();
  if(s===activityCard){activityStart=activityPage=0;return showActivity()}
  if(s.empty){switchTab(s.action==='Browse titles'?0:2);if(tab===2){row=1;draw()}return}
+ if(s.chip){
+  if(s.genre)genreFilter=s.genre;else genreFilter=null;
+  browse(true);return;
+ }
  rememberLocation();
  stopPreview();
  const token=++generation;
@@ -154,6 +158,7 @@ function routeKey(k){
  if(back){
   if(performance.now()-lastBack<350)return true;
   lastBack=performance.now();note('');
+  if(mode==='home'&&genreFilter){genreFilter=null;browse(true);return true}
   if(mode==='keyboard'){cancelSearch();searchResults=null;browse(true,true);return true}
   if(mode==='home'&&related){returnToTitle();return true}
   if(mode==='home'&&searchResults){cursor=39;keyboard();return true}

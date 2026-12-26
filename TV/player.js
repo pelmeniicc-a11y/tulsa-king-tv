@@ -1,7 +1,7 @@
 'use strict';
 const originURL='https://cinesrc.st';
 const $=id=>document.getElementById(id);
-const main=document.querySelector('main'),qualities=['Auto','1080','720'];
+const main=document.querySelector('main'),qualities=['Auto','1080','720'],loading=$('playerLoading');
 let show=starter[0],episodes=tulsaEpisodes;
 const storageKey=k=>/^(position-|watched-|duration-|last$|servers$|server$)/.test(k)?'maze:'+show.id+':'+k:k;
 const read=k=>{try{return localStorage.getItem(storageKey(k))}catch{return null}};
@@ -9,7 +9,7 @@ function save(k,v){try{localStorage.setItem(storageKey(k),v);return true}catch{n
 let index=Number(read('last'))||0,quality=Number(read('quality'))||0,auto=read('auto')!=='false';
 if(!episodes[index])index=0;
 if(!qualities[quality])quality=0;
-let frame=null,playing=false,time=0,duration=0,timeout,watchdog,lastWrite=0,ready=false;
+let frame=null,playing=false,time=0,duration=0,timeout,watchdog,lastWrite=0,ready=false,loadingTimer=0;
 const key=()=> 'position-'+episodes[index].slice(0,2).join('-');
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function note(msg,ms=3500){
@@ -103,12 +103,25 @@ function persist(){
  remember();if(Date.now()-lastShare>15000){shareProgress();lastShare=Date.now()}
 }
 let lastShare=0;
+function showLoading(){
+ if(!loading)return;
+ loading.hidden=false;
+ const label=loading.querySelector('span');
+ if(label)label.textContent='Preparing playback…';
+ clearTimeout(loadingTimer);
+ loadingTimer=setTimeout(()=>{if(!playing&&!ready){const l=loading.querySelector('span');if(l)l.textContent='Still waiting for playback…'}},12000);
+}
+function hideLoading(){
+ clearTimeout(loadingTimer);
+ if(loading)loading.hidden=true;
+}
 function closePlayer(){
  flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
- clearTimeout(watchdog);persist();if(confirmed)shareProgress();clearInterval(monitor);confirmed=false;if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
+ clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();clearInterval(monitor);confirmed=false;if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
 }
 function launch(restart=false,alternate=false){
  stopPreview();stopCountdown();resetHUD();
+ hideLoading();
  if(frame)closePlayer();
  beginActivity();
  if(show.movie){$('sheet').hidden=true;mode='guide'}
@@ -116,7 +129,7 @@ function launch(restart=false,alternate=false){
  blocked=false;confirmed=false;lastWrite=0;lastShare=0;
  const [s,e]=episodes[index],pos=restart?0:position(episodes[index]);
  resumeAt=pos;started=Date.now();lastMove=started;
- if(archive[show.movie]&&(provider()==='Archive'||alternate))return direct(pos);
+ if(archive[show.movie]&&(provider()==='Archive'||alternate)){hideLoading();return direct(pos)}
  const url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
  const params={s,e,autoplay:true,autonext:false,continueprompt:false,back:'close',seek:pref("jump")};
  if(show.movie){delete params.s;delete params.e;delete params.autonext}
@@ -129,12 +142,13 @@ function launch(restart=false,alternate=false){
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
  frame.src=url.href;document.body.insertBefore(frame,$('notice'));
+ showLoading();
  remote.hidden=false;focusRemote();
  frame.addEventListener('load',focusRemote);
  focusTimer=setInterval(focusRemote,400);
  note(show.movie?show.name+' …':'Season '+s+'   ·   Episode '+e+'     '+episodes[index][2]+'   …',0);
  monitor=setInterval(checkProgress,1000);
- watchdog=setTimeout(()=>{if(!playing)note('Press OK to play. If unavailable, press Back and choose another episode.',0)},17000);
+ watchdog=setTimeout(()=>{if(!playing){hideLoading();note('Press OK to play. If unavailable, press Back and choose another episode.',0)}},17000);
 }
 window.addEventListener('message',ev=>{
  if(!frame||native()||ev.source!==frame.contentWindow||ev.origin!==originURL||!ev.data)return;
@@ -144,10 +158,12 @@ window.addEventListener('message',ev=>{
  if(/^[a-zA-Z0-9_-]{1,48}$/.test(String(m.sourceId))&&['string','number'].includes(typeof m.sourceId))save('servers',JSON.stringify([...new Set([...servers(),String(m.sourceId)])].slice(-10)));
  break;
  case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted);command('setVolume',1);command('play');if(show.movie){command('setAudioLanguage',['en']);command('setSubtitleLanguage',['en'])}break;
- case 'cinesrc:play':playing=true;lastMove=Date.now();focusRemote();clearTimeout(watchdog);note('');playerState(false);break;
+ case 'cinesrc:play':playing=true;lastMove=Date.now();focusRemote();clearTimeout(watchdog);hideLoading();note('');playerState(false);break;
  case 'cinesrc:pause':playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();break;
  case 'cinesrc:timeupdate':
- if(Number.isFinite(m.currentTime)&&m.currentTime>=0){if(blocked)break;
+ if(Number.isFinite(m.currentTime)&&m.currentTime>=0){
+ if(m.currentTime>0)hideLoading();
+ if(blocked)break;
  const prior=Number(read('duration-'+idOf(episodes[index])));
  if(resumeAt&&prior&&m.duration>0&&Math.abs(prior-m.duration)>Math.min(90,prior*.05)){
   blocked=true;command('pause');note('Different episode length · Back, then Start over to use this version',0);break
@@ -163,7 +179,7 @@ window.addEventListener('message',ev=>{
  if(m.internalNavigation)closePlayer();break}
  case 'cinesrc:ended':episodeEnded();break;
  case 'cinesrc:close':closePlayer();break;
- case 'cinesrc:error':clearInterval(monitor);note('CineSrc playback error. Press Back to choose another episode.',0);break;
+ case 'cinesrc:error':clearInterval(monitor);hideLoading();note('CineSrc playback error. Press Back to choose another episode.',0);break;
  }
 });
 function handle(k,repeat=false){

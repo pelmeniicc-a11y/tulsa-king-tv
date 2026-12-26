@@ -162,7 +162,7 @@ function shelvesForHome(){
   const watched=unique([...recent.filter(x=>x.next?.action==='Watch again').map(x=>x.show),
    ...extra.filter(x=>x.show.movie&&!vault[x.show.id]?.played).map(x=>x.show)]).filter(s=>!(feedback[s.id]?.vote<0));
   const active=recent.filter(x=>!x.dismissed&&x.next?.action!=='Watch again').map(x=>x.show);
-  const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],
+  const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],['Browse by genre',genreChips()],
    ...personal.slice(0,1),['New seasons & episodes',fresh],['Movie picks',moviePicks],...personal.slice(1),
    ['Hidden gems',diverse(ranked.filter(x=>x.s.rating?.average>=7&&x.s.rating.average<8.2),18,used)],
    ['Something different',diverse([...tv,...movies].filter(x=>!features(x.s).some(k=>favourites.has(k))).sort((a,b)=>b.score-a.score),16,used)],
