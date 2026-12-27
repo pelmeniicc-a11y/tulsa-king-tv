@@ -69,6 +69,7 @@ extension Desktop {
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage){
         guard message.frameInfo.isMainFrame,web.url?.isFileURL==true,
               let body=message.body as? [String:Any] else{return}
+        if desktopCommand(body){return}
         if body["action"] as? String=="receiver" {
             Task { @MainActor in
                 do {

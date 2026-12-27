@@ -2,8 +2,8 @@ const vm=require('vm'),fs=require('fs'),assert=require('assert');
 const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',quality:'1'};
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
-const context=vm.createContext({localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,navigator:{onLine:true}});
-for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+const context=vm.createContext({localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
+for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
 vm.runInContext(`
 assert.equal(episodes.filter(done).length,19);assert.equal(recommendation(),19);assert.equal(quality,1);assert(!auto);
 assert(featured());handle(13);assert(frame);assert.equal(resumeAt,859);closePlayer();browse(true);
@@ -225,3 +225,25 @@ assert.equal(retries,1);assert.equal(new URL(frame.src).searchParams.get('lastse
 closePlayer();
 `,context)
 console.log('PASS 6.1 manual server cycle and automatic failover')
+vm.runInContext(`
+show=starter[0];episodes=tulsaEpisodes;index=0;save('server','');retries=0;
+chooseProvider('Auto + VidSrc');launch(true);
+assert.equal(new URL(frame.src).origin,originURL);
+listeners.message({origin:originURL,source:frame.contentWindow,data:{type:'cinesrc:error'}});
+assert(frame.alt);assert.equal(new URL(frame.src).origin,altOrigin);
+assert.equal(new URL(frame.src).searchParams.get('ds_lang'),'en');
+const altData={type:'PLAYER_EVENT',data:{player_info:{tmdb:mapped(show),season:1,episode:2},player_status:'playing',player_progress:34,player_duration:2000}};
+const sendAlt=origin=>listeners.message({origin,source:frame.contentWindow,data:altData});
+sendAlt(altOrigin);assert(!confirmed);
+altData.data.player_info.episode=1;sendAlt(originURL);assert(!confirmed);
+sendAlt(altOrigin);assert(confirmed);assert.equal(time,34);
+closePlayer();
+const loved={id:9999991,summary:'mafia and organized crime',name:'Test drama',genres:['Crime']};
+const related62={...loved,id:9999992},different={...loved,id:9999993,genres:['Family'],summary:'gardening'};
+const model=model62({sources:[{s:loved,n:12}]},false);
+assert(rank62(related62,model,1)>rank62(different,model,1));
+assert(evidence62.get(related62.id).includes('Test drama'));
+tune62(show,'hide');assert.equal(scorePool([show],{sources:[],seen:new Set()}).length,0);
+tune62(show,'clear');assert(!signals62[show.id]);
+`,context)
+console.log('PASS 6.2 provider fallback, origin and episode checks, playback events, recommendation evidence and hiding')

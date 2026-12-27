@@ -179,6 +179,7 @@ function focusOnly(){
  }
 }
 function draw(){
+ if(window.desk62)return window.desk62.home();
  restoreHero();maybeHomeHint();
  stopPreview();clearTimeout(artDelay);
  const [name,items]=shelves[row],s=items[col],v=vault[s.id];
@@ -239,10 +240,9 @@ function draw(){
  if(panel.querySelectorAll)focusOnly();
 }
 function provider(){return read('settings.provider.'+show.id)||'Auto'}
-function providerName(){return archive[show.movie]?provider():'CineSrc'}
+function providerName(){return provider()}
 function cycleProvider(){
- if(!archive[show.movie])note('Only CineSrc available for this title');
- else {const ids=['Auto','CineSrc','Archive','Auto + Archive'];save('settings.provider.'+show.id,ids[(ids.indexOf(provider())+1)%ids.length])}
+ const ids=providers();chooseProvider(ids[(ids.indexOf(provider())+1)%ids.length]);
  actions(option);
 }
 const native=()=>!!frame?.av||frame?.tagName==='VIDEO';
@@ -251,11 +251,12 @@ function mediaCommand(cmd,args){
  if(cmd==='play')frame.play().catch(()=>note('Press OK to play'));
  if(cmd==='pause')frame.pause();
  if(cmd==='seek')frame.currentTime=args[0];
- if(cmd==='setMuted')frame.muted=args[0];
+ if(cmd==='setVolume')frame.volume=args[0];if(cmd==='setMuted')frame.muted=args[0];
 }
 function trackControl(n){
  if(n===4){muted=!muted;command('setMuted',muted);note(muted?'Player muted':'Player unmuted');return}
  if(!native()){
+  if(frame.alt)return note('VidSrc manages available audio and subtitles');
   if(n===6)return retryAudio();
   return note('CineSrc controls captions · Try other audio switches source');
  }

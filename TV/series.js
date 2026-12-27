@@ -157,10 +157,10 @@ function actions(n=0){
  choices.push([done(ep)?'Mark unwatched':'Mark watched',mark],
   ['Rate    ·    '+voteName(show),()=>ratings(show,true)],['More like this',moreLike]);
  if(!show.movie)choices.push(['Auto-next    ·    '+(auto?'On':'Off'),()=>{auto=!auto;save('auto',auto);actions(option)}]);
- if(mapped(show)&&provider()!=='Archive')choices.push(
+ if(mapped(show)&&!['Archive','VidSrc'].includes(provider()))choices.push(
   ['Quality    ·    '+qualities[quality]+(quality?'p':''),()=>{quality=(quality+1)%qualities.length;save('quality',quality);actions(option)}],
   ['CineSrc    ·    '+(read('server')||'Auto'),()=>{const ids=['',...servers()];save('server',ids[(ids.indexOf(read('server')||'')+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
- if(archive[show.movie])choices.push(['Provider    ·    '+providerName(),cycleProvider]);
+ if(mapped(show))choices.push(['Provider    ·    '+providerName(),cycleProvider]);
  if(vault[show.id]?.played&&vault[show.id].next?.action!=='Watch again')choices.push([vault[show.id].dismissed?'Restore to Continue Watching':'Remove from Continue Watching',toggleContinue]);
  option=Math.min(n,choices.length-1);
  choices.forEach(([txt],i)=>accessible(el(sheet,'div',txt,i===option?'active':''),txt,i===option));

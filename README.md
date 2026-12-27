@@ -1,10 +1,20 @@
-# Home Cinema 6.1 for Samsung TV and macOS
+# Home Cinema 6.2 for Samsung TV and macOS
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Desktop in 6.2
+
+Use the sidebar to browse, open My List or review History. Search with **⌘F** and use Discover to combine type, genre, year and network. People and theme matches depend on available metadata. **⌘1–7** jump to sections. Right-click a title for ratings, more or less like this, already watched and 30-day hiding. Refresh rotates suggestions. These adjustments stay on the device. Ratings and viewing records still sync for paired devices.
+
+Click Home in the top bar to switch to Work. Work remembers a separate volume for compatible players and disables hover previews and automatic next episodes. The break timer is under Settings. **⌘H** hides the app and requests a pause. Changing the default audio output also requests a pause. External players may ignore these requests.
+
+During playback use Space, arrows (15 seconds), M for mute, F for fullscreen, P for the floating window, I for an available cue and Esc to return. Native PiP and AirPlay need compatible direct video. Open video uses a separate local AVKit player. Local files and external browser sessions have no catalogue progress link.
+
+CineSrc remains the default. Choose VidSrc per title or Auto + VidSrc for a fallback with automatic server selection. [VidSrc events](https://vidsrc.io/vidsrc/docs/) must match the frame, origin and title before updating progress. Speed is available on direct media and compatible VidSrc players. [VidRift](https://vidrift.net/docs/) opens externally on Mac. Providers decide availability, audio and captions. English is requested where supported. Only use sources you have permission to access.
 
 ## Audio & Video in 6.1
 
@@ -103,3 +113,14 @@ node tools/series-v4-test.cjs
 ## Test status
 
 On a Samsung CU7172 the standalone app played 1920 × 1080 video with subtitles. Pause, play and resume worked. The player unmute fix restored audio. The standalone guide includes episode artwork and local watch tracking. Custom Home shows the latest shared resume point when available. Full-series playback, automatic advancement and every remote model have not been verified. The external service may change or become unavailable.
+
+## Optional expanded catalogue
+
+The base build works with the bundled metadata. Generate supplemental data locally before building to add up to 14,000 mapped shows, separate guide-only entries and 15,000 films. The generated data is excluded from this source release.
+
+1. With Node 20 or newer run `node tools/fetch-catalogue.cjs` to populate a local pages directory. Keep this cache outside commits. The fetcher skips cached pages and can be rerun.
+2. Provide an authorized movie export as movies.zip with a UTF-8 CSV first. Required columns are id, adult (False for included records), title, release_date, vote_count, keywords, original_language, poster_path, overview, runtime, popularity, genres, vote_average, cast, directors and backdrop_path. Use ISO dates and comma-separated lists.
+3. Run `python3 tools/expand.py movies.zip pages > TV/expansion.js` from the repository root with Python 3.10 or later. Keep the generated file private. Rebuild the app.
+4. Paired clients fetch a cached schedule via the authenticated catalogue operation. The optional TMDB_TOKEN worker secret enables weekly movie trends and recent and upcoming movie queries. Keep credentials out of the clients and source tree.
+
+Show metadata comes from [TVmaze](https://www.tvmaze.com/api) under CC BY-SA. Movie data and artwork are subject to their source terms. This product uses the TMDB API but is not endorsed or certified by TMDB. A metadata match does not establish streaming availability.

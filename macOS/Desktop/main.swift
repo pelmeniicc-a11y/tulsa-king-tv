@@ -1,4 +1,5 @@
 import Cocoa
+import AVKit
 import WebKit
 
 final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandler {
@@ -6,6 +7,9 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     let site = URL(string:"https://series.example.invalid")!
     let window = NSWindow(contentRect:NSRect(x:0,y:0,width:1152,height:648),styleMask:[.titled,.resizable,.closable,.miniaturizable],backing:.buffered,defer:false)
     var web: WKWebView!
+    var regular:NSRect?
+    var localWindow:NSWindow?
+    var localPlayer:AVPlayer?
     var report: Timer?
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
@@ -21,13 +25,21 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         window.contentView!.addSubview(web)
         layout()
         window.center()
+        window.setFrameAutosaveName("HomeCinema62")
+        setupDesktop()
         let bar=NSMenu(), root=NSMenuItem(), menu=NSMenu()
         bar.addItem(root)
         root.submenu=menu
         for (name,sel,key) in [("Audio & Video…",#selector(audioOptions),","),("Cloud dashboard…",#selector(dashboard),"d"),("Search",#selector(search),"f"),("Back",#selector(back),"["),("Full Screen",#selector(full),"f"),("AirPlay",#selector(airplay),"a"),("Picture in Picture",#selector(pip),"p"),("Quit Home Cinema",#selector(quit),"q")] {
             let item=menu.addItem(withTitle:name,action:sel,keyEquivalent:key)
             item.target=self
-            if name=="Full Screen" {item.keyEquivalentModifierMask=[.control,.command]}
+            if name=="Full Screen" || name=="AirPlay" {item.keyEquivalentModifierMask=[.control,.command]}
+        }
+        menu.addItem(withTitle:"Hide Home Cinema",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        let edit=NSMenu(title:"Edit")
+        bar.addItem(withTitle:"Edit",action:nil,keyEquivalent:"").submenu=edit
+        for (title,key) in [("Cut","x"),("Copy","c"),("Paste","v"),("Select All","a")]{
+            edit.addItem(withTitle:title,action:NSSelectorFromString(key=="a" ? "selectAll:" : title.lowercased()+":"),keyEquivalent:key)
         }
         NSApp.mainMenu=bar
         window.makeKeyAndOrderFront(nil)
@@ -40,9 +52,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         }
     }
     func layout(){
-        let size=window.contentView!.bounds.size, z=min(size.width/1920,size.height/1080)
-        web.frame=NSRect(x:(size.width-1920*z)/2,y:(size.height-1080*z)/2,width:1920*z,height:1080*z)
-        web.pageZoom=z
+        web.frame=window.contentView!.bounds
     }
     func windowDidResize(_ notification: Notification){layout()}
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}
@@ -64,22 +74,35 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         if !checked {
             checked=true
             verifyAudio()
+            if CommandLine.arguments.contains("--snapshot-home"){
+                DispatchQueue.main.asyncAfter(deadline:.now()+7){self.web.takeSnapshot(with:nil){image,_ in
+                    if let data=image?.tiffRepresentation {try? data.write(to:self.directory.appendingPathComponent("home.tiff"))}
+                }}
+            }
             web.evaluateJavaScript("""
             (()=>{
               if(mode!=='home'||frame)return false;
-              document.querySelectorAll('.tabs span')[4].click();
-              const ok=mode==='keyboard'&&document.querySelectorAll('.keyboard span').length===40;
-              handle(27);
-              settings(10);handle(13);
-              const audioOK=mode==='audio'&&sheet.querySelectorAll('div').length===avOptions.length&&sheet.getBoundingClientRect().bottom<=innerHeight;
-              handle(27);handle(27);
-              return ok&&audioOK&&mode==='home'
+              desk62.navigate(3);
+              const count=document.querySelectorAll('#studio .card62').length;
+              desk62.navigate(6);desk62.find();
+              const ok=count===Math.min(54,Object.values(vault).filter(x=>x.saved).length)&&document.activeElement.type==='search'&&document.querySelectorAll('#studio select').length>=4;
+              desk62.navigate(1);
+              document.querySelector('#studio .card62').click();
+              const movieOK=mode==='guide'&&!!document.querySelector('#studio select');
+              desk62.back();desk62.navigate(0);
+              enter(starter[0],false);
+              const guideOK=mode==='guide'&&!!document.querySelector('#studio .selected62');
+              desk62.back();desk62.navigate(4);desk62.navigate(5);desk62.navigate(0);avMenu();
+              const audioOK=mode==='audio'&&sheet.querySelectorAll('div').length===avOptions.length;
+              desk62.navigate(0);
+              return ok&&movieOK&&guideOK&&audioOK&&mode==='home'
             })()
-            """){value,_ in
+            """){value,error in
+                if let message=(error as NSError?)?.userInfo["WKJavaScriptExceptionMessage"] as? String {try? Data(message.utf8).write(to:self.directory.appendingPathComponent("navigation.txt"))}
                 if let ok=value as? Bool {try? Data(String(ok).utf8).write(to:self.directory.appendingPathComponent("navigation.txt"))}
             }
         }
-        web.evaluateJavaScript("[mode,SeriesCloud.status,Object.values(vault).filter(x=>x.saved).length,Object.keys(feedback).length,Object.keys(snapshot()).length,innerWidth,innerHeight,document.querySelectorAll('.strip>div').length,!!window.webkit.messageHandlers.seriesDesktop,!!window.previewVerified,Object.entries(JSON.parse(localStorage.getItem('cloud.baseline')||'{}').data||{}).every(([k,v])=>localStorage.getItem(k)===v)]"){value,_ in
+        web.evaluateJavaScript("[mode,SeriesCloud.status,Object.values(vault).filter(x=>x.saved).length,Object.keys(feedback).length,Object.keys(snapshot()).length,innerWidth,innerHeight,document.querySelectorAll('#studio .card62').length,!!window.webkit.messageHandlers.seriesDesktop,!!window.desk62,catalogue.length,films.length,feed62.air.length,Object.entries(JSON.parse(localStorage.getItem('cloud.baseline')||'{}').data||{}).every(([k,v])=>localStorage.getItem(k)===v)]"){value,_ in
             guard let list=value as? [Any],let data=try? JSONSerialization.data(withJSONObject:list) else{return}
             try? data.write(to:self.directory.appendingPathComponent("verify.json"),options:.atomic)
         }
@@ -96,8 +119,8 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         return .terminateLater
     }
     @objc func audioOptions(){web.evaluateJavaScript("if(!frame&&['home','nav','settings'].includes(mode)){stopPreview();avMenu()}")}
-    @objc func back(){web.evaluateJavaScript("handle(27)")}
-    @objc func search(){web.evaluateJavaScript("if(!frame&&['home','nav'].includes(mode))handle(405)")}
+    @objc func back(){web.evaluateJavaScript("desk62.back()")}
+    @objc func search(){web.evaluateJavaScript("desk62.find()")}
     @objc func full(){window.toggleFullScreen(nil)}
     @objc func airplay(){web.evaluateJavaScript("if(frame&&native()&&frame.webkitShowPlaybackTargetPicker)frame.webkitShowPlaybackTargetPicker();else note('AirPlay requires supported native video')")}
     @objc func pip(){web.evaluateJavaScript("if(frame&&native()&&frame.webkitSupportsPresentationMode?.('picture-in-picture'))frame.webkitSetPresentationMode('picture-in-picture');else note('Picture in Picture requires supported native video')")}

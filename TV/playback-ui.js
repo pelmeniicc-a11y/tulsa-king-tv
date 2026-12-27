@@ -99,7 +99,7 @@ function episodeEnded(manual=false){
  if(!confirmed||blocked)return;
  save('watched-'+idOf(episodes[index]),1);time=0;save(key(),0);remember();closePlayer();
  if(manual)return startNext();
- if(!auto||show.movie||!episodes[index+1]||document.hidden)return;
+ if(window.desk62?.work()||!auto||show.movie||!episodes[index+1]||document.hidden)return;
  if(!pref('count')){startNext();return}
  mode='countdown';cancelSelected=false;nextDeadline=Date.now()+pref('count')*1000;paintNext();
 }

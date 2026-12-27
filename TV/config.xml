@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://pelmeniicc.local/series" version="6.1.0" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://pelmeniicc.local/series" version="6.2.0" viewmodes="maximized">
 <tizen:application id="SeriesTV01.Player" package="SeriesTV01" required_version="7.0"/>
 <tizen:profile name="tv-samsung"/>
 <name>Home Cinema</name>
@@ -9,6 +9,7 @@
 <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
 <tizen:privilege name="http://tizen.org/privilege/audiocontrol"/>
 <tizen:allow-navigation>cinesrc.st</tizen:allow-navigation>
+<access origin="https://vidsrc.io" subdomains="false"/>
 <access origin="https://cinesrc.st" subdomains="false"/>
 <access origin="https://series.example.invalid" subdomains="false"/>
 <access origin="https://api.tvmaze.com" subdomains="false"/>
@@ -16,6 +17,6 @@
 <access origin="https://archive.org" subdomains="true"/>
 <access origin="https://upload.wikimedia.org" subdomains="false"/>
 <access origin="https://image.tmdb.org" subdomains="false"/>
-<tizen:content-security-policy>img-src 'self' https://image.tmdb.org https://upload.wikimedia.org https://static.tvmaze.com; default-src 'self'; script-src 'self' $WEBAPIS; style-src 'self' 'unsafe-inline'; frame-src https://cinesrc.st; media-src 'self' https://archive.org https://*.archive.org https://cinesrc.st; connect-src https://series.example.invalid https://api.tvmaze.com https://cinesrc.st; object-src 'self';</tizen:content-security-policy>
+<tizen:content-security-policy>img-src 'self' https://image.tmdb.org https://upload.wikimedia.org https://static.tvmaze.com; default-src 'self'; script-src 'self' $WEBAPIS; style-src 'self' 'unsafe-inline'; frame-src https://cinesrc.st https://vidsrc.io; media-src 'self' https://archive.org https://*.archive.org https://cinesrc.st; connect-src  https://series.example.invalid https://api.tvmaze.com https://cinesrc.st; object-src 'self';</tizen:content-security-policy>
 <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" hwkey-event="enable"/>
 </widget>

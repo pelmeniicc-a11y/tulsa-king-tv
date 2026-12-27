@@ -75,7 +75,7 @@ function htmlTracks(v){
  });
 }
 function retryServer(){
- if(native()||read('server')||!provider().startsWith('Auto')||retries||blocked)return false;
+ if(native()||frame.alt||read('server')||!provider().startsWith('Auto')||retries||blocked)return false;
  logServer(false);
  retries++;
  const alternate=!!archive[show.movie]&&provider()==='Auto + Archive';
@@ -91,6 +91,7 @@ function rememberFormat(){
 }
 function currentAudio(){
  if(!frame)return '';
+ if(frame.alt)return 'VidSrc   ·   Audio format unavailable';
  if(!native())return 'CineSrc'+(activeSource?'  /  '+activeSource:'')+'   ·   Audio format unavailable';
  const playingTrack=frame.av?frame.av.current():htmlTracks(frame).find(t=>t.raw.enabled);
  const f=playingTrack&&formatTrack(playingTrack);

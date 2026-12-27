@@ -6,6 +6,7 @@ function stillFor(ep,small=false){
  return photo((small?ep[5]:ep[4])||ep[5]||ep[4]||show.image?.medium);
 }
 function menu(){
+ if(window.desk62)return window.desk62.detail();
  panel.hidden=true;main.hidden=false;main.textContent='';
  const ep=episodes[index],pos=position(ep),s=ep[0],list=episodes.filter(e=>e[0]===s);
  main.className=show.movie?'cinema':'';

@@ -5,7 +5,7 @@ const tagCache=new Map(), families=new Map(), reasons=new Map();
 const activity=local('activity.v1',{});
 let collection,profileCache,related=null,activityPage=0;
 const dayMs=86400000;
-function invalidate(){collection=profileCache=null;reasons.clear()}
+function invalidate(){evidence62.clear();collection=profileCache=null;reasons.clear()}
 function family(s){
  if(families.has(s.id))return families.get(s.id);
  const name=s.name.toLowerCase().replace(/^the /,'').split(/:| – | - |\s+(?:part |chapter )?(?:\d+|ii|iii|iv|vi|vii|viii|ix)\b/i)[0].trim();
@@ -66,17 +66,14 @@ function profile(all){
 }
 const importance={a:1.05,c:1.5,t:.69,g:.38,y:.12,l:.09,n:.12};
 function scorePool(pool,p){
+ const model=model62(p,!!pool[0]?.movie),day=Math.floor(Date.now()/dayMs);
  const scores=[];
  for(const s of pool){
   if(!mapped(s)||p.seen.has(s.id)||hiddenTitle(s)||feedback[s.id]?.vote<0)continue;
-  let score=((s.rating?.average||6)-6)*.68,match=false;
-  for(const k of features(s)){
-   const v=p.weights.get(k)||0;
-   if(!v)continue;
-   if(v>0&&'actg'.includes(k[0]))match=true;
-   score+=Math.sign(v)*Math.log1p(Math.abs(v))*importance[k[0]];
-  }
-  scores.push({s,score:score-(p.sources.length&&!match?1:0)});
+  const tune=signals62[s.id];
+  if(tune?.what==='seen'||tune?.what==='less'||tune?.until>Date.now()||s.premiered>day62())continue;
+  scores.push({s,score:rank62(s,model,day)});
+
  }
  return scores.sort((a,b)=>b.score-a.score);
 }
@@ -121,6 +118,7 @@ function similar(anchor,p,used=new Set(),limit=24){
  return diverse(scores.sort((a,b)=>b.score-a.score),limit,used);
 }
 function reason(s){
+ if(evidence62.has(s.id))return evidence62.get(s.id);
  if(!profileCache)return '';
  if(reasons.has(s.id))return reasons.get(s.id);
  let best=0,text='';
@@ -172,7 +170,7 @@ function shelvesForHome(){
   const watched=unique([...recent.filter(x=>x.next?.action==='Watch again').map(x=>x.show),
    ...extra.filter(x=>x.show.movie&&!vault[x.show.id]?.played).map(x=>x.show)]).filter(s=>!(feedback[s.id]?.vote<0));
   const active=recent.filter(x=>!x.dismissed&&x.next?.action!=='Watch again').map(x=>x.show);
-  const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],['Browse by genre',genreChips()],
+  const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],['Browse by genre',genreChips()],...browseNew62(),
    ...personal.slice(0,1),['New seasons & episodes',fresh],['Movie picks',moviePicks],...personal.slice(1),
    ['Hidden gems',diverse(ranked.filter(x=>x.s.rating?.average>=7&&x.s.rating.average<8.2),18,used)],
    ['Something different',diverse([...tv,...movies].filter(x=>!features(x.s).some(k=>favourites.has(k))).sort((a,b)=>b.score-a.score),16,used)],

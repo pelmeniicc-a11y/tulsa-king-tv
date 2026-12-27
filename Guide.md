@@ -1,6 +1,16 @@
-# Home Cinema 6.1 for Samsung TV and macOS
+# Home Cinema 6.2 for Samsung TV and macOS
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Desktop in 6.2
+
+Use the sidebar to browse, open My List or review History. Search with **⌘F** and use Discover to combine type, genre, year and network. People and theme matches depend on available metadata. **⌘1–7** jump to sections. Right-click a title for ratings, more or less like this, already watched and 30-day hiding. Refresh rotates suggestions. These adjustments stay on the device. Ratings and viewing records still sync for paired devices.
+
+Click Home in the top bar to switch to Work. Work remembers a separate volume for compatible players and disables hover previews and automatic next episodes. The break timer is under Settings. **⌘H** hides the app and requests a pause. Changing the default audio output also requests a pause. External players may ignore these requests.
+
+During playback use Space, arrows (15 seconds), M for mute, F for fullscreen, P for the floating window, I for an available cue and Esc to return. Native PiP and AirPlay need compatible direct video. Open video uses a separate local AVKit player. Local files and external browser sessions have no catalogue progress link.
+
+CineSrc remains the default. Choose VidSrc per title or Auto + VidSrc for a fallback with automatic server selection. [VidSrc events](https://vidsrc.io/vidsrc/docs/) must match the frame, origin and title before updating progress. Speed is available on direct media and compatible VidSrc players. [VidRift](https://vidrift.net/docs/) opens externally on Mac. Providers decide availability, audio and captions. English is requested where supported. Only use sources you have permission to access.
 
 ## Audio & Video in 6.1
 

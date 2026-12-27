@@ -98,5 +98,17 @@ else window.SeriesCloud=(()=>{
  document.addEventListener('visibilitychange',()=>sync());
  for(const event of ['online','pagehide','focus'])window.addEventListener(event,()=>sync());
  setTimeout(()=>sync(),700);
+ async function refreshFeed(){
+  if(!store[tokenKey])return;
+  try{
+   const cached=await transact('catalogue62');
+   const data=cached?.date===day62()?cached:await request({op:'catalogue'}).catch(()=>cached);
+   if(!data)return;
+   refresh62(data);
+   if(data!==cached)await transact('catalogue62',data);
+   if(!frame&&mode==='home'&&!window.desk62)browse();
+  }catch{}
+ }
+ setTimeout(refreshFeed,4500);setInterval(refreshFeed,21600000);
  return {get status(){return status},sync,pair};
 })();

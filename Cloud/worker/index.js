@@ -48,6 +48,7 @@ async function api(req,env){
     }
   }
   if(op==='probe')return json({ok:true,id:device.id})
+  if(op==='catalogue')return catalogue(env)
   if(op!=='sync')return deny()
   let next=data
   if(restore&&device.admin)next=JSON.parse((await sql('SELECT payload FROM revisions WHERE rev=?',restore).first()).payload)
@@ -155,3 +156,35 @@ async function render(){
 $('#enter').onclick=async()=>{const c=$('#code').value.trim();$('#code').value='';const r=await post('pair',{},c);if(r.token){sessionStorage.key6=r.token;await render()}}
 if(sessionStorage.key6)render()
 </script></html>`
+
+// Fetch only fixed public feeds. No household data, search terms or device IDs leave this service.
+async function catalogue(env){
+ const date=offset=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10)
+ async function get(url,headers={}){
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),6500)
+  try{
+   const r=await fetch(url,{headers,signal:c.signal,redirect:'error',cf:{cacheTtl:10800,cacheEverything:true}})
+   return r.ok?await r.json():null
+  }catch{return null}finally{clearTimeout(timer)}
+ }
+ const days=[-1,0,1,2,3]
+ const schedules=days.map(day=>get('https://api.tvmaze.com/schedule/web?date='+date(day)))
+ const movies=env.TMDB_TOKEN?['trending/movie/week','discover/movie?sort_by=popularity.desc&include_adult=false&primary_release_date.gte='+date(-60)+'&primary_release_date.lte='+date(0),'discover/movie?sort_by=popularity.desc&include_adult=false&primary_release_date.gte='+date(1)+'&primary_release_date.lte='+date(60)].map(path=>get('https://api.themoviedb.org/3/'+path,{Authorization:'Bearer '+env.TMDB_TOKEN})):[]
+ const pages=await Promise.all([...schedules,...movies])
+ const series=new Map(),films=new Map()
+ for(const ep of pages.slice(0,days.length).flat()){
+  const s=ep?._embedded?.show
+  if(!s?.id||!s.name||!ep.airdate||series.has(s.id)||!s.image?.medium)continue
+  series.set(s.id,{id:s.id,name:s.name,genres:s.genres,language:s.language,rating:s.rating,premiered:s.premiered,
+   averageRuntime:s.averageRuntime,networkName:s.webChannel?.name,externals:{imdb:s.externals?.imdb},
+   image:{medium:s.image.medium},summary:(s.summary||'').replace(/<[^>]+>/g,'').slice(0,380),
+   airing:ep.airdate,episode:[ep.season,ep.number]})
+ }
+ for(const [i,page] of pages.slice(days.length).entries())for(const s of page?.results||[]){
+  if(s.adult||!s.id||!s.title||films.has(s.id))continue
+  films.set(s.id,{id:'m'+s.id,movie:s.id,name:s.title,premiered:s.release_date,genres:[],rating:{average:s.vote_average},
+   trending:i===0,summary:s.overview?.slice(0,350),posterPath:s.poster_path,backdropPath:s.backdrop_path})
+ }
+ if(!series.size&&!films.size)return json({error:'Feeds unavailable'},503)
+ return json({date:date(0),series:[...series.values()].slice(0,400),movies:[...films.values()]})
+}
