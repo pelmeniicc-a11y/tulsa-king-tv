@@ -3,7 +3,7 @@ const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',qual
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
 const context=vm.createContext({localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,navigator:{onLine:true}});
-for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
 vm.runInContext(`
 assert.equal(episodes.filter(done).length,19);assert.equal(recommendation(),19);assert.equal(quality,1);assert(!auto);
 assert(featured());handle(13);assert(frame);assert.equal(resumeAt,859);closePlayer();browse(true);

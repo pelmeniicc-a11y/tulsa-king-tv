@@ -1,14 +1,24 @@
-# Series 6.0 for Samsung TV and macOS
+# Home Cinema 6.1 for Samsung TV and macOS
 
-Open **Series** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Audio & Video in 6.1
+
+Open **Settings → Audio & Video**, or press **Command-comma** on Mac. Choose best available, prefer 5.1 or prefer stereo. English tracks take priority over other languages. Atmos priority applies only to explicitly identified tracks. The stereo fallback switch applies to known channel counts. English captions and the caption toggle apply to direct video. The video quality preference is sent to CineSrc, which determines the actual stream. A fixed MP4 has no alternate renditions.
+
+Press Down during playback to open the controls. **Info** shows source metadata and **Denon** requests a read-only receiver check. **Audio** cycles compatible direct tracks. **Try other audio** switches CineSrc servers. The last direct movie format can appear on the title page. The player distinguishes verified layouts from a channel count. A source badge does not confirm the receiver output. Neither stereo upmixing nor a Dolby Digital Plus codec alone establishes Atmos.
+
+For eligible Archive films choose **More → Provider → Archive**. Auto direct playback uses Samsung AVPlay when available, with HTML fallback on preparation or selection failure. Movies requiring the bundled sidecar captions stay on HTML. Mac uses WebKit with AVFoundation inspection. The embedded catalogue stays in CineSrc, which does not expose codec, channel, bitrate, language or layout information. Auto server choice uses observed startup time, success and failures within the last week. Manual selection overrides it. The app does not fetch private provider manifests.
+
+Receiver diagnostics are opt-in. The Mac reads a private IPv4 address from a file named receiver in the existing Series Cloud application support directory. The private TV build requires receiverOrigin in audio.js and the same exact origin in config.xml access and connect-src. Use the paired receiver address on port 60006. Never commit the configured copy. A user request sends GetAudioConfig only, with no volume, routing or DSP changes. Available fields depend on the receiver, firmware and network permissions. Receiver readings stay local. An unavailable status can mean the TV blocked a local request.
 
 ## Series 6.0
 
-Open **Series** on either device. In Settings, **Series Cloud** shows the sync state. Select it to sync now. Watch history, Netflix imports, My List, ratings, activity and resume positions sync across devices. Playback preferences, provider choices, searches and artwork caches stay on each device. Library continues to show My List only.
+Open **Home Cinema** on either device. In Settings, **Cloud sync** shows the sync state. Select it to sync now. Watch history, Netflix imports, My List, ratings, activity and resume positions sync across devices. Playback preferences, provider choices, searches and artwork caches stay on each device. Library continues to show My List only.
 
 On Mac, use the mouse or arrow keys and Return, Space to pause, Escape to go back, Command-F to search, and Control-Command-F for full screen. AirPlay and Picture in Picture depend on native video support. The embedded provider controls its own media.
 
-Open **Series → Series Cloud** on the enrolled owner Mac. Paste the one-time code into the dashboard. Use it to review history, disconnect devices and export a private backup. Import and restore replace the shared library. Export first and let any pending offline edits finish syncing.
+Open **Home Cinema → Cloud dashboard** on the enrolled owner Mac. Paste the one-time code into the dashboard. Use it to review history, disconnect devices and export a private backup. Import and restore replace the shared library. Export first and let any pending offline edits finish syncing.
 
 See [cloud setup and builds](Cloud/README.md).
 

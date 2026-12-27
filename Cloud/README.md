@@ -7,7 +7,7 @@ This is a single-household service. The public source uses a non-routable placeh
 1. Deploy Cloud/worker/index.js as a module Worker with a D1 binding named DB. Apply Cloud/drizzle/0000_library.sql once. For Sites, copy worker and drizzle into the ESM Worker project and include the migration directory in the build output.
 2. Generate an owner key with at least 32 cryptographically random bytes encoded as URL-safe base64 without padding. Store the key with no trailing newline in the owner Mac's ~/Library/Application Support/Series Cloud/owner, directory mode 0700 and file mode 0600. Set the Site secret BOOT_HASH to the lowercase SHA-256 hex digest of the key's UTF-8 bytes. Deploy after setting it. Require HTTPS. Verify unauthenticated POST requests to /api return 401 before adding records.
 3. In a private build copy replace https://series.example.invalid with your Site origin in TV/config.xml, TV/sync.js and macOS/Desktop/main.swift. Keep the public checkout sanitized.
-4. Run python3 tools/prepare-artwork.py. Use tools/build-desktop.sh with an output path such as "$HOME/Applications/Series.app" on a Mac with Swift and WebKit. Build to a fresh path outside cloud-synced folders. The script signs locally for this Mac. Keep the previous app backed up.
+4. Run python3 tools/prepare-artwork.py. Use tools/build-desktop.sh with an output path such as "$HOME/Applications/Home Cinema.app" on a Mac with Swift and WebKit. Build to a fresh path outside cloud-synced folders. The script signs locally for this Mac. Keep the previous app backed up.
 5. For Samsung use tools/build-tv.sh TV with the original signing profile. Install in place without uninstalling. Keep the Custom Home ID, Series ID and trusted message port unchanged.
 
 ## Pairing contract

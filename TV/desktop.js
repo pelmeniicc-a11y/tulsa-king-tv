@@ -21,6 +21,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop){
   const hit=s=>e.target.closest(s),at=s=>Array.from(document.querySelectorAll(s)).indexOf(hit(s));
   if(frame){
    if(hit('.episodeCue'))return handle(13);
+   if(hit('.soundBadge'))return note(currentAudio(),6000);
    if(hit('.control-item')){showBar(at('.control-item'));handle(13)}
    else handle(40);
    return;
@@ -36,7 +37,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop){
    if(i<0){if(!hit('#sheet'))handle(27);return}
    if(mode==='actions')option=i;
    else if(mode==='ratings')ratingIndex=i;
-   else if(mode==='appearance'||mode==='settings')setting=i;
+   else if(mode==='appearance'||mode==='settings'||mode==='audio')setting=i;
    else return;
    handle(13);return;
   }

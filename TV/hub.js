@@ -184,7 +184,7 @@ function draw(){
  const [name,items]=shelves[row],s=items[col],v=vault[s.id];
  let mast=panel.querySelector('header');
  if(!mast?.children){
-  mast=el(panel,'header','');el(mast,'b','SERIES');
+  mast=el(panel,'header','');el(mast,'b','HOME CINEMA');
   const tabs=el(mast,'div','','tabs');
   navItems.forEach(t=>accessible(el(tabs,'span',t),t));
  }
@@ -245,8 +245,9 @@ function cycleProvider(){
  else {const ids=['Auto','CineSrc','Archive','Auto + Archive'];save('settings.provider.'+show.id,ids[(ids.indexOf(provider())+1)%ids.length])}
  actions(option);
 }
-const native=()=>frame?.tagName==='VIDEO';
+const native=()=>!!frame?.av||frame?.tagName==='VIDEO';
 function mediaCommand(cmd,args){
+ if(frame.av)return frame.av.send(cmd,args);
  if(cmd==='play')frame.play().catch(()=>note('Press OK to play'));
  if(cmd==='pause')frame.pause();
  if(cmd==='seek')frame.currentTime=args[0];
@@ -258,8 +259,8 @@ function trackControl(n){
   if(n===6)return retryAudio();
   return note('CineSrc controls captions · Try other audio switches source');
  }
- const {audio,captions}=forceEnglish(frame);
- note(n===5?(captions?'English captions':'No English captions available'):(audio?'English audio':'No labelled English track'));
+ if(n===5)return toggleCaptions();
+ cycleTrack();
 }
 function englishTrack(t){
  const code=(t.language||'').trim();
@@ -267,27 +268,28 @@ function englishTrack(t){
  return /\benglish\b/i.test(t.label||'');
 }
 function forceEnglish(video){
- const tracks=Array.from(video.audioTracks||[]);
- const audio=tracks.find(englishTrack);
+ const tracks=htmlTracks(video);
+ const audio=pickAudio(tracks)?.raw;
  // The three Archive films have a single original soundtrack when unlabelled.
- const original=tracks.length===1&&!tracks[0].language&&archive[show.movie];
- if(audio)tracks.forEach(t=>{if(t.enabled!==(t===audio))t.enabled=t===audio});
- else if(tracks.length&&!original){video.muted=true;video.pause();blocked=true;note('No English audio · Back for provider options',0)}
+ const original=tracks.length===1&&!tracks[0].language&&archive[show.movie]&&!(Number(tracks[0].channels)<=2&&avPref('stereo')==='Off');
+ if(audio)tracks.forEach(({raw:t})=>{if(t.enabled!==(t===audio))t.enabled=t===audio});
+ else if(tracks.length&&!original){video.muted=true;video.pause();blocked=true;note('No compatible English audio · Back for provider options',0)}
  const subs=Array.from(video.textTracks||[]).filter(t=>['captions','subtitles'].includes(t.kind));
- const captions=subs.find(englishTrack);
+ const captions=avPref('captions')==='English'&&subs.find(englishTrack);
  subs.forEach(t=>{const target=t===captions?'showing':'disabled';if(t.mode!==target)t.mode=target});
  return {audio,captions};
 }
-function direct(pos){
+function direct(pos,htmlOnly=false){
+ if(!htmlOnly&&samsungDirect(pos))return;
   panel.hidden=main.hidden=true;
  const video=document.createElement('video');frame=video;
- video.autoplay=true;video.muted=muted;video.tabIndex=-1;
+ video.autoplay=false;video.muted=true;video.tabIndex=-1;
  if(show.movie===10331){
   const track=el(video,'track','');track.kind='captions';track.label='English · automatic';track.srclang='en';track.src='night.vtt';track.default=true;
  }
  const on=(k,fn)=>video.addEventListener(k,()=>{if(frame===video)fn()});
  for(const tracks of [video.audioTracks,video.textTracks]){
-  tracks?.addEventListener?.('addtrack',()=>{if(frame===video)forceEnglish(video)});
+  tracks?.addEventListener?.('addtrack',()=>{if(frame===video&&video.readyState>=1)forceEnglish(video)});
  }
  on('loadedmetadata',()=>{
   duration=video.duration;ready=true;
@@ -295,6 +297,7 @@ function direct(pos){
   if(pos&&prior&&Math.abs(duration-prior)>Math.min(90,prior*.05)){blocked=true;video.pause();note('Different cut · Back then Start over',0);return}
   if(pos)video.currentTime=pos;
   forceEnglish(video);
+  if(!blocked){video.muted=muted;video.play().catch(()=>note('Press OK to play'))}
  });
  on('playing',()=>{playing=true;lastMove=Date.now();note('');playerState(false)});
  on('pause',()=>{playing=false;if(confirmed&&!blocked)playerState(true);persist();window.SeriesCloud?.sync()});
@@ -309,7 +312,9 @@ function direct(pos){
  });
  on('ended',()=>{if(confirmed){save('watched-1-1',1);save(key(),0);time=0;remember()}closePlayer()});
  on('error',()=>{clearInterval(monitor);note('Archive unavailable · Back for provider options',0)});
- video.src='https://archive.org/download/'+archive[show.movie];document.body.insertBefore(video,$('notice'));
+ video.preload='auto';
+ video.src='https://archive.org/download/'+archive[show.movie];
+ probeDirect(video);document.body.insertBefore(video,$('notice'));
  remote.hidden=false;focusRemote();focusTimer=setInterval(focusRemote,400);
  monitor=setInterval(checkProgress,1000);note('Opening Internet Archive …',0);
 }
@@ -352,16 +357,17 @@ function settings(n=8){
  sheet.className='cloudSettings';
  stopPreview();
  mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','SETTINGS');
- const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Appearance & Playback','Clear recent searches','History & ratings','Series Cloud   ·   '+(window.SeriesCloud?.status||'Offline'),'Back'];
+ const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Appearance & Playback','Clear recent searches','History & ratings','Cloud sync   ·   '+(window.SeriesCloud?.status||'Offline'),'Audio & Video','Back'];
  items.forEach((t,i)=>accessible(el(sheet,'div',i===n&&confirmRestore?'Press OK again to replace current progress':t,i===n?'active':''),t,i===n));
  el(sheet,'small','TVmaze · Wikipedia · TMDB   /   Backups stay on this device. Uninstalling or clearing app storage can remove them. A restore replaces current viewing data.');
 }
 async function settingsKey(k){
  if(busy)return;
  if(k===27||k===10009){confirmRestore='';browse();return}
- if(k===38||k===40){confirmRestore='';settings((setting+(k===38?10:1))%11);return}
+ if(k===38||k===40){confirmRestore='';settings((setting+(k===38?11:1))%12);return}
  if(k!==13)return;
- if(setting===10)return browse();
+ if(setting===11)return browse();
+ if(setting===10)return avMenu();
  if(setting===9)return window.SeriesCloud.sync(true);
  if(setting===8)return switchTab(5);
  if(setting===6)return appearance();

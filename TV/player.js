@@ -79,6 +79,7 @@ function showBar(i){
    if(episodes[index+1])labels.push('Next episode');
    if(episodeCues().intro)labels.push('Skip intro');
   }
+  if(avPref('info')==='On')labels.push('Info','Denon');
   barIndex=(i+labels.length)%labels.length;
   remote.textContent='';
   const bar=document.createElement('div');
@@ -117,8 +118,9 @@ function hideLoading(){
  if(loading)loading.hidden=true;
 }
 function closePlayer(){
+ if(native()&&confirmed&&!blocked)rememberFormat();
  flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
- clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();clearInterval(monitor);confirmed=false;if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
+ clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();clearInterval(monitor);confirmed=false;if(frame?.av)frame.av.release();else if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
 }
 function launch(restart=false,alternate=false){
  stopPreview();stopCountdown();resetHUD();
@@ -181,7 +183,7 @@ window.addEventListener('message',ev=>{
  if(resumeAt&&m.currentTime<resumeAt-8){if(Date.now()-started>12000)note('Resume unavailable · Back keeps your saved position',0);break}
  if(m.currentTime>time&&m.currentTime>1){
   lastMove=Date.now();
-  if(!confirmed){confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
+  if(!confirmed){logServer(true);confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
  }
  time=m.currentTime;duration=Number(m.duration)||0;recordActivity();refreshHUD();if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}}
  break;
@@ -189,7 +191,7 @@ window.addEventListener('message',ev=>{
  if(m.internalNavigation)closePlayer();break}
  case 'cinesrc:ended':episodeEnded();break;
  case 'cinesrc:close':closePlayer();break;
- case 'cinesrc:error':clearInterval(monitor);hideLoading();note('CineSrc playback error. Press Back to choose another episode.',0);break;
+ case 'cinesrc:error':if(retryServer())return;logServer(false);clearInterval(monitor);hideLoading();note('CineSrc playback error. Press Back to choose another episode.',0);break;
  }
 });
 function handle(k,repeat=false){
@@ -211,7 +213,9 @@ function handle(k,repeat=false){
    if(k===37||k===39){showBar(barIndex+(k===37?-1:1));return}
    if(k===38){hideBar();return}
    if(k===13){
-    const choice=barIndex;hideBar();
+    const choice=barIndex,action=remote.querySelector('.control-item.active')?.textContent;hideBar();
+    if(action==='Denon')return readReceiver();
+    if(action==='Info'){note(currentAudio(),6500);return}
     if(choice===3){closePlayer();return}
     if(choice>=7){
      if(choice===7&&episodes[index+1])advanceEpisode();

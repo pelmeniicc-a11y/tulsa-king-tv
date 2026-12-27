@@ -15,7 +15,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         web = WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate=self
         window.delegate=self
-        window.title="Series"
+        window.title="Home Cinema"
         window.backgroundColor = .black
         window.minSize=NSSize(width:720,height:430)
         window.contentView!.addSubview(web)
@@ -24,7 +24,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         let bar=NSMenu(), root=NSMenuItem(), menu=NSMenu()
         bar.addItem(root)
         root.submenu=menu
-        for (name,sel,key) in [("Series Cloud…",#selector(dashboard),"d"),("Search",#selector(search),"f"),("Back",#selector(back),"["),("Full Screen",#selector(full),"f"),("AirPlay",#selector(airplay),"a"),("Picture in Picture",#selector(pip),"p"),("Quit Series",#selector(quit),"q")] {
+        for (name,sel,key) in [("Audio & Video…",#selector(audioOptions),","),("Cloud dashboard…",#selector(dashboard),"d"),("Search",#selector(search),"f"),("Back",#selector(back),"["),("Full Screen",#selector(full),"f"),("AirPlay",#selector(airplay),"a"),("Picture in Picture",#selector(pip),"p"),("Quit Home Cinema",#selector(quit),"q")] {
             let item=menu.addItem(withTitle:name,action:sel,keyEquivalent:key)
             item.target=self
             if name=="Full Screen" {item.keyEquivalentModifierMask=[.control,.command]}
@@ -39,7 +39,6 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
             report=Timer.scheduledTimer(withTimeInterval:3,repeats:true){[weak self] _ in self?.verify()}
         }
     }
-    func userContentController(_ userContentController: WKUserContentController,didReceive message: WKScriptMessage) {}
     func layout(){
         let size=window.contentView!.bounds.size, z=min(size.width/1920,size.height/1080)
         web.frame=NSRect(x:(size.width-1920*z)/2,y:(size.height-1080*z)/2,width:1920*z,height:1080*z)
@@ -64,20 +63,17 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     func verify(){
         if !checked {
             checked=true
+            verifyAudio()
             web.evaluateJavaScript("""
             (()=>{
               if(mode!=='home'||frame)return false;
               document.querySelectorAll('.tabs span')[4].click();
               const ok=mode==='keyboard'&&document.querySelectorAll('.keyboard span').length===40;
               handle(27);
-              const v=document.createElement('video');
-              v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;right:60px;top:80px;width:580px;z-index:10000';
-              v.src='https://archive.org/download/'+trailers[3085];
-              document.body.appendChild(v);
-              v.ontimeupdate=()=>{if(v.currentTime>1)window.previewVerified=v.videoWidth>0};
-              v.play().catch(()=>{});
-              setTimeout(()=>{v.pause();v.remove()},11000);
-              return ok&&mode==='home'
+              settings(10);handle(13);
+              const audioOK=mode==='audio'&&sheet.querySelectorAll('div').length===avOptions.length&&sheet.getBoundingClientRect().bottom<=innerHeight;
+              handle(27);handle(27);
+              return ok&&audioOK&&mode==='home'
             })()
             """){value,_ in
                 if let ok=value as? Bool {try? Data(String(ok).utf8).write(to:self.directory.appendingPathComponent("navigation.txt"))}
@@ -99,6 +95,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         web.callAsyncJavaScript("if(frame)persist();await SeriesCloud.sync()",arguments:[:],in:nil,in:.page){_ in finish()}
         return .terminateLater
     }
+    @objc func audioOptions(){web.evaluateJavaScript("if(!frame&&['home','nav','settings'].includes(mode)){stopPreview();avMenu()}")}
     @objc func back(){web.evaluateJavaScript("handle(27)")}
     @objc func search(){web.evaluateJavaScript("if(!frame&&['home','nav'].includes(mode))handle(405)")}
     @objc func full(){window.toggleFullScreen(nil)}

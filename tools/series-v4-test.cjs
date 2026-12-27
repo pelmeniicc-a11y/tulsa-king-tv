@@ -3,7 +3,7 @@ const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',qual
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
 const context=vm.createContext({localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,navigator:{onLine:true}});
-for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
 vm.runInContext(`
 assert.equal(episodes.filter(done).length,19);assert.equal(recommendation(),19);assert.equal(quality,1);assert(!auto);
 assert(featured());handle(13);assert(frame);assert.equal(resumeAt,859);closePlayer();browse(true);
@@ -172,3 +172,56 @@ assert.equal(cardProgress(show).pos,135);
 remember(true);assert(!collection);
 `,context)
 console.log('PASS 5.3.1 progress cache reuse and invalidation on list edits')
+vm.runInContext(`
+settings(10);handle(13);assert.equal(mode,'audio');handle(27);assert.equal(setting,10);browse(true);
+const stereo={id:1,language:'en',channels:2,codec:'aac'};
+const surround={id:2,language:'eng',channels:6,codec:'ec-3'};
+const atmosTrack={...surround,id:3,label:'Dolby Atmos'};
+const foreign={...atmosTrack,language:'ru'};
+assert.strictEqual(pickAudio([foreign,stereo,surround]),surround);
+assert.strictEqual(pickAudio([foreign,stereo,surround,atmosTrack]),atmosTrack);
+assert(!formatTrack(surround).badge.includes('Atmos'));
+assert(!formatTrack(surround).badge.includes('5.1'));
+assert(formatTrack({...surround,layout:'5.1'}).badge.includes('5.1'));
+avSettings.stereo='Off';assert.equal(pickAudio([foreign,stereo]),undefined);
+avSettings.stereo='On';avSettings.surround='Prefer stereo';assert.strictEqual(pickAudio([stereo,atmosTrack]),stereo);
+avSettings.surround='Best available';
+assert(!receiverText({soundMode:'Surround'}).includes('5.1'));
+assert(receiverText({inputChannels:'6'}).includes('6'));
+show=films.find(x=>x.movie===3085);episodes=[[1,1,show.name,90]];index=0;
+document.body.classList={add(){},remove(){}};
+const delayed=[],oldTimer=setTimeout;
+setTimeout=(f,ms)=>{if(ms===300)delayed.push(f)};
+let streamEvents,selectedAudio=0,silent=false,stopped=false;
+const avTracks=[{type:'AUDIO',index:0,extra_info:JSON.stringify(foreign)},{type:'AUDIO',index:1,extra_info:JSON.stringify({...surround,fourCC:'ec-3'})}];
+window.webapis={avplay:{
+ open(){},disableAudioStream(){silent=true},enableAudioStream(){silent=false},setDisplayRect(){},
+ setListener(l){streamEvents=l},prepareAsync(f){f()},getDuration(){return 3600000},
+ getTotalTrackInfo(){return avTracks},getCurrentStreamInfo(){return [avTracks[selectedAudio]]},
+ setSelectTrack(k,id){selectedAudio=id},setSilentSubtitle(){},play(){},pause(){},stop(){stopped=true},close(){},
+ seekTo(t,cb){cb()}
+}};
+blocked=false;confirmed=false;muted=false;
+assert(samsungDirect(0));assert(silent);assert.equal(selectedAudio,1);delayed.shift()();assert(!silent);
+assert(currentAudio().includes('Dolby Digital Plus'));
+streamEvents.oncurrentplaytime(12000);assert.equal(time,12);
+command('pause');assert(!playing);assert.equal(read(key()),'12');
+command('play');assert(playing);closePlayer();assert(stopped);
+streamEvents.oncurrentplaytime(90000);assert.equal(time,0);
+const previous=direct;let recovered;
+direct=(pos,htmlOnly)=>{recovered=[pos,htmlOnly]};
+window.webapis.avplay.prepareAsync=(_,fail)=>fail();
+samsungDirect(12);assert.deepEqual(recovered,[12,true]);assert(!frame);
+direct=previous;setTimeout=oldTimer;
+`,context)
+console.log('PASS 6.1 English and surround selection, badges, receiver fields, AVPlay, resume, stale callback and fallback')
+vm.runInContext(`
+save('server','');actions();
+const sourceButton=()=>choices.find(([label])=>label.startsWith('CineSrc'))[1]();
+sourceButton();assert.equal(read('server'),'thunder');sourceButton();assert.equal(read('server'),'comet');
+save('server','');retries=0;launch();sourceEvent('thunder');
+listeners.message({origin:originURL,source:frame.contentWindow,data:{type:'cinesrc:error'}});
+assert.equal(retries,1);assert.equal(new URL(frame.src).searchParams.get('lastserver'),'comet');
+closePlayer();
+`,context)
+console.log('PASS 6.1 manual server cycle and automatic failover')

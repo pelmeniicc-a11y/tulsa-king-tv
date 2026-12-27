@@ -62,7 +62,7 @@ else window.SeriesCloud=(()=>{
   for(const k of Object.keys(next))if(old[k]!==next[k])store.setItem(k,next[k]);
  }
  async function sync(manual=false){
-  if(!store[tokenKey]){if(manual)note('Pair this device from Series Cloud on your Mac');return}
+  if(!store[tokenKey]){if(manual)note('Pair this device from Home Cinema on your Mac');return}
   if(running){again=true;return}
   running=true;
   try{
@@ -90,7 +90,7 @@ else window.SeriesCloud=(()=>{
   }catch(e){status=e.message==='Access denied'?'Access denied':e.name==='QuotaExceededError'?'Storage full':'Offline · retrying'}
   finally{
    running=false;
-   if(manual){if(mode==='settings')settings(9);note('Series Cloud · '+status)}
+   if(manual){if(mode==='settings')settings(9);note('Cloud sync · '+status)}
    if(again){again=false;setTimeout(()=>sync(),600)}
   }
  }

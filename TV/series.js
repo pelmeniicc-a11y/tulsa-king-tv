@@ -8,7 +8,7 @@ function servers(){
 }
 function preferredSource(){
  const id=read('server');
- return id&&servers().includes(id)?id:show.movie?englishSources[0]:'';
+ return id&&servers().includes(id)?id:autoSource();
 }
 function retryAudio(){
  const ids=englishSources,at=ids.indexOf(activeSource||preferredSource());
@@ -54,14 +54,10 @@ function migrate(){
 function checkProgress(){
  if(!frame||document.hidden||!navigator.onLine||blocked)return;
  if(!confirmed&&Date.now()-started>35000){
-  clearInterval(monitor);note('Playback has not started · Back for episode options',0);
+  clearInterval(monitor);if(retryServer())return;note('Playback has not started · Back for episode options',0);
  }else if(confirmed&&playing&&Date.now()-lastMove>25000){
   clearInterval(monitor);
-  if(!read('server')&&provider().startsWith('Auto')&&!native()&&!retries++){
-   const alt=!!archive[show.movie]&&provider()==='Auto + Archive';
-   closePlayer();launch(false,alt);note(alt?'Playback stalled · Trying Archive':'Playback stalled · Retrying once')
-  }
-  else note('Playback stalled · Back for episode options',0);
+  if(!retryServer())note('Playback stalled · Back for episode options',0);
  }
 }
 // Episode data is disposable. Never evict history, settings or saved titles.
@@ -163,7 +159,7 @@ function actions(n=0){
  if(!show.movie)choices.push(['Auto-next    ·    '+(auto?'On':'Off'),()=>{auto=!auto;save('auto',auto);actions(option)}]);
  if(mapped(show)&&provider()!=='Archive')choices.push(
   ['Quality    ·    '+qualities[quality]+(quality?'p':''),()=>{quality=(quality+1)%qualities.length;save('quality',quality);actions(option)}],
-  ['CineSrc    ·    '+(preferredSource()||'Auto'),()=>{const ids=show.movie?servers():['',...servers()];save('server',ids[(ids.indexOf(preferredSource())+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
+  ['CineSrc    ·    '+(read('server')||'Auto'),()=>{const ids=['',...servers()];save('server',ids[(ids.indexOf(read('server')||'')+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
  if(archive[show.movie])choices.push(['Provider    ·    '+providerName(),cycleProvider]);
  if(vault[show.id]?.played&&vault[show.id].next?.action!=='Watch again')choices.push([vault[show.id].dismissed?'Restore to Continue Watching':'Remove from Continue Watching',toggleContinue]);
  option=Math.min(n,choices.length-1);
@@ -174,6 +170,7 @@ function routeKey(k){
  const back=k===27||k===10009;
  if(mode==='activity'){if(back){lastBack=performance.now();browse()}else showActivity(k);return true}
  if(mode==='ratings'){ratingKey(k);return true}
+ if(mode==='audio'){avKey(k);return true}
  if(mode==='appearance'){appearanceKey(k);return true}
  if(mode==='settings'){settingsKey(k);return true}
  if(mode==='guide')return false;
@@ -232,4 +229,4 @@ function routeKey(k){
 }
 stylePrefs();
 if(migrate()){browse(true);initHub();if(vault[59344]?.played&&Object.values(vault).every(x=>!(x.played>vault[59344].played)))shareProgress()}
-else note('History storage unavailable · Close and reopen Series',0);
+else note('History storage unavailable · Close and reopen Home Cinema',0);

@@ -13,7 +13,7 @@ Home.config = {
   {id:'spotify',label:'Spotify',kind:'app',brand:'spotify',collection:'earth'},
   {id:'plex',label:'Plex',kind:'app',brand:'plex',collection:'ocean'},
   {id:'go3',label:'Go3',kind:'app',brand:'go3',collection:'north'},
-  {id:'internet',label:'Series',kind:'app',brand:'internet',collection:'cosmos'},
+  {id:'internet',label:'Home Cinema',kind:'app',brand:'internet',collection:'cosmos'},
   {id:'ps5',label:'PlayStation 5 Pro',kind:'hdmi',port:1,brand:'ps5',collection:'ps5'},
   {id:'pc',label:'PC',kind:'hdmi',port:2,brand:'pc',collection:'pc'}
  ],

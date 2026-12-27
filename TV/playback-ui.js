@@ -10,6 +10,7 @@ const elapsed=el(timing,'strong',''),remaining=el(timing,'span','');
 const timeline=el(hud,'div','','timeline'),playedLine=el(timeline,'i','');
 const skipBadge=el(hud,'div','','seekBadge');
 const seekMult=el(hud,'div','','seekMult');
+const soundBadge=el(hud,'div','','soundBadge');
 let seekSpeed=1;
 hud.hidden=true;skipBadge.hidden=true;seekMult.hidden=true;
 function playerTime(t){
@@ -32,6 +33,8 @@ function refreshHUD(){
   hudEpisode.textContent=show.movie?(pausedByPlayer?'Paused':'Film'):label(episodes[index])+'   ·   '+episodes[index][2];
  }
  const left=Math.max(0,duration-t);
+ soundBadge.hidden=!full||avPref('info')==='Off'||seeking;
+ if(!soundBadge.hidden) soundBadge.textContent=currentAudio();
  timing.hidden=!full;
  elapsed.textContent=playerTime(t)+(valid?'  /  '+playerTime(duration):'');
  const finish=new Date(Date.now()+left*1000);

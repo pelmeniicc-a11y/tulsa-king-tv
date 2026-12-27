@@ -227,7 +227,7 @@
    image:/^https:\/\/static\.tvmaze\.com\/uploads\//.test(progress?.art)?progress.art:null,
    title:progress?.series||'Tulsa King',
    description:progress?progress.where+'  ·  '+progress.title:'Four seasons  ·  39 episodes  ·  Open the episode guide',
-   sourceLabel:progress?progress.action.toUpperCase()+'   /   '+progress.count+' OF '+(progress.total||39)+' WATCHED':'SERIES   /   TULSA KING',
+   sourceLabel:progress?progress.action.toUpperCase()+'   /   '+progress.count+' OF '+(progress.total||39)+' WATCHED':'HOME CINEMA   /   TULSA KING',
    category:'public_collection'
   }))};
   let discoveryTimer=null,discoveryDisposed=false;
