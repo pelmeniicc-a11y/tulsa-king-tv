@@ -247,3 +247,39 @@ tune62(show,'hide');assert.equal(scorePool([show],{sources:[],seen:new Set()}).l
 tune62(show,'clear');assert(!signals62[show.id]);
 `,context)
 console.log('PASS 6.2 provider fallback, origin and episode checks, playback events, recommendation evidence and hiding')
+vm.runInContext(`
+chooseProvider('CineSrc');launch(true);window.desk62={};
+const desktopEvent=(type,currentTime)=>listeners.message({origin:originURL,source:frame.contentWindow,data:{type:'cinesrc:'+type,currentTime,duration:2000}});
+desktopEvent('timeupdate',10);assert(!playing);
+desktopEvent('timeupdate',11);desktopEvent('timeupdate',12);assert(playing);
+desktopEvent('pause');assert(!playing);
+desktopEvent('timeupdate',75);assert(!playing);
+delete window.desk62;closePlayer();
+`,context)
+console.log('PASS 6.2.1 desktop playback detection with missing play event, explicit pause and isolated seek')
+vm.runInContext(`
+const packets622=[];
+window.webkit={messageHandlers:{seriesDesktop:{postMessage:x=>packets622.push(x)}}};
+window.desk62={rift:true,volume:()=>.1,work:()=>true,detail:()=>{},home:()=>{}};
+show=starter[0];episodes=tulsaEpisodes;index=episodes.findIndex(e=>idOf(e)==='3-9');
+chooseProvider('Auto');save(key(),324);save('duration-3-9',2318);save('server','comet');
+assert.deepEqual(plan622().order,['VidRift','thunder','light','VidSrc','comet']);
+launch();
+const start622=packets622[0];
+assert.equal(start622.position,324);assert.equal(start622.autonext,false);
+assert.equal(start622.path,'/embed2/tv/'+mapped(show)+'/3/9');
+const event622=(t,opts={},session=frame.rift)=>riftEvent(session,{type:'vidrift:progress',id:mapped(show),season:3,episode:9,t,d:2316,...opts});
+event622(324);event622(329,{episode:8});event622(329,{},-1);event622(0);
+assert(!confirmed);assert.equal(position(episodes[index]),324);
+event622(329);assert(confirmed);assert.equal(time,329);
+event622(334);event622(339);event622(344);event622(345,{type:'vidrift:paused'});
+assert(!playing);assert.equal(position(episodes[index]),345);
+assert(nextSource622());assert.equal(resumeAt,345);assert.equal(new URL(frame.src).searchParams.get('lastserver'),'thunder');
+assert(nextSource622());assert.equal(new URL(frame.src).searchParams.get('lastserver'),'light');
+assert(nextSource622());assert(frame.alt);assert(nextSource622());
+assert.equal(new URL(frame.src).searchParams.get('lastserver'),'comet');assert(!nextSource622());
+closePlayer();chooseProvider('VidRift');launch();event622(345,{d:2600});assert(!frame);assert.equal(position(episodes[index]),345);
+assert.equal(read('server'),'comet');assert.equal(provider(),'VidRift');
+delete window.desk62;delete window.webkit;
+`,context)
+console.log('PASS 6.2.2 VidRift resume, stale events, pause, Work, provider order, source switching, duration protection and preference isolation')

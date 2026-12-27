@@ -95,7 +95,7 @@ function showBar(i){
   clearTimeout(barTimer);
   barTimer=setTimeout(hideBar,pref('hide')*1000);refreshHUD();
 }
-function command(command,...args){if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
+function command(command,...args){if(frame?.rift)return riftCommand(command,args);if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
 function persist(){
  if(!confirmed||time<=1)return;
  const id=idOf(episodes[index]);
@@ -123,22 +123,26 @@ function closePlayer(){
  flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
  clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();clearInterval(monitor);confirmed=false;if(frame?.av)frame.av.release();else if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
 }
-function launch(restart=false,alternate=false){
+function launch(restart=false,alternate=false,route=null){
  stopPreview();stopCountdown();resetHUD();
  hideLoading();
  if(frame)closePlayer();
+ route622=macRift()?(route||plan622()):null;
+ if(route622)route622.restart=restart;
+ const source=route622?.order[route622.at];
  beginActivity();
  if(show.movie){$('sheet').hidden=true;mode='guide'}
  if(!mapped(show))return note('No verified playback ID for this series');
  blocked=false;confirmed=false;lastWrite=0;lastShare=0;
  const [s,e]=episodes[index],pos=restart?0:position(episodes[index]);
  resumeAt=pos;started=Date.now();lastMove=started;
+ if(source==='VidRift')return startRift(pos);
  if(archive[show.movie]&&(provider()==='Archive'||alternate)){hideLoading();return direct(pos)}
  let url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
  const params={s,e,autoplay:true,autonext:false,continueprompt:false,back:'close',seek:pref("jump")};
  if(show.movie){delete params.s;delete params.e;delete params.autonext}
  activeSource='';
- const preferred=preferredSource();
+ const preferred=source||preferredSource();
  if(show.movie||muted)params.muted=true;
  if(preferred&&servers().includes(preferred)){params.lastserver=preferred;params.prioritize=true}
  if(pos)params.t=pos;if(quality)params.quality=qualities[quality];
@@ -147,7 +151,7 @@ function launch(restart=false,alternate=false){
  frame.style.pointerEvents='none';
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
- if(provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries){
+ if(source==='VidSrc'||provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries){
   url=providerURL(altOrigin);url.search=new URLSearchParams({ds_lang:'en',autoplay:'1',autonext:'0',startAt:String(Math.floor(pos))});
   frame.alt=true;activeSource='VidSrc';
  }
@@ -161,7 +165,7 @@ function launch(restart=false,alternate=false){
  watchdog=setTimeout(()=>{if(!playing){hideLoading();note('Press OK to play. If unavailable, press Back and choose another episode.',0)}},17000);
 }
 window.addEventListener('message',ev=>{
- if(!frame||native()||ev.source!==frame.contentWindow||ev.origin!==(frame.alt?altOrigin:originURL)||!ev.data)return;
+ if(!frame||frame.rift||native()||ev.source!==frame.contentWindow||ev.origin!==(frame.alt?altOrigin:originURL)||!ev.data)return;
  const m=frame.alt?translateAlt(ev.data):ev.data;if(!m)return;
  switch(m.type){
  case 'cinesrc:sourceused':
@@ -176,11 +180,19 @@ window.addEventListener('message',ev=>{
  break;
  case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted||(!!show.movie&&!activeSource));command('setVolume',window.desk62?.volume()??1);command('play');break;
  case 'cinesrc:play':playing=true;lastMove=Date.now();focusRemote();clearTimeout(watchdog);hideLoading();note('');playerState(false);break;
- case 'cinesrc:pause':playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();break;
+ case 'cinesrc:pause':frame.advancing=0;playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();break;
  case 'cinesrc:timeupdate':
  if(Number.isFinite(m.currentTime)&&m.currentTime>=0){
  if(m.currentTime>0)hideLoading();
  if(blocked)break;
+ // Some embeds advance their clock without a play event. Ignore isolated seeks.
+ if(window.desk62&&!frame.alt&&!playing){
+  const step=m.currentTime-time;
+  frame.advancing=step>0&&step<5?(frame.advancing||0)+1:0;
+  if(frame.advancing>=2){
+   playing=true;clearTimeout(watchdog);note('');playerState(false);
+  }
+ }
  const prior=Number(read('duration-'+idOf(episodes[index])));
  if(resumeAt&&prior&&m.duration>0&&Math.abs(prior-m.duration)>Math.min(90,prior*.05)){
   blocked=true;command('pause');note('Different episode length · Back, then Start over to use this version',0);break
@@ -190,7 +202,9 @@ window.addEventListener('message',ev=>{
   lastMove=Date.now();
   if(!confirmed){if(!frame.alt)logServer(true);confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
  }
- time=m.currentTime;duration=Number(m.duration)||0;recordActivity();refreshHUD();if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}}
+ time=m.currentTime;duration=Number(m.duration)||0;recordActivity();
+ if(route622&&sessionSeconds>=15)outcome622(true);
+ refreshHUD();if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}}
  break;
  case 'cinesrc:nextepisode':{
  if(m.internalNavigation)closePlayer();break}
@@ -249,4 +263,4 @@ window.addEventListener('keydown',e=>{
 },true);
 document.addEventListener('tizenhwkey',e=>{if(e.keyName==='back')handle(10009)});
 for(const name of ['ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue','MediaPlayPause','MediaPlay','MediaPause']){try{tizen.tvinputdevice.registerKey(name)}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCountdown();if(frame){if(window.desk62)window.desk62.pause();else closePlayer()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!frame?.opera){stopCountdown();if(frame){if(window.desk62)window.desk62.pause();else closePlayer()}}});

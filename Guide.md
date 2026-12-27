@@ -1,4 +1,4 @@
-# Home Cinema 6.2 for Samsung TV and macOS
+# Home Cinema 6.2.2 for Samsung TV and macOS
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
@@ -10,7 +10,19 @@ Click Home in the top bar to switch to Work. Work remembers a separate volume fo
 
 During playback use Space, arrows (15 seconds), M for mute, F for fullscreen, P for the floating window, I for an available cue and Esc to return. Native PiP and AirPlay need compatible direct video. Open video uses a separate local AVKit player. Local files and external browser sessions have no catalogue progress link.
 
-CineSrc remains the default. Choose VidSrc per title or Auto + VidSrc for a fallback with automatic server selection. [VidSrc events](https://vidsrc.io/vidsrc/docs/) must match the frame, origin and title before updating progress. Speed is available on direct media and compatible VidSrc players. [VidRift](https://vidrift.net/docs/) opens externally on Mac. Providers decide availability, audio and captions. English is requested where supported. Only use sources you have permission to access.
+## Mac playback in 6.2.2
+
+Choose **Play** or **Resume** as usual. On macOS, Auto starts with VidRift in Opera GX, then tries CineSrc Thunder, CineSrc Light, VidSrc and CineSrc Comet. The app remembers successful sources by title for seven days and temporarily lowers the priority of failed ones. Select a specific provider to pin it. Existing CineSrc server preferences are kept for manual use. Samsung continues using its own provider settings.
+
+Leave Home Cinema running during playback. Opera handles video, fullscreen, subtitles, picture in picture and server controls. Use **Back** to return to the title. **Stats** shows the reported source, track labels and playback timing. **Switch source** moves to another provider at the last confirmed position. From Home Cinema, use **⌘J** to switch, **⌘K** to play or pause and **⌘I** for stats. The Work profile turns off automatic next episodes and uses its own app volume preference.
+
+Only Opera GX is detected automatically. Settings → VidRift window switches between Opera GX and an isolated in-app WebKit view. The in-app view is used if Opera GX is absent. Some sources stall in WebKit. The separate **Browser only** link has no Home Cinema progress link. English audio and captions are requested where offered. Provider availability, commands, picture quality, intro markers and audio languages vary. Use only material you are authorized to play.
+
+### Privacy and verification
+
+The Opera launcher uses a temporary private HTML page and an authenticated, single-connection WebSocket bound to 127.0.0.1. It removes the launch file after pairing or shutdown. Only playback options for the current title, controls and status travel over this connection. The player has no library or cloud credentials. Opera uses its normal browser profile, including its own history and site settings. The in-app player has an ephemeral data store. See the [VidRift player API](https://vidrift.net/docs/) and [VidSrc events](https://vidsrc.io/vidsrc/docs/).
+
+Progress is accepted only from the active session for the matching title and episode. An initial seek alone cannot confirm playback. A conflicting runtime during resume stops playback to protect existing progress. The test suite covers fallback order, failed starts, mismatched progress, stale events, pause and Work mode. The optional Mac diagnostic flag `--verify-provider` plays a muted network test in an unpaired temporary app library and reports to provider-test.json in the app support directory. It can open an Opera tab.
 
 ## Audio & Video in 6.1
 

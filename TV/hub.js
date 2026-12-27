@@ -239,7 +239,11 @@ function draw(){
  }
  if(panel.querySelectorAll)focusOnly();
 }
-function provider(){return read('settings.provider.'+show.id)||'Auto'}
+function provider(){
+ const previous=read('settings.provider.'+show.id)||'Auto';
+ if(!macRift())return previous;
+ return read('settings.provider622.'+show.id)||(['Archive','VidSrc'].includes(previous)?previous:'Auto')
+}
 function providerName(){return provider()}
 function cycleProvider(){
  const ids=providers();chooseProvider(ids[(ids.indexOf(provider())+1)%ids.length]);

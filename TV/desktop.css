@@ -50,8 +50,17 @@
 .mac62 #notice{z-index:30;font:500 14px -apple-system,Arial;padding:13px 22px;max-width:82%;top:12%;border-radius:12px}
 .mac62 #playerLoading{font-size:16px}
 .mac62 .episodeCue{font-size:15px;z-index:10;bottom:25%;cursor:pointer}
-#transport{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#000a,transparent 24%,transparent 57%,#000d);padding:18px 3%;opacity:1;transition:opacity .2s}
-#transport.sleep62{opacity:0;cursor:none}
+#transport{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:0}
+#transport.sleep62{cursor:none}
+#transport.sleep62>*{visibility:hidden;pointer-events:none}
+#transport>div:first-child{padding:16px 3% 42px;background:linear-gradient(#000c,transparent)}
+#transport>div:nth-child(2){padding:40px 3% 18px;background:linear-gradient(transparent,#000e)}
+#transport button.primary62{color:#181411;background:var(--sand);font-weight:700;min-width:76px}
+#transport button.center62{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#101114db;border:1px solid #ffffff50;border-radius:32px;display:flex;align-items:center;justify-content:center;gap:12px;width:134px;height:56px;font-size:17px;font-weight:600;box-shadow:0 3px 20px #0005}
+#transport button.center62:before{content:'';border-left:14px solid var(--sand);border-top:9px solid transparent;border-bottom:9px solid transparent}
+#transport button.center62.active62:before{height:18px;width:6px;border:solid var(--sand);border-width:0 5px}
+#transport button.center62:hover{background:#24252bee}
+@media(max-height:400px){#transport>div:first-child,#transport>div:nth-child(2){padding:6px 2%}#transport button.center62{top:43%;width:108px;height:40px;font-size:14px}}
 #transport>div>div,#transport>div:first-child{display:flex;align-items:center;gap:6px}
 #transport button,#transport select{padding:8px 10px;background:#0005;font-size:13px}
 #transport input{accent-color:var(--sand);cursor:pointer}
@@ -74,3 +83,11 @@
 #studio section:first-child{margin-top:12px}
 #studio button.card62 small{font-size:12px}
 @media(max-height:500px){#studio aside{padding:6px 10px}#studio aside button{padding:6px}#studio aside hr{margin:2px}}
+.remote622{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#27232a,#0d0e10 75%);text-align:center}
+.remote622>div{max-width:90vw}
+.remote622 .source622{letter-spacing:3px;font-size:12px;color:#ffce85}
+.remote622 h2{font:600 clamp(24px,4vw,48px) Georgia,serif;margin:16px 0}
+.remote622 p{font-size:16px;height:auto;margin:18px 0}
+.remote622 button{border:0;border-radius:12px;margin:5px;padding:12px 20px;font:inherit;background:#ffffff16;color:white;cursor:pointer}
+.remote622 button:first-of-type{background:#ffcf86;color:#141212;font-weight:600}
+.remote622 button:hover{box-shadow:0 0 0 2px #ffc76f}

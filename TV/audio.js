@@ -75,6 +75,7 @@ function htmlTracks(v){
  });
 }
 function retryServer(){
+ if(route622)return nextSource622();
  if(native()||frame.alt||read('server')||!provider().startsWith('Auto')||retries||blocked)return false;
  logServer(false);
  retries++;

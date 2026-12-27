@@ -52,12 +52,14 @@ function migrate(){
  return save('migration.v1','1');
 }
 function checkProgress(){
- if(!frame||document.hidden||!navigator.onLine||blocked)return;
- if(!confirmed&&Date.now()-started>35000){
+ if(!frame||document.hidden&&!frame.opera||!navigator.onLine||blocked)return;
+ if(frame.intentionalPause)return;
+ if(!confirmed&&Date.now()-started>(frame.rift?45000:35000)){
+  if(frame.rift&&!blocked){if(!nextSource622()){closePlayer();note('VidRift did not start · Try another source')}return}
   clearInterval(monitor);if(retryServer())return;note('Playback has not started · Back for episode options',0);
  }else if(confirmed&&playing&&Date.now()-lastMove>25000){
   clearInterval(monitor);
-  if(!retryServer())note('Playback stalled · Back for episode options',0);
+  if(!retryServer()){if(frame?.rift)closePlayer();note('Playback stalled · Back for episode options',0)}
  }
 }
 // Episode data is disposable. Never evict history, settings or saved titles.

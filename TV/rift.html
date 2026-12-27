@@ -1,0 +1,117 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://embed.vidrift.net; connect-src ws://127.0.0.1:*">
+<title>Home Cinema • VidRift</title><style>
+body{background:black;color:white;margin:0;font:14px -apple-system,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#bar{position:fixed;right:2%;top:3%;display:flex;gap:6px;flex-wrap:wrap;justify-content:end;max-width:95%}
+button,output{font:inherit;color:white;background:#101114ec;border:1px solid #fff3;border-radius:20px;padding:8px 14px;cursor:pointer}
+button:hover,button:focus{color:#161616;background:#f5ca87}
+output{position:fixed;right:2%;top:22%;text-align:right;white-space:pre-line;line-height:1.55;border-radius:12px}
+[hidden]{display:none!important}
+</style>
+<iframe title="VidRift" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
+<div id="bar"><button id="leave">‹ Back</button><button id="info">Stats</button><button id="mini">Mini</button><button id="change">Switch source</button></div>
+<output hidden></output>
+<script>
+'use strict';
+const player=document.querySelector('iframe'),bar=document.querySelector('#bar'),panel=document.querySelector('output');
+const originRift='https://embed.vidrift.net';
+const post=m=>player.contentWindow.postMessage(m,originRift);
+let socket;
+const report=m=>socket?socket.readyState===1&&socket.send(JSON.stringify(m)):webkit.messageHandlers.riftEvent.postMessage(m);
+const send=(name,data={})=>post({type:'vidrift:'+name,...data});
+let config,booted=false,fade,server='',quality='',audio='',captions='',stats='',last=0,jumps=0,stalls=0;
+function wake(){
+ bar.hidden=false;clearTimeout(fade);
+ fade=setTimeout(()=>{if(panel.hidden)bar.hidden=true},2600)
+}
+function paint(){
+ if(!panel.hidden)panel.textContent=['VidRift  ·  '+(server||'Connecting'),quality,audio,captions,stats,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
+}
+function action(name){report({type:'local:'+name})}
+document.querySelector('#leave').onclick=()=>action('exit');
+document.querySelector('#change').onclick=()=>action('switch');
+document.querySelector('#mini').onclick=()=>action('mini');
+document.querySelector('#info').onclick=()=>{panel.hidden=!panel.hidden;paint();wake()};
+bar.onmousemove=wake;
+addEventListener('keydown',e=>{if(e.key==='Escape')action('exit')});
+function boot(){
+ if(booted||!config)return;
+ booted=true;
+ if(config.position>0)send('resume',{currentTime:config.position});
+ if(config.next&&config.autonext)send('nextup-info',{next:config.next});
+ send('set',{volume:config.volume,muted:config.muted});
+ if(config.quality!=='Auto')send('quality-preference',{label:config.quality+'p'});
+ send('get-state');send('play');
+}
+function start(data){
+ if(config)return;
+ config=data;wake();
+ const url=new URL(data.path,originRift);
+ if(url.origin!==originRift||!/^\/embed2\/(movie\/\d+|tv\/\d+\/\d+\/\d+)$/.test(url.pathname))return action('error');
+ url.search=new URLSearchParams({autonext:data.autonext?'1':'0',sub:'en',exit:'1',...(socket?{}:{fs:'parent'}),hide:'episodes,pausecard',muted:data.muted?'1':'0'});
+ player.onload=boot;player.src=url.href;
+}
+let launched=false,languageKey='',subtitleKey='',lastReport=0,gaps=0;
+function selectable(list,key){return (list||[]).find(x=>String(x.value)===String(key))?.label||''}
+addEventListener('message',e=>{
+ if(!config||e.origin!==originRift||e.source!==player.contentWindow)return;
+ const m=e.data;if(typeof m?.type!=='string'||!m.type.startsWith('vidrift:'))return;
+ boot();
+ const name=m.type.slice(8);
+ if(name==='ui-visible')return wake();
+ if(name==='ui-hidden'){if(panel.hidden&&launched)bar.hidden=true;return}
+ if(name==='exit')return action('exit');
+ if(name==='fullscreen'&&socket)return;
+ if(name==='fullscreen')return report({type:'local:fullscreen',on:m.on===true});
+ if(['wont-play','unreleased'].includes(name))return action('error');
+ if(name==='episode'){
+  if(Number(m.tmdbId)!==config.id)return;
+  if(config.next&&Number(m.season)===config.next.season&&Number(m.episode)===config.next.episode)
+   return report({type:'vidrift:nextup-play',id:config.id,season:config.season,episode:config.episode});
+  return action('exit')
+ }
+ if(Number(m.tmdbId)!==config.id||config.season&&(Number(m.season)!==config.season||Number(m.episode)!==config.episode))return;
+ if(name==='state'){
+  server=String(m.server||'').slice(0,40);
+  quality=selectable(m.qualities,m.quality);
+  audio=selectable(m.audios,m.audio);
+  captions='CC  '+(m.subtitle||'Off');
+  const en=(m.audios||[]).find(t=>/^(english|eng|en)\b/i.test(t.label));
+  if(en&&languageKey!==server+en.value){languageKey=server+en.value;if(en.value!==m.audio)send('set',{audio:en.value})}
+  const sub=(m.subtitles||[]).find(t=>t.value==='en');
+  if(sub&&subtitleKey!==server&&m.duration>0){subtitleKey=server;if(m.subtitle!=='en')send('set',{subtitle:'en'})}
+  if(!launched&&m.duration>0){launched=true;if(m.paused)send('play')}
+  paint()
+ }
+ if(!['state','progress','paused','unpaused','ended','nextup-play'].includes(name))return;
+ if(name==='paused')lastReport=0;
+ if(name==='progress'){if(socket){
+   if(lastReport&&Date.now()-lastReport>10000)gaps++;
+   lastReport=Date.now();
+   stats='Position  '+Math.floor(m.currentTime/60)+':'+String(Math.floor(m.currentTime%60)).padStart(2,'0')+'  ·  Progress gaps '+gaps;
+  }if(last&&Math.abs(m.currentTime-last)>12)jumps++;last=m.currentTime;paint()}
+ report({type:m.type,id:config.id,season:config.season,episode:config.episode,t:m.currentTime??null,d:m.duration??null,paused:m.paused===true})
+});
+function metrics(m){
+ stats=m.width+' × '+m.height+'  ·  '+m.dropped+' dropped / '+m.total+' frames';
+ stalls=m.stalls;paint()
+}
+const link='__LOCAL_SESSION__'.match(/^([0-9]{1,5})-([A-F0-9-]{72})$/i);
+if(link){
+
+ socket=new WebSocket('ws://127.0.0.1:'+link[1]);
+ socket.onopen=()=>socket.send(JSON.stringify({key:link[2]}));
+ function finish(){player.remove();bar.remove();panel.hidden=false;panel.textContent='Playback closed. Return to Home Cinema.';window.close()}
+ socket.onclose=finish;
+ socket.onmessage=e=>{
+  const data=JSON.parse(e.data);
+  if(data.start)start(data.start);
+  else if(data.stop)socket.close();
+  else if(data.info)document.querySelector('#info').click();
+  else if(data.packet)post(data.packet)
+ };
+ document.querySelector('#mini').hidden=true;
+
+}
+</script>
