@@ -5,10 +5,17 @@ const local=(k,f)=>{try{return JSON.parse(read(k))??f}catch{return f}};
 const extra=local('netflix.extra',[]),feedback=local('feedback.v1',{}),updates=local('updates.v1',{});
 const filmHistory=new Map(extra.map(x=>[x.show.id,x]));
 const filmIndex=new Map(films.map(s=>[s.id,s]));
+let apiOffline=false;
 function genreRows(pool){return ['Comedy','Crime','Drama','Action','Thriller','Sci-Fi','Adventure','Animation','Horror','Romance','Fantasy','Mystery','Documentary'].map(g=>[g,pool.filter(s=>s.genres?.includes(g))])}
 const genreNames=['Drama','Comedy','Action','Horror','Thriller','Sci-Fi','Romance','Documentary','Animation','Crime','Mystery','Fantasy'];
 const genreChip=g=>({id:'genre-'+g,name:g,genre:g,chip:true});
 function genreChips(){return genreNames.map(genreChip)}
+function timeLeft(pos,length){
+ const m=Math.ceil(Math.max(0,length-pos)/60);
+ if(m<1)return '< 1 min left';
+ if(m>=60)return Math.floor(m/60)+'h '+(m%60)+'m left';
+ return m+' min left';
+}
 function genreTitles(g){
  const uniq=arr=>Array.from(new Map(arr.map(s=>[s.id,s])).values());
  return uniq([...catalogue,...films,...Object.values(vault).map(x=>x.show),...historyShows.map(x=>x.show)]).filter(s=>!hiddenTitle(s)&&(s.genres||[]).includes(g)).sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0)).slice(0,80);
@@ -37,6 +44,7 @@ async function refresh(force=false){
   if(!force&&Date.now()-(updates[s.id]?.at||0)<86400000)continue;
   try{
    const obj=await request('shows/'+s.id+'?embed[]=episodes&embed[]=cast&embed[]=crew');
+   apiOffline=false;window.updateOfflineBanner?.();
    if(obj.id!==s.id)continue;
    const data=obj._embedded;
    const rows=data.episodes.filter(e=>e.number>0&&e.season>0&&Date.parse(e.airstamp||e.airdate)<=Date.now()).map(e=>[e.season,e.number,e.name||'Episode '+e.number,e.runtime||s.averageRuntime||45,e.image?.original||'',e.image?.medium||'',Date.parse(e.airstamp||e.airdate)]);
@@ -47,7 +55,7 @@ async function refresh(force=false){
    }else if(rows.length<300)cache(s.id,rows);
    updates[s.id]={at:Date.now(),latest:rows[rows.length-1],cast:(data.cast||[]).slice(0,6).map(x=>x.person.name),creators:(data.crew||[]).filter(x=>x.type==='Creator').map(x=>x.person.name)};
    save('updates.v1',JSON.stringify(updates));tagCache.delete(s.id);changed++;
-  }catch{if(Date.now()<waitUntil)break}
+  }catch{apiOffline=true;window.updateOfflineBanner?.();if(Date.now()<waitUntil)break}
   await new Promise(resolve=>setTimeout(resolve,900));
  }
  checking=false;cinemaKey=null;
@@ -117,7 +125,7 @@ function featureActions(hero,s,v){
  el(hero,'h2',s.movie?'Film':x.where.split('·')[0].trim()+'   ·   '+x.title);
  const timeLine=el(hero,'div','','watchTime');
  if(p.pos&&p.length)el(el(timeLine,'div','','track'),'i','').style.width=p.ratio+'%';
- el(timeLine,'span',p.pos?(p.length&&pref('remaining')==='On'?Math.ceil(Math.max(0,p.length-p.pos)/60)+' min left':clock(p.pos)):x.action);
+ el(timeLine,'span',p.pos?(p.length&&pref('remaining')==='On'?timeLeft(p.pos,p.length):clock(p.pos)):x.action);
  if(multipleActive())return continueRow(hero,timeLine,s);
  const actions=el(hero,'div','','heroActions');
  const labels=['▶   '+(p.pos?'Resume':'Play'),s.movie?'Details':'☷   Episodes'];
@@ -147,7 +155,7 @@ function shelfCard(line,x,chosen,label){
  if(label==='New seasons & episodes'&&latest)el(caption,'small','S'+latest[0]+' E'+latest[1]);
  if(p.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=p.ratio+'%';
  if(saved(x.id))el(card,'span','✓','savedBadge');
- if(label==='Continue watching'&&p.ratio>0&&p.length)el(caption,'small',Math.ceil(Math.max(0,p.length-p.pos)/60)+' min left');
+ if(label==='Continue watching'&&p.ratio>0&&p.length)el(caption,'small',timeLeft(p.pos,p.length));
 }
 function recommendationShelf(name){
  return /^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|Series like|Films like|.* for you)/.test(name);
@@ -398,12 +406,14 @@ function offlineUI(){
  bar.hidden=true;bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');
  const update=()=>{
   const online=typeof navigator==='undefined'||navigator.onLine!==false;
-  bar.hidden=online;
+  bar.hidden=online&&!apiOffline;
   if(!online)bar.textContent="You're offline — showing cached content. Watch may be unavailable; My List still works.";
+  else if(apiOffline)bar.textContent="Shows service unavailable — showing cached content. Watch may be unavailable; My List still works.";
  };
  update();
  window.addEventListener('offline',update);
  window.addEventListener('online',update);
+ window.updateOfflineBanner=update;
 }
 function initHub(){
  offlineUI();

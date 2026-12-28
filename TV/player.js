@@ -187,7 +187,7 @@ function launch(restart=false,alternate=false,route=null){
  focusTimer=setInterval(focusRemote,400);
  note(show.movie?show.name+' …':'Season '+s+'   ·   Episode '+e+'     '+episodes[index][2]+'   …',0);
  monitor=setInterval(checkProgress,1000);
- watchdog=setTimeout(()=>{if(!playing){hideLoading();note('Press OK to play. If unavailable, press Back and choose another episode.',0)}},17000);
+ watchdog=setTimeout(()=>{if(!playing){hideLoading();if(!retryServer())note('Press OK to play. If unavailable, press Back and choose another episode.',0)}},17000);
 }
 window.addEventListener('message',ev=>{
  if(!frame||frame.rift||native()||ev.source!==frame.contentWindow||ev.origin!==(frame.alt?altOrigin:originURL)||!ev.data)return;
