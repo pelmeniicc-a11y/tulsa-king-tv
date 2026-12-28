@@ -19,9 +19,10 @@ function avMenu(n=0){
  sheet.textContent='';el(sheet,'b','AUDIO & VIDEO');
  avOptions.forEach(([key,name,values],i)=>{
   const line=el(sheet,'div',name,i===n?'active':'');
-  if(key!=='back')el(line,'strong',key==='quality'?qualities[quality]:avPref(key));
+  if(key!=='back')el(line,'strong',key==='quality'?qualityLabel():avPref(key));
   accessible(line,line.textContent,i===n);
  });
+ if(samsung()&&n===7)return el(sheet,'small','Smart HD starts at 1080p and retries at 720p if playback stalls. Auto lets CineSrc choose.');
  el(sheet,'small','English first   ·   Direct tracks only. CineSrc controls its own audio and captions. Auto uses the available native player.');
 }
 function avKey(k){
@@ -32,7 +33,7 @@ function avKey(k){
  if(id==='receiver'){if(k===13)readReceiver();return}
  if(id==='back')return;
  const step=k===37?-1:1;
- if(id==='quality'){quality=(quality+step+values.length)%values.length;save('quality',quality)}
+ if(id==='quality'){cycleQuality(step)}
  else{
   let next=(values.indexOf(avPref(id))+step+values.length)%values.length;
   if(id==='engine'&&next===2&&!window.webapis?.avplay)next=step===1?0:1;

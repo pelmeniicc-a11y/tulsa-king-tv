@@ -2,8 +2,9 @@
 let blocked=false,confirmed=false,monitor,started,lastMove,resumeAt,retries=0;
 const json=(k,f)=>{try{return JSON.parse(read(k))??f}catch{return f}};
 // The embed exposes server IDs, but not the language of its media tracks.
-const englishSources=['thunder','comet','light'];
+const englishSources=samsung()?sourceOrder():['thunder','comet','light'];
 function servers(){
+ if(samsung())return sourceOrder();
  return [...new Set([...englishSources,...json('servers',[])])].filter(id=>!(show.movie&&id==='nebula'));
 }
 function preferredSource(){
@@ -51,13 +52,37 @@ function migrate(){
  if((old!==null||episodes.some(e=>position(e)||done(e)))&&!remember())return false;
  return save('migration.v1','1');
 }
+// Measure elapsed playback, excluding pauses, seeks and delayed timer callbacks.
+function checkTVFlow(now){
+ if(!playing||!confirmed||now-lastSeek<3000||now<frame.seekingUntil){frame.flow=null;return false}
+ let flow=frame.flow;
+ if(!flow||now-flow.tick>3500||time<flow.pos||time-flow.pos>5){
+  frame.flow={tick:now,pos:time,loss:0,steady:0};return false;
+ }
+ const delta=now-flow.tick,advanced=(time-flow.pos)*1000;
+ flow.tick=now;flow.pos=time;
+ // Let brief interruptions decay during smooth playback.
+ flow.loss=Math.max(0,flow.loss+delta-advanced*1.1);
+ flow.steady=flow.loss>2000?0:flow.steady+advanced;
+ if(flow.steady>=30000&&!frame.logged622)outcome622(true);
+ return flow.loss>=8000;
+}
 function checkProgress(){
  if(!frame||document.hidden&&!frame.opera||!navigator.onLine||blocked)return;
  if(frame.intentionalPause)return;
- if(!confirmed&&Date.now()-started>(frame.rift?45000:35000)){
+ const autoTV=route622?.selected==='Auto'&&samsung();
+ const smart=!!route622?.hd;
+ if((autoTV||smart)&&!frame.exhausted&&checkTVFlow(Date.now())){
+  if(smart?recoverHD('Buffering'):nextSource622())return;
+  frame.exhausted=true;
+  frame.flow=null;note('Buffering · No other automatic servers available');return;
+ }
+ if(!confirmed&&Date.now()-started>(autoTV||smart?20000:frame.rift?45000:35000)){
+  if(smart&&recoverHD('Slow startup'))return;
   if(frame.rift&&!blocked){if(!nextSource622()){closePlayer();note('VidRift did not start · Try another source')}return}
   clearInterval(monitor);if(retryServer())return;note('Playback has not started · Back for episode options',0);
  }else if(confirmed&&playing&&Date.now()-lastMove>25000){
+  if(smart&&recoverHD('Playback stalled'))return;
   clearInterval(monitor);
   if(!retryServer()){if(frame?.rift)closePlayer();note('Playback stalled · Back for episode options',0)}
  }
@@ -160,8 +185,8 @@ function actions(n=0){
   ['Rate    ·    '+voteName(show),()=>ratings(show,true)],['More like this',moreLike]);
  if(!show.movie)choices.push(['Auto-next    ·    '+(auto?'On':'Off'),()=>{auto=!auto;save('auto',auto);actions(option)}]);
  if(mapped(show)&&!['Archive','VidSrc'].includes(provider()))choices.push(
-  ['Quality    ·    '+qualities[quality]+(quality?'p':''),()=>{quality=(quality+1)%qualities.length;save('quality',quality);actions(option)}],
-  ['CineSrc    ·    '+(read('server')||'Auto'),()=>{const ids=['',...servers()];save('server',ids[(ids.indexOf(read('server')||'')+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
+  ['Quality    ·    '+qualityLabel(),()=>{cycleQuality();actions(option)}],
+  ['CineSrc    ·    '+(servers().includes(read('server'))?read('server'):'Auto'),()=>{const ids=['',...servers()];save('server',ids[(ids.indexOf(read('server')||'')+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
  if(mapped(show))choices.push(['Provider    ·    '+providerName(),cycleProvider]);
  if(vault[show.id]?.played&&vault[show.id].next?.action!=='Watch again')choices.push([vault[show.id].dismissed?'Restore to Continue Watching':'Remove from Continue Watching',toggleContinue]);
  option=Math.min(n,choices.length-1);

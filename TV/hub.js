@@ -241,6 +241,7 @@ function draw(){
 }
 function provider(){
  const previous=read('settings.provider.'+show.id)||'Auto';
+ if(samsung())return providers().includes(previous)?previous:'Auto';
  if(!macRift())return previous;
  return read('settings.provider622.'+show.id)||(['Archive','VidSrc'].includes(previous)?previous:'Auto')
 }

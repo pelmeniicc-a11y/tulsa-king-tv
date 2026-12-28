@@ -1,6 +1,14 @@
-# Home Cinema 6.2.2 for Samsung TV and macOS
+# Home Cinema for Samsung TV (6.2.5) and macOS (6.2.2)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Samsung playback in 6.2.5
+
+Smart HD requests 1080p on Light. A slow start or repeated stalls trigger one 720p retry at the saved position. If necessary, Auto can then try Comet. A recent failure can temporarily move Light behind Comet. Pinning a server in **More → CineSrc** keeps automatic retries on that server. Thunder, VidRift and VidSrc are excluded on Samsung.
+
+Choose **Settings → Audio & Video → Video quality** to change the preference. Existing manual HD selections stay in place. Previous Auto settings start in Smart HD. Choose Auto again to let CineSrc choose the resolution.
+
+Press **Up** or choose **Down → Info** during playback. The panel separates requested quality from decoded resolution. CineSrc does not report decoded resolution, buffer depth or audio format through its documented interface. Direct players show these details when available. Press OK or Back to dismiss the panel.
 
 ## Desktop in 6.2
 
@@ -46,7 +54,7 @@ See [cloud setup and builds](Cloud/README.md).
 
 ## Playback and responsiveness in 5.3.1
 
-Movie playback prefers Thunder. Series rejects Nebula for movies because it can supply a dubbed soundtrack with no English alternative. TV episodes keep their existing server selection. CineSrc controls the tracks inside its embedded player. Its [documented interface](https://cinesrc.st/docs) supports server preference but does not expose a language selector or guarantee English audio and captions.
+CineSrc controls the tracks inside its embedded player. Its [documented interface](https://cinesrc.st/docs) supports server preference but does not expose a language selector or guarantee English audio and captions.
 
 For embedded playback, press Down, select **Try other audio** and press OK to switch sources. This restarts the player at the saved position and remembers the server choice for that title. Different sources may offer different cuts, languages or resolutions. Use More on the title page to choose another server. The native Archive player selects English audio and caption tracks when identified. Some Archive films have only an unlabelled original soundtrack.
 
@@ -75,7 +83,7 @@ With multiple active titles, press Left or Right to switch shows. Press Up then 
 - Up and Down move between shelves. Left and Right move between titles. Press Up above the first shelf to reach Home, Movies, Series, Library, Search and Settings.
 - On a browsing row, OK opens the title page with Play or Resume highlighted. Green saves a title. Blue opens ratings. Choose a rating with Up or Down and press OK. You can also open More → Rate. The next shelf redraw uses your new preferences.
 - On the title page use Left and Right to select Play, My List or More. Press Down to choose a season with Left and Right, then Down again to choose an episode. OK plays the selected episode. More contains playback preferences and ratings. Play uses the recommendation. Green toggles watched, Red restarts, Yellow changes preferred quality, Blue toggles auto-next.
-- In playback, OK pauses or plays. Left and Right seek 15 seconds by default. Hold to accelerate on remotes that send repeated presses. Up shows timing and title information. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
+- In playback, OK pauses or plays. Left and Right seek 15 seconds by default. Hold to accelerate on remotes that send repeated presses. Up shows playback information and timing. Down opens the player bar. Back dismisses it or leaves playback. Player mute affects only playback.
 - In Movies, Yellow searches films locally. From Home, Yellow also searches TVmaze for shows. Series data and movie years may differ from a provider's listing.
 
 ## Intro and credits
@@ -131,7 +139,7 @@ The TV checks followed, played and imported shows when opened, skipping titles u
 
 ## Playback choices
 
-CineSrc is the default. Choose a previously observed server from More. Auto retries a confirmed stall once. For eligible Archive classics use Provider to choose CineSrc, Archive or Auto + Archive. The last choice opts into switching to the Archive version after a 25-second active stall, even if captions are absent. An explicit provider error or blocked playback does not trigger a switch. A different cut may need Start over. Archive files have fixed quality.
+CineSrc is the default. Choose Light or Comet from More. For eligible Archive classics use Provider to choose CineSrc, Archive or Auto + Archive. The last choice opts into switching to the Archive version after a 25-second active stall, even if captions are absent. An explicit provider error or blocked playback does not trigger a switch. A different cut may need Start over. Archive files have fixed quality.
 
 The playback bar offers Mute, CC and Audio. CineSrc controls its own captions and available audio languages. On direct video the app cycles exposed tracks. Night of the Living Dead has an automatic English caption file. Timing and recognition may vary. Blue toggles direct captions.
 

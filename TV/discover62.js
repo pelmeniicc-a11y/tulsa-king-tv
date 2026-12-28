@@ -34,9 +34,10 @@ function refresh62(data){
  invalidate();
 }
 function browseNew62(){
+ const year=String(new Date().getFullYear()-1),today=day62();
  const dates=s=>s.release||s.premiered||'';
  const sort=(a,b)=>dates(b).localeCompare(dates(a))||(b.rating?.average||0)-(a.rating?.average||0);
- const fresh=pool=>pool.filter(s=>dates(s)>=String(new Date().getFullYear()-1)&&dates(s)<=day62()&&!hiddenTitle(s)).sort(sort);
+ const fresh=pool=>pool.filter(s=>dates(s)>=year&&dates(s)<=today&&!hiddenTitle(s)).sort(sort);
  const tv=fresh(catalogue),movies=fresh(films);
  return [['New series',tv],['New releases',movies],['Trending this week',feed62.trending],['Airing soon',feed62.air],['Coming to cinemas',feed62.future]].filter(x=>x[1].length);
 }

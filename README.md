@@ -1,10 +1,18 @@
-# Home Cinema 6.2.2 for Samsung TV and macOS
+# Home Cinema for Samsung TV (6.2.5) and macOS (6.2.2)
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Samsung playback in 6.2.5
+
+Smart HD requests 1080p on Light. A slow start or repeated stalls trigger one 720p retry at the saved position. If necessary, Auto can then try Comet. A recent failure can temporarily move Light behind Comet. Pinning a server in **More → CineSrc** keeps automatic retries on that server. Thunder, VidRift and VidSrc are excluded on Samsung.
+
+Choose **Settings → Audio & Video → Video quality** to change the preference. Existing manual HD selections stay in place. Previous Auto settings start in Smart HD. Choose Auto again to let CineSrc choose the resolution.
+
+Press **Up** or choose **Down → Info** during playback. The panel separates requested quality from decoded resolution. CineSrc does not report decoded resolution, buffer depth or audio format through its documented interface. Direct players show these details when available. Press OK or Back to dismiss the panel.
 
 ## Desktop in 6.2
 
@@ -50,7 +58,7 @@ See [cloud setup and builds](Cloud/README.md).
 
 ## Playback and responsiveness in 5.3.1
 
-Movie playback prefers Thunder. Series rejects Nebula for movies because it can supply a dubbed soundtrack with no English alternative. TV episodes keep their existing server selection. CineSrc controls the tracks inside its embedded player. Its [documented interface](https://cinesrc.st/docs) supports server preference but does not expose a language selector or guarantee English audio and captions.
+CineSrc controls the tracks inside its embedded player. Its [documented interface](https://cinesrc.st/docs) supports server preference but does not expose a language selector or guarantee English audio and captions.
 
 For embedded playback, press Down, select **Try other audio** and press OK to switch sources. This restarts the player at the saved position and remembers the server choice for that title. Different sources may offer different cuts, languages or resolutions. Use More on the title page to choose another server. The native Archive player selects English audio and caption tracks when identified. Some Archive films have only an unlabelled original soundtrack.
 
@@ -115,16 +123,18 @@ Replace TV_IP with the receiver address and use the exact serial from sdb device
 
 See [credits](TV/CREDITS.txt) for the catalogue and asset sources. The catalogue is intended for personal, non-commercial use. Artwork belongs to its respective owners.
 
-Run both regression suites with a recent Node.js version.
+Run the regression suites with a recent Node.js version.
 
 ```sh
 node tools/series-test.cjs
 node tools/series-v4-test.cjs
+node tools/series-cloud-test.cjs
+node tools/series-tv-test.cjs
 ```
 
 ## Test status
 
-On a Samsung CU7172 the standalone app played 1920 × 1080 video with subtitles. Pause, play and resume worked. The player unmute fix restored audio. The standalone guide includes episode artwork and local watch tracking. Custom Home shows the latest shared resume point when available. Full-series playback, automatic advancement and every remote model have not been verified. The external service may change or become unavailable.
+Smart HD has been tested with simulated player events. Verification on Samsung hardware is pending. On a Samsung CU7172 an earlier version played 1920 × 1080 video with subtitles. Pause, play and resume worked. The player unmute fix restored audio. The standalone guide includes episode artwork and local watch tracking. Custom Home shows the latest shared resume point when available. Full-series playback, automatic advancement and every remote model have not been verified. The external service may change or become unavailable.
 
 ## Optional expanded catalogue
 

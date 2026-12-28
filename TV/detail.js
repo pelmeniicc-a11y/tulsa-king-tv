@@ -47,7 +47,7 @@ function guideKey(k){
  if(k===404)return mark();
  if(k===415||k===10252){retries=0;index=recommendation();return launch()}
  if(k===403)return launch(true);
- if(k===405){quality=(quality+1)%qualities.length;save('quality',quality);note('Quality   ·   '+qualities[quality])}
+ if(k===405){cycleQuality();note('Quality   ·   '+qualityLabel())}
  if(k===406){auto=!auto;save('auto',auto);note('Auto-next   ·   '+(auto?'On':'Off'))}
  if(k===13){
   if(level===1){level=2;return menu()}

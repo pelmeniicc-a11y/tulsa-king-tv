@@ -1,6 +1,8 @@
 'use strict';
 const altOrigin='https://vidsrc.io';
+const samsung=()=>!!window.tizen?.application&&!window.desk62;
 function providers(){
+ if(samsung())return ['Auto','CineSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
  return ['Auto',...(macRift()?['VidRift']:[]),'CineSrc','VidSrc','Auto + VidSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
 }
 function chooseProvider(value){
@@ -35,17 +37,20 @@ function translateAlt(m){
 let riftSerial=0,route622=null;
 const useOpera=()=>read('settings.riftWindow')!=='internal';
 const macRift=()=>!!window.desk62?.rift;
+const sourceOrder=()=>samsung()?['light','comet']:['VidRift','thunder','light','VidSrc','comet'];
 function plan622(){
- const selected=provider(),key='settings.route622.'+show.id;
- let order=['VidRift','thunder','light','VidSrc','comet'];
+ const selected=provider(),key=(samsung()?'settings.route624.':'settings.route622.')+show.id;
+ const pinned=samsung()&&read('server');
+ if(selected==='Auto'&&pinned&&servers().includes(pinned))return {order:[pinned],key,at:0,selected:'CineSrc'};
+ let order=sourceOrder();
  const stats=local(key,{}),now=Date.now();
  if(selected==='Auto'){
-  const recent=id=>stats[id]?.ok&&now-stats[id].ok<7*dayMs&&!(stats[id].fail>stats[id].ok);
+  const recent=id=>stats[id]?.ok&&now-stats[id].ok<7*dayMs&&!(stats[id].fail>=stats[id].ok);
   const recentFailure=id=>stats[id]?.fail&&now-stats[id].fail<3600000&&!recent(id);
-  const weight=id=>recentFailure(id)?2:recent(id)?0:1;
+  const weight=id=>recentFailure(id)?2:!samsung()&&recent(id)?0:1;
   order.sort((a,b)=>weight(a)-weight(b));
  }else if(selected==='VidRift'||selected==='VidSrc')order=[selected];
- else if(selected==='CineSrc')order=[read('server')||preferredSource()||'thunder'];
+ else if(selected==='CineSrc')order=[preferredSource()||(samsung()?'light':'thunder')];
  else return null;
  return {order,key,at:0,selected};
 }
@@ -53,22 +58,38 @@ function outcome622(ok){
  if(!route622||!frame||frame.logged622&&ok)return;
  const key=route622.key,stats=local(key,{}),id=route622.order[route622.at];
  if(!['VidRift','thunder','light','VidSrc','comet'].includes(id))return;
+ if(samsung()&&ok&&activeSource&&activeSource!==id)return;
  stats[id]={...stats[id],[ok?'ok':'fail']:Date.now()};
  frame.logged622=true;save(key,JSON.stringify(stats))
+}
+// The embed accepts quality at launch only. One downshift per playback, never per retry.
+function recoverHD(reason){
+ if(!frame||blocked||!route622?.hd||frame.intentionalPause)return false;
+ if(route622.hd===1080){
+  const route=route622,restart=route.restart&&!confirmed;
+  route.hd=720;route.reduction=reason;
+  if(confirmed&&time>0)route.resume=Math.floor(time);
+  closePlayer();launch(restart,false,route);
+  note('Smart HD   ·   Retrying at 720p',3500);
+  return true;
+ }
+ return nextSource622();
 }
 function nextSource622(manual=false){
  if(!frame||!route622||blocked||!manual&&route622.selected!=='Auto')return false;
  const route=route622;
  if(manual&&route.order.length===1){
   const first=route.order[0];
-  route.order=[first,...['VidRift','thunder','light','VidSrc','comet'].filter(v=>v!==first)];
+  route.order=[first,...sourceOrder().filter(v=>v!==first)];
  }
+ if(!manual&&samsung())outcome622(false);
  if(route.at+1>=route.order.length){
   if(!manual)return false;
   closePlayer();note('No more sources · Choose a provider to retry');return true
  }
- if(!manual)outcome622(false);
+ if(!manual&&!samsung())outcome622(false);
  const restart=route.restart&&!confirmed;
+ if(samsung()&&confirmed&&time>0)route.resume=Math.floor(time);
  route.at++;closePlayer();launch(restart,false,route);
  note('Trying '+route.order[route.at]+' …',2500);
  return true

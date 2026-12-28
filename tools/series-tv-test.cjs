@@ -1,0 +1,102 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert');
+function run(test,quality){
+const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',quality};
+for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
+const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
+const context=vm.createContext({console,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{tizen:{application:{}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
+for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+vm.runInContext(test,context);
+}
+
+run(`
+for(const old of ['VidRift','VidSrc','Auto + VidSrc','Auto','CineSrc']){
+ save('settings.provider.'+show.id,old);
+ assert.deepEqual(providers(),['Auto','CineSrc']);
+ assert.equal(provider(),old==='CineSrc'?old:'Auto');
+ const r=plan622();
+ assert(r.order.every(id=>['light','comet'].includes(id)));
+ launch();
+ assert.equal(new URL(frame.src).origin,'https://cinesrc.st');
+ for(let i=0;i<1;i++){
+  assert(nextSource622(old==="CineSrc"));assert.equal(new URL(frame.src).origin,'https://cinesrc.st');
+ }
+ closePlayer();
+}
+show={movie:Object.keys(archive)[0]};
+assert(providers().includes('Archive'));
+chooseProvider('Archive');assert.equal(provider(),'Archive');assert.equal(plan622(),null);
+console.log('PASS TV policy, old pins, switches and direct source');
+`,'1');
+
+run(`
+save('server','thunder'); save('servers','["thunder","light","comet"]');
+assert.deepEqual(servers(),['light','comet']);
+assert.deepEqual(plan622().order,['light','comet']);
+launch();
+const reject=()=>listeners.message({origin:originURL,source:frame.contentWindow,data:{type:'cinesrc:sourceused',sourceId:'thunder'}});
+assert.equal(new URL(frame.src).searchParams.get('lastserver'),'light');
+reject();
+assert.equal(new URL(frame.src).searchParams.get('lastserver'),'comet');
+reject();
+assert(!frame);
+console.log('PASS Thunder removed from cached preferences and rejected twice without looping');
+`,'1');
+
+run(`
+save('settings.provider.'+show.id,'Auto');
+save('server','comet');assert.deepEqual(plan622().order,['comet']);save('server','');
+launch();assert.equal(route622.at,0);
+let t=Date.now();confirmed=playing=true;time=158;
+assert(!checkTVFlow(t));
+for(let i=0;i<31;i++){time++;assert(!checkTVFlow(t+=1000))}
+assert(frame.logged622);
+playing=false;assert(!checkTVFlow(t+=14000));playing=true;assert(!checkTVFlow(t+=1000));
+time+=50;assert(!checkTVFlow(t+=1000));
+for(let i=0;i<4;i++)assert(!checkTVFlow(t+=1000));
+time++;assert(!checkTVFlow(t+=1000));
+for(let i=0;i<4;i++)assert(!checkTVFlow(t+=1000));
+assert(checkTVFlow(t+=1000));assert(nextSource622());
+assert.equal(route622.at,1);
+
+assert.notEqual(plan622().order[0],sourceOrder()[0]);
+closePlayer();launch();started=Date.now()-21000;checkProgress();assert.equal(route622.at,1);
+console.log('PASS pin, steady playback, pause, seek, repeated stalls, source demotion, startup timeout');
+`,'1');
+
+run(`
+index=recommendation();
+assert.equal(qualityLabel(),'Smart HD');
+const params=()=>new URL(frame.src).searchParams;
+const event=(type,extra={})=>listeners.message({source:frame.contentWindow,origin:originURL,data:{type:'cinesrc:'+type,...extra}});
+save('server','thunder');
+save('settings.route624.'+show.id,JSON.stringify({comet:{ok:Date.now()}}));
+launch();
+assert.equal(params().get('quality'),'1080');assert.equal(params().get('lastserver'),'light');
+assert.equal(params().get('t'),'859');
+event('sourceused',{sourceId:'light'});event('play');
+const tick=t=>event('timeupdate',{currentTime:t,duration:2875});
+tick(859);tick(860);tick(863);
+const rows=()=>Object.fromEntries(playbackDetails());
+assert.equal(rows().Resolution,'Not reported');assert(rows().Quality.includes('1080p requested'));
+handle(38);assert(infoPanel);handle(10009);assert(!infoPanel&&frame);
+const old=frame;
+command('pause');assert(!recoverHD('Buffering'));command('play');
+frame.flow={tick:Date.now()-1050,pos:time,loss:7500,steady:0};checkProgress();
+assert.notEqual(frame,old);assert.equal(params().get('t'),'863');assert.equal(params().get('quality'),'720');
+assert.equal(params().get('lastserver'),'light');assert(rows()['HD adjustment'].includes('Buffering'));
+listeners.message({source:old.contentWindow,origin:originURL,data:{type:'cinesrc:timeupdate',currentTime:1100,duration:2875}});
+assert.equal(time,0);
+started=Date.now()-21000;checkProgress();assert.equal(params().get('lastserver'),'comet');
+assert.equal(params().get('quality'),'720');assert.equal(params().get('t'),'863');
+assert(!recoverHD('Buffering'));closePlayer();
+assert.equal(position(episodes[index]),863);
+save('server','light');launch();assert.equal(params().get('quality'),'1080');
+started=Date.now()-21000;checkProgress();assert.equal(params().get('quality'),'720');assert(!recoverHD('Buffering'));
+closePlayer();cycleQuality();assert.equal(qualityLabel(),'480p');cycleQuality();assert.equal(qualityLabel(),'Auto');
+launch();assert(!params().has('quality'));assert(!route622.hd);closePlayer();
+frame={tagName:'VIDEO',videoHeight:1080,currentTime:8,buffered:{length:2,start:i=>[0,25][i],end:i=>[15,33][i]},audioTracks:[{enabled:true,language:'en',id:1}],streamMeta:[{id:1,codec:'EAC3',channels:6,layout:'5.1'}]};
+assert.equal(rows().Buffered,'7 s ahead');assert.equal(rows().Resolution,'1080p');
+assert(rows().Audio.includes('5.1'));assert(!rows().Audio.includes('Atmos'));
+frame.currentTime=20;assert.equal(rows().Buffered,'0 s ahead');
+console.log('PASS Smart HD, restart, resume, stale frames, pin, limits, labels, buffer gaps, audio and remote');
+`,'0');

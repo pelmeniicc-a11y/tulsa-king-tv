@@ -8,7 +8,18 @@ const read=k=>{try{return localStorage.getItem(storageKey(k))}catch{return null}
 function save(k,v){try{localStorage.setItem(storageKey(k),v);return true}catch{note("Storage full · Changes could not be saved",0);return false}}
 let index=Number(read('last'))||0,quality=Number(read('quality'))||0,auto=read('auto')!=='false';
 if(!episodes[index])index=0;
+// Keep existing numeric preferences compatible. Only legacy Auto upgrades to Smart HD.
+if(window.tizen?.application&&!window.desk62){
+ qualities.push('Smart HD','480');
+ if(!quality&&!read('settings.qualityChosen625'))quality=3;
+}
 if(!qualities[quality])quality=0;
+function qualityLabel(){return /^\d+$/.test(qualities[quality])?qualities[quality]+'p':qualities[quality]}
+function cycleQuality(step=1){
+ quality=(quality+step+qualities.length)%qualities.length;
+ save('quality',quality);
+ if(samsung())save('settings.qualityChosen625','1');
+}
 let frame=null,playing=false,time=0,duration=0,timeout,watchdog,lastWrite=0,ready=false,loadingTimer=0;
 const key=()=> 'position-'+episodes[index].slice(0,2).join('-');
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -80,7 +91,9 @@ function showBar(i){
    if(episodes[index+1])labels.push('Next episode');
    if(episodeCues().intro)labels.push('Skip intro');
   }
-  if(avPref('info')==='On')labels.push('Info','Denon');
+  if(route622)labels.push('Switch source');
+  if(samsung()||avPref('info')==='On')labels.push('Info');
+  if(avPref('info')==='On')labels.push('Denon');
   barIndex=(i+labels.length)%labels.length;
   remote.textContent='';
   const bar=document.createElement('div');
@@ -95,7 +108,12 @@ function showBar(i){
   clearTimeout(barTimer);
   barTimer=setTimeout(hideBar,pref('hide')*1000);refreshHUD();
 }
-function command(command,...args){if(frame?.rift)return riftCommand(command,args);if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
+function command(command,...args){
+ if(frame&&route622&&samsung()){
+  if(command==='pause'||command==='play')frame.intentionalPause=command==='pause';
+  if(command==='seek'||command==='pause'||command==='play')frame.flow=null;
+ }
+ if(frame?.rift)return riftCommand(command,args);if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
 function persist(){
  if(!confirmed||time<=1)return;
  const id=idOf(episodes[index]);
@@ -119,6 +137,7 @@ function hideLoading(){
  if(loading)loading.hidden=true;
 }
 function closePlayer(){
+ hidePlaybackInfo();
  if(native()&&confirmed&&!blocked)rememberFormat();
  flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
  clearTimeout(watchdog);hideLoading();persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();clearInterval(monitor);confirmed=false;if(frame?.av)frame.av.release();else if(native()){frame.pause();frame.removeAttribute('src');frame.load()}if(frame)frame.remove();frame=null;playing=ready=false;time=duration=0;note('');window.focus();menu();
@@ -127,31 +146,37 @@ function launch(restart=false,alternate=false,route=null){
  stopPreview();stopCountdown();resetHUD();
  hideLoading();
  if(frame)closePlayer();
- route622=macRift()?(route||plan622()):null;
- if(route622)route622.restart=restart;
+ route622=(samsung()||macRift())?(route||plan622()):null;
+ if(route622){
+  route622.restart=restart;
+  if(samsung()&&qualities[quality]==='Smart HD'&&!route622.hd)route622.hd=1080;
+ }
  const source=route622?.order[route622.at];
  beginActivity();
  if(show.movie){$('sheet').hidden=true;mode='guide'}
  if(!mapped(show))return note('No verified playback ID for this series');
  blocked=false;confirmed=false;lastWrite=0;lastShare=0;
- const [s,e]=episodes[index],pos=restart?0:position(episodes[index]);
+ const [s,e]=episodes[index],pos=restart?0:route622?.resume??position(episodes[index]);
+ if(route622)delete route622.resume;
  resumeAt=pos;started=Date.now();lastMove=started;
- if(source==='VidRift')return startRift(pos);
+ if(!samsung()&&source==='VidRift')return startRift(pos);
  if(archive[show.movie]&&(provider()==='Archive'||alternate)){hideLoading();return direct(pos)}
  let url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
  const params={s,e,autoplay:true,autonext:false,continueprompt:false,back:'close',seek:pref("jump")};
  if(show.movie){delete params.s;delete params.e;delete params.autonext}
  activeSource='';
  const preferred=source||preferredSource();
- if(show.movie||muted)params.muted=true;
+ if(samsung()||show.movie||muted)params.muted=true;
  if(preferred&&servers().includes(preferred)){params.lastserver=preferred;params.prioritize=true}
- if(pos)params.t=pos;if(quality)params.quality=qualities[quality];
+ if(pos)params.t=pos;
+ if(route622?.hd)params.quality=String(route622.hd);
+ else if(quality&&qualities[quality]!=='Smart HD')params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
  $('browse').hidden=true;main.hidden=true;frame=document.createElement('iframe');
  frame.style.pointerEvents='none';
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
- if(source==='VidSrc'||provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries){
+ if(!samsung()&&(source==='VidSrc'||provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries)){
   url=providerURL(altOrigin);url.search=new URLSearchParams({ds_lang:'en',autoplay:'1',autonext:'0',startAt:String(Math.floor(pos))});
   frame.alt=true;activeSource='VidSrc';
  }
@@ -168,19 +193,26 @@ window.addEventListener('message',ev=>{
  if(!frame||frame.rift||native()||ev.source!==frame.contentWindow||ev.origin!==(frame.alt?altOrigin:originURL)||!ev.data)return;
  const m=frame.alt?translateAlt(ev.data):ev.data;if(!m)return;
  switch(m.type){
+ case 'cinesrc:seeking':frame.flow=null;frame.seekingUntil=Date.now()+8000;break;
+ case 'cinesrc:seeked':frame.flow=null;frame.seekingUntil=Date.now()+1500;break;
  case 'cinesrc:sourceused':
+ if(samsung()&&!sourceOrder().includes(String(m.sourceId).toLowerCase())){
+  command('setMuted',true);
+  if(!nextSource622()){closePlayer();note('Unavailable on Light or Comet · Choose another source',6000)}
+  return;
+ }
  if(show.movie&&m.sourceId==='nebula'){
   // This fallback can serve a Russian dub as the only audio track.
   command('setMuted',true);closePlayer();
   note('Movie source unavailable in English · Choose another server in More',6000);return;
  }
  activeSource=String(m.sourceId);
- if(show.movie&&ready)command('setMuted',muted);
+ if((samsung()||show.movie)&&ready)command('setMuted',muted);
  if(/^[a-zA-Z0-9_-]{1,48}$/.test(String(m.sourceId))&&['string','number'].includes(typeof m.sourceId))save('servers',JSON.stringify([...new Set([...servers(),String(m.sourceId)])].slice(-10)));
  break;
- case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted||(!!show.movie&&!activeSource));command('setVolume',window.desk62?.volume()??1);command('play');break;
+ case 'cinesrc:ready':ready=true;focusRemote();command('setMuted',muted||((samsung()||!!show.movie)&&!activeSource));command('setVolume',window.desk62?.volume()??1);command('play');break;
  case 'cinesrc:play':playing=true;lastMove=Date.now();focusRemote();clearTimeout(watchdog);hideLoading();note('');playerState(false);break;
- case 'cinesrc:pause':frame.advancing=0;playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();break;
+ case 'cinesrc:pause':frame.flow=null;frame.advancing=0;playing=false;if(confirmed&&!blocked)playerState(true);persist();if(confirmed)shareProgress();window.SeriesCloud?.sync();break;
  case 'cinesrc:timeupdate':
  if(Number.isFinite(m.currentTime)&&m.currentTime>=0){
  if(m.currentTime>0)hideLoading();
@@ -200,10 +232,11 @@ window.addEventListener('message',ev=>{
  if(resumeAt&&m.currentTime<resumeAt-8){if(Date.now()-started>12000)note('Resume unavailable · Back keeps your saved position',0);break}
  if(m.currentTime>time&&m.currentTime>1){
   lastMove=Date.now();
+  if(!frame.firstMotion&&m.currentTime>time&&time>0&&m.currentTime-time<5)frame.firstMotion=lastMove;
   if(!confirmed){if(!frame.alt)logServer(true);confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
  }
  time=m.currentTime;duration=Number(m.duration)||0;recordActivity();
- if(route622&&sessionSeconds>=15)outcome622(true);
+ if(route622&&!samsung()&&sessionSeconds>=15)outcome622(true);
  refreshHUD();if(Date.now()-lastWrite>4000){persist();lastWrite=Date.now()}}
  break;
  case 'cinesrc:nextepisode':{
@@ -214,6 +247,11 @@ window.addEventListener('message',ev=>{
  }
 });
 function handle(k,repeat=false){
+ if(infoPanel){
+  hidePlaybackInfo();
+  if([13,27,10009,38].includes(k))return;
+ }
+ if(frame&&samsung()&&k===38&&barIndex<0){reveal(3500);showPlaybackInfo();return}
  if(mode==='countdown'){nextKey(k);return}
  if(handleCue(k))return;
  if(k===13)press();
@@ -233,8 +271,9 @@ function handle(k,repeat=false){
    if(k===38){hideBar();return}
    if(k===13){
     const choice=barIndex,action=remote.querySelector('.control-item.active')?.textContent;hideBar();
+    if(action==='Switch source')return nextSource622(true);
     if(action==='Denon')return readReceiver();
-    if(action==='Info'){note(currentAudio(),6500);return}
+    if(action==='Info'){if(samsung())showPlaybackInfo();else note(currentAudio(),6500);return}
     if(choice===3){closePlayer();return}
     if(choice>=7){
      if(choice===7&&episodes[index+1])advanceEpisode();

@@ -44,5 +44,6 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   score=(d>='2023',s['original_language']=='en',votes+num(s['popularity']))
   pool[mid]=(score,dict(id='m'+str(mid),movie=mid,name=s['title'],premiered=d,averageRuntime=int(num(s['runtime'])),genres=parts(s['genres']),language=s['original_language'],rating={'average':round(num(s['vote_average']),1)},cast=parts(s['cast']),creator=s['directors'].split(',')[0],summary=clean(s['overview']),posterPath=pic(s['poster_path']),backdropPath=pic(s['backdrop_path']),keywords=parts(s['keywords'])))
 films=[x for _,x in sorted(pool.values(),key=lambda z:z[0],reverse=True)[:15000]]
-print('const expansion='+json.dumps([series,films,guides,{x:networks[x] for x in known if x in networks},more],separators=(',',':'),ensure_ascii=False)+';')
+payload=json.dumps([series,films,guides,{x:networks[x] for x in known if x in networks},more],separators=(',',':'),ensure_ascii=False)
+print('const expansion=JSON.parse('+json.dumps(payload,ensure_ascii=False)+');')
 print(len(series),len(films),len(guides),len(more),file=sys.stderr)

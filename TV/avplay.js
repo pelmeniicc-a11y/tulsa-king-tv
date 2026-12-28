@@ -59,7 +59,13 @@ function samsungDirect(pos){
    if(cmd==='setMuted')args[0]?api.disableAudioStream():api.enableAudioStream();
   }catch{fallback()}
  }
- plane.av={release,send,current,captions,get tracks(){return tracks},select:t=>api.setSelectTrack('AUDIO',t.id)};
+ function videoHeight(){
+  try{
+   const video=api.getCurrentStreamInfo().find(t=>t.type==='VIDEO');
+   return video?Number(info(video).Height||info(video).height)||0:0;
+  }catch{return 0}
+ }
+ plane.av={release,send,current,captions,videoHeight,get tracks(){return tracks},select:t=>api.setSelectTrack('AUDIO',t.id)};
  function begin(){
   if(!live())return;
   try{

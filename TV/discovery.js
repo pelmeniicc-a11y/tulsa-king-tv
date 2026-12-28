@@ -67,11 +67,11 @@ function profile(all){
 const importance={a:1.05,c:1.5,t:.69,g:.38,y:.12,l:.09,n:.12};
 function scorePool(pool,p){
  const model=model62(p,!!pool[0]?.movie),day=Math.floor(Date.now()/dayMs);
- const scores=[];
+ const scores=[],today=day62();
  for(const s of pool){
   if(!mapped(s)||p.seen.has(s.id)||hiddenTitle(s)||feedback[s.id]?.vote<0)continue;
   const tune=signals62[s.id];
-  if(tune?.what==='seen'||tune?.what==='less'||tune?.until>Date.now()||s.premiered>day62())continue;
+  if(tune?.what==='seen'||tune?.what==='less'||tune?.until>Date.now()||s.premiered>today)continue;
   scores.push({s,score:rank62(s,model,day)});
 
  }
