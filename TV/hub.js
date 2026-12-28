@@ -6,13 +6,17 @@ const extra=local('netflix.extra',[]),feedback=local('feedback.v1',{}),updates=l
 const filmHistory=new Map(extra.map(x=>[x.show.id,x]));
 const filmIndex=new Map(films.map(s=>[s.id,s]));
 let apiOffline=false;
+function setApiOffline(value){
+ if(apiOffline===value)return;
+ apiOffline=value;window.updateOfflineBanner?.();
+}
 function genreRows(pool){return ['Comedy','Crime','Drama','Action','Thriller','Sci-Fi','Adventure','Animation','Horror','Romance','Fantasy','Mystery','Documentary'].map(g=>[g,pool.filter(s=>s.genres?.includes(g))])}
 const genreNames=['Drama','Comedy','Action','Horror','Thriller','Sci-Fi','Romance','Documentary','Animation','Crime','Mystery','Fantasy'];
 const genreChip=g=>({id:'genre-'+g,name:g,genre:g,chip:true});
 function genreChips(){return genreNames.map(genreChip)}
 function timeLeft(pos,length){
- const m=Math.ceil(Math.max(0,length-pos)/60);
- if(m<1)return '< 1 min left';
+ if(length-pos<60)return '< 1 min left';
+ const m=Math.ceil((length-pos)/60);
  if(m>=60)return Math.floor(m/60)+'h '+(m%60)+'m left';
  return m+' min left';
 }
@@ -44,7 +48,6 @@ async function refresh(force=false){
   if(!force&&Date.now()-(updates[s.id]?.at||0)<86400000)continue;
   try{
    const obj=await request('shows/'+s.id+'?embed[]=episodes&embed[]=cast&embed[]=crew');
-   apiOffline=false;window.updateOfflineBanner?.();
    if(obj.id!==s.id)continue;
    const data=obj._embedded;
    const rows=data.episodes.filter(e=>e.number>0&&e.season>0&&Date.parse(e.airstamp||e.airdate)<=Date.now()).map(e=>[e.season,e.number,e.name||'Episode '+e.number,e.runtime||s.averageRuntime||45,e.image?.original||'',e.image?.medium||'',Date.parse(e.airstamp||e.airdate)]);
@@ -55,7 +58,7 @@ async function refresh(force=false){
    }else if(rows.length<300)cache(s.id,rows);
    updates[s.id]={at:Date.now(),latest:rows[rows.length-1],cast:(data.cast||[]).slice(0,6).map(x=>x.person.name),creators:(data.crew||[]).filter(x=>x.type==='Creator').map(x=>x.person.name)};
    save('updates.v1',JSON.stringify(updates));tagCache.delete(s.id);changed++;
-  }catch{apiOffline=true;window.updateOfflineBanner?.();if(Date.now()<waitUntil)break}
+  }catch{if(Date.now()<waitUntil)break}
   await new Promise(resolve=>setTimeout(resolve,900));
  }
  checking=false;cinemaKey=null;
@@ -193,7 +196,18 @@ function draw(){
  const [name,items]=shelves[row],s=items[col],v=vault[s.id];
  let mast=panel.querySelector('header');
  if(!mast?.children){
-  mast=el(panel,'header','');el(mast,'b','HOME CINEMA');
+  mast=el(panel,'header','');
+  const brand=el(mast,'b','HOME CINEMA');
+  if(samsung()){
+   const badge=el(brand,'small','','syncBadge');
+   badge.hidden=true;badge.setAttribute('role','status');
+   window.updateSyncBadge=status=>{
+    const text=status?.startsWith('Pending')?'Sync pending':status?.startsWith('Offline')?'Sync offline':status==='Access denied'?'Check pairing':status==='Storage full'?'Storage full':'';
+    if(badge.textContent!==text)badge.textContent=text;
+    badge.hidden=!text;
+   };
+   window.updateSyncBadge(window.SeriesCloud?.status);
+  }
   const tabs=el(mast,'div','','tabs');
   navItems.forEach(t=>accessible(el(tabs,'span',t),t));
  }
@@ -402,13 +416,13 @@ async function settingsKey(k){
 }
 function offlineUI(){
  if(!window||typeof window.addEventListener!=='function')return;
- const bar=el(document.body,'div','','offlineBanner');
+ const bar=el(samsung()?panel:document.body,'div','','offlineBanner');
  bar.hidden=true;bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');
  const update=()=>{
   const online=typeof navigator==='undefined'||navigator.onLine!==false;
   bar.hidden=online&&!apiOffline;
   if(!online)bar.textContent="You're offline — showing cached content. Watch may be unavailable; My List still works.";
-  else if(apiOffline)bar.textContent="Shows service unavailable — showing cached content. Watch may be unavailable; My List still works.";
+  else if(apiOffline)bar.textContent="Show updates unavailable. You can still browse cached titles and My List.";
  };
  update();
  window.addEventListener('offline',update);

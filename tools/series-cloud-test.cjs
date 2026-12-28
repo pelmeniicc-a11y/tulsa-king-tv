@@ -7,7 +7,7 @@ function client(){
  const storage=Object.assign(Object.create({
   setItem(k,v){this[k]=v},getItem(k){return this[k]??null},removeItem(k){delete this[k]}
  }),{'cloud.device':'mock','settings.preview':'off','migration.v1':'1'});
- const w={addEventListener(){}};
+ const w={addEventListener(){},updateSyncBadge(status){w.badge=status}};
  const context={window:w,localStorage:storage,document:w,location:{reload(){}},frame:null,mode:'home',
   AbortController,setInterval(){},setTimeout(){},clearTimeout(){},durable:k=>!k.startsWith('cloud.'),
   async fetch(_,params){
@@ -22,13 +22,16 @@ function client(){
  return {sync:w.SeriesCloud.sync,storage,context};
 }
 (async()=>{
+ const unpaired=client();
+ delete unpaired.storage['cloud.device'];
+ await unpaired.sync();assert.equal(unpaired.storage['cloud.baseline'],undefined);
  const tv=client(),mac=client();
  await tv.sync();await mac.sync();
  assert.equal(mac.storage['maze:1:position-1-1'],'40');
  offline=true;
  tv.storage['library.v1']=JSON.stringify({1:{...item,saved:false}});
  tv.storage['feedback.v1']=JSON.stringify({1:{vote:2}});
- await tv.sync();assert.equal(rev,1);
+ await tv.sync();assert.equal(rev,1);assert.match(tv.context.window.badge,/^Offline/);
  offline=false;
  mac.storage['library.v1']=JSON.stringify({1:{...item,played:2,next:{where:'Episode 2'}}});
  mac.storage['maze:1:position-1-1']='80';
@@ -38,7 +41,10 @@ function client(){
  assert.equal(tv.storage['maze:1:position-1-1'],'80');
  assert.equal(tv.storage['netflix.v1'],initial['netflix.v1']);
  mac.context.frame={};await mac.sync();assert.equal(mac.storage['feedback.v1'],'{}');
+ assert.match(mac.context.window.badge,/^Pending/);
  mac.context.frame=null;await mac.sync();
+ // A real page reload runs sync again after applying the merged library.
+ await mac.sync();assert.match(mac.context.window.badge,/^Synced/);
  assert.equal(JSON.parse(mac.storage['feedback.v1'])[1].vote,2);
  assert.equal(mac.storage['settings.preview'],'off');
  assert(!Object.keys(data).some(k=>/^(cloud|migration|settings)/.test(k)));

@@ -37,7 +37,20 @@ function translateAlt(m){
 let riftSerial=0,route622=null;
 const useOpera=()=>read('settings.riftWindow')!=='internal';
 const macRift=()=>!!window.desk62?.rift;
-const sourceOrder=()=>samsung()?['light','comet']:['VidRift','thunder','light','VidSrc','comet'];
+// TV policy: return a fresh list for ranking. Never import desktop pins or learned IDs.
+// Auto can demote a recent failure. A pin allows quality recovery only on that server.
+const tvSources=Object.freeze(['light','comet']);
+const sourceOrder=()=>samsung()?tvSources.slice():['VidRift','thunder','light','VidSrc','comet'];
+function sourceName(id){return id[0].toUpperCase()+id.slice(1)}
+function lastTVSource(){
+ if(!samsung()||avPref('memory')==='Off')return '';
+ const stats=local('settings.route624.'+show.id,{});
+ const latest=sourceOrder().filter(id=>{
+  const entry=stats[id];
+  return entry?.ok&&entry.ok>(entry.fail||0)&&Date.now()-entry.ok<7*dayMs;
+ }).sort((a,b)=>stats[b].ok-stats[a].ok)[0];
+ return latest?sourceName(latest):'';
+}
 function plan622(){
  const selected=provider(),key=(samsung()?'settings.route624.':'settings.route622.')+show.id;
  const pinned=samsung()&&read('server');
@@ -58,16 +71,38 @@ function outcome622(ok){
  if(!route622||!frame||frame.logged622&&ok)return;
  const key=route622.key,stats=local(key,{}),id=route622.order[route622.at];
  if(!['VidRift','thunder','light','VidSrc','comet'].includes(id))return;
- if(samsung()&&ok&&activeSource&&activeSource!==id)return;
+ if(samsung()&&ok&&activeSource!==id)return;
  stats[id]={...stats[id],[ok?'ok':'fail']:Date.now()};
  frame.logged622=true;save(key,JSON.stringify(stats))
 }
-// The embed accepts quality at launch only. One downshift per playback, never per retry.
+// VidRift accepts a live preference. CineSrc needs a fresh frame at the saved point.
+function applyMacQuality(value){
+ if(!macRift()||!route622||!frame||frame.alt||blocked||!qualities.includes(value))return;
+ if(!frame.rift&&!playing){note('Resume playback before changing quality');return}
+ quality=qualities.indexOf(value);
+ save('quality',quality);save('settings.qualityChosen625','1');
+ route622.hd=value==='Smart HD'?1080:0;route622.reduction='';
+ if(frame.rift&&!frame.cine)return sendRiftQuality();
+ const route=route622;
+ if(confirmed)route.resume=Math.floor(time);
+ closePlayer();launch(false,false,route);
+}
+function sendRiftQuality(){
+ const label=route622.hd?route622.hd+'p':qualityLabel();
+ frame.send({type:'vidrift:quality-preference',label});
+ frame.send({type:'vidrift:get-state'});
+}
+
 function recoverHD(reason){
  if(!frame||blocked||!route622?.hd||frame.intentionalPause)return false;
  if(route622.hd===1080){
   const route=route622,restart=route.restart&&!confirmed;
   route.hd=720;route.reduction=reason;
+  if(frame.rift&&!frame.cine){
+   lastMove=started=Date.now();
+   sendRiftQuality();
+   return true;
+  }
   if(confirmed&&time>0)route.resume=Math.floor(time);
   closePlayer();launch(restart,false,route);
   note('Smart HD   ·   Retrying at 720p',3500);
@@ -89,18 +124,18 @@ function nextSource622(manual=false){
  }
  if(!manual&&!samsung())outcome622(false);
  const restart=route.restart&&!confirmed;
- if(samsung()&&confirmed&&time>0)route.resume=Math.floor(time);
+ if(confirmed&&time>0)route.resume=Math.floor(time);
  route.at++;closePlayer();launch(restart,false,route);
- note('Trying '+route.order[route.at]+' …',2500);
+ if(!samsung())note('Trying '+route.order[route.at]+' …',2500);
  return true
 }
-function startRift(pos){
+function startRift(pos,cineURL=""){
  const session=++riftSerial,ep=episodes[index],next=episodes[index+1];
  const send=(action,data={})=>window.webkit.messageHandlers.seriesDesktop.postMessage({action,session,...data});
- activeSource='VidRift';frame={rift:session,opera:useOpera(),remove:()=>send('riftClose'),send:packet=>send('riftSend',{packet})};
- send('riftOpen',{opera:frame.opera,path:providerURL('https://embed.vidrift.net').pathname,id:Number(mapped(show)),
+ activeSource=cineURL?'':'VidRift';frame={cine:!!cineURL,rift:session,opera:useOpera(),remove:()=>send('riftClose'),send:packet=>send('riftSend',{packet})};
+ send('riftOpen',{cineURL,opera:frame.opera,path:providerURL('https://embed.vidrift.net').pathname,id:Number(mapped(show)),
   season:show.movie?0:ep[0],episode:show.movie?0:ep[1],position:Math.floor(pos),volume:window.desk62.volume(),
-  muted,autonext:auto&&!window.desk62.work(),quality:qualities[quality],next:next?{season:next[0],episode:next[1],name:next[2]}:null});
+  muted,autonext:auto&&!window.desk62.work(),quality:route622.hd?String(route622.hd):qualities[quality],smart:!!route622.hd,next:next?{season:next[0],episode:next[1],name:next[2]}:null});
  monitor=setInterval(checkProgress,1000)
 }
 function riftCommand(cmd,args){
@@ -111,9 +146,22 @@ function riftCommand(cmd,args){
 }
 function riftEvent(session,m){
  if(!frame?.rift||session!==frame.rift||!m)return;
+ if(m.type==='local:quality')return applyMacQuality(m.value);
  if(m.type==='local:connected'){frame.connected=true;return}
  if(m.type==='local:exit')return closePlayer();
  if(m.type==='local:switch')return nextSource622(true);
+ if(frame.cine){
+  if(m.type==='local:error'||m.type==='cinesrc:error'){
+   const route=route622;
+   route.inApp=true;
+   route.resume=confirmed?Math.floor(time):resumeAt;
+   closePlayer();launch(false,false,route);return;
+  }
+  if(m.type==='cinesrc:pause')frame.intentionalPause=confirmed;
+  if(m.type==='cinesrc:play')frame.intentionalPause=false;
+  if(m.type?.startsWith('cinesrc:'))handleCineEvent(m);
+  return;
+ }
  if(m.type==='local:error'){
   if(!nextSource622()){closePlayer();note('VidRift unavailable · Choose another provider')}
   return

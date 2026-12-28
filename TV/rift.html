@@ -1,32 +1,44 @@
 <!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://embed.vidrift.net; connect-src ws://127.0.0.1:*">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://embed.vidrift.net https://cinesrc.st; connect-src ws://127.0.0.1:*">
 <title>Home Cinema • VidRift</title><style>
 body{background:black;color:white;margin:0;font:14px -apple-system,sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #bar{position:fixed;right:2%;top:3%;display:flex;gap:6px;flex-wrap:wrap;justify-content:end;max-width:95%}
-button,output{font:inherit;color:white;background:#101114ec;border:1px solid #fff3;border-radius:20px;padding:8px 14px;cursor:pointer}
+select,button,output{font:inherit;color:white;background:#101114ec;border:1px solid #fff3;border-radius:20px;padding:8px 14px;cursor:pointer}
 button:hover,button:focus{color:#161616;background:#f5ca87}
 output{position:fixed;right:2%;top:22%;text-align:right;white-space:pre-line;line-height:1.55;border-radius:12px}
 [hidden]{display:none!important}
 </style>
 <iframe title="VidRift" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
-<div id="bar"><button id="leave">‹ Back</button><button id="info">Stats</button><button id="mini">Mini</button><button id="change">Switch source</button></div>
+<div id="bar"><button id="leave">‹ Back</button><select id="quality" aria-label="Quality"><option>Smart HD</option><option>Auto</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select><button id="cc">CC searching…</button><button id="info">Info</button><button id="mini">Mini</button><button id="change">Switch source</button></div>
 <output hidden></output>
 <script>
 'use strict';
 const player=document.querySelector('iframe'),bar=document.querySelector('#bar'),panel=document.querySelector('output');
+const cineOrigin='https://cinesrc.st';
 const originRift='https://embed.vidrift.net';
-const post=m=>player.contentWindow.postMessage(m,originRift);
+const picker=document.querySelector('#quality');
+let requested='Auto';
+function post(m){
+ if(config?.cineURL){
+  if(m.type==='cinesrc:command')player.contentWindow.postMessage(m,cineOrigin);
+  return;
+ }
+ if(m.type==='vidrift:quality-preference'){requested=m.label;paint()}
+ player.contentWindow.postMessage(m,originRift)
+}
+picker.onchange=()=>{report({type:'local:quality',value:picker.value});picker.blur();wake()};
+picker.onblur=()=>wake();
 let socket;
 const report=m=>socket?socket.readyState===1&&socket.send(JSON.stringify(m)):webkit.messageHandlers.riftEvent.postMessage(m);
 const send=(name,data={})=>post({type:'vidrift:'+name,...data});
 let config,booted=false,fade,server='',quality='',audio='',captions='',stats='',last=0,jumps=0,stalls=0;
 function wake(){
  bar.hidden=false;clearTimeout(fade);
- fade=setTimeout(()=>{if(panel.hidden)bar.hidden=true},2600)
+ fade=setTimeout(()=>{if(panel.hidden&&document.activeElement!==picker)bar.hidden=true},2600)
 }
 function paint(){
- if(!panel.hidden)panel.textContent=['VidRift  ·  '+(server||'Connecting'),quality,audio,captions,stats,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
+ if(!panel.hidden)panel.textContent=[(config?.cineURL?'CineSrc':'VidRift')+'  ·  '+(server||'Connecting'),'Requested   '+requested+(picker.value==='Smart HD'?'   ·   Smart HD':''),quality&&'Player   '+quality,audio,captions,stats,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
 }
 function action(name){report({type:'local:'+name})}
 document.querySelector('#leave').onclick=()=>action('exit');
@@ -34,7 +46,11 @@ document.querySelector('#change').onclick=()=>action('switch');
 document.querySelector('#mini').onclick=()=>action('mini');
 document.querySelector('#info').onclick=()=>{panel.hidden=!panel.hidden;paint();wake()};
 bar.onmousemove=wake;
-addEventListener('keydown',e=>{if(e.key==='Escape')action('exit')});
+addEventListener('keydown',e=>{
+ if(e.target===picker||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='i'||e.key==='Escape'&&!panel.hidden)document.querySelector('#info').click();
+ else if(e.key==='Escape')action('exit')
+});
 function boot(){
  if(booted||!config)return;
  booted=true;
@@ -46,21 +62,104 @@ function boot(){
 }
 function start(data){
  if(config)return;
- config=data;wake();
+ config=data;picker.value=data.smart?'Smart HD':data.quality;wake();
+ if(data.cineURL){
+  if(!socket)return action('error');
+  const src=new URL(data.cineURL);
+  if(src.origin!==cineOrigin||!/^\/embed\/(movie|tv)\/[0-9]+$/.test(src.pathname))return action('error');
+  document.title=player.title='Home Cinema • CineSrc';
+  requested=src.searchParams.get('quality')||'Auto';
+  cc.hidden=true; // CineSrc provides its own language menu.
+  player.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+  player.src=src.href;
+  // Reopen the auto-hidden toolbar at the top edge of the player.
+  const edge=document.createElement('div');
+  edge.style.cssText='position:fixed;inset:0 0 auto;height:12px';
+  edge.onmouseenter=wake;document.body.appendChild(edge);
+  return;
+ }
  const url=new URL(data.path,originRift);
  if(url.origin!==originRift||!/^\/embed2\/(movie\/\d+|tv\/\d+\/\d+\/\d+)$/.test(url.pathname))return action('error');
  url.search=new URLSearchParams({autonext:data.autonext?'1':'0',sub:'en',exit:'1',...(socket?{}:{fs:'parent'}),hide:'episodes,pausecard',muted:data.muted?'1':'0'});
  player.onload=boot;player.src=url.href;
 }
-let launched=false,languageKey='',subtitleKey='',lastReport=0,gaps=0;
+let launched=false,languageKey='',lastReport=0,gaps=0;
+// Reconcile the current language with the most recent track list. A requested
+// language is not proof that the server accepted or loaded it.
+const cc=document.querySelector('#cc');
+let ccState=null,ccTimer=0,ccAttempts=0,ccKey='',ccOff=false,ccConfirmed=false;
+function englishRank(track){
+ const value=String(track?.value??'').trim(),label=String(track?.label??'').trim();
+ if(!value||/^off$/i.test(value))return 0;
+ const name=/^(?:English|en|eng)\b/i.test(label);
+ const code=/^(?:en|eng)(?:$|[-_. :])/i.test(value);
+ if(!name&&!code)return 0;
+ return /forced|signs only/i.test(label)?1:/^en$/i.test(value)?4:code?3:2;
+}
+function ccStatus(text){
+ captions=text;
+ if(cc.textContent!==text)cc.textContent=text;
+ cc.title=ccConfirmed?'Disable for this playback':'Retry English subtitles';
+ paint();
+}
+function reconcileCC(m){
+ ccState=m;
+ const list=Array.isArray(m.subtitles)?m.subtitles:[];
+ const english=list.filter(englishRank).sort((a,b)=>englishRank(b)-englishRank(a));
+ const selected=english.find(t=>String(t.value)===String(m.subtitle));
+ const key=JSON.stringify([server,m.source,english.map(t=>t.value)]);
+ if(ccKey!==key){ccKey=key;ccAttempts=0;clearTimeout(ccTimer);ccTimer=0}
+ if(ccOff)return ccStatus('CC off');
+ const enabled=!!selected||englishRank({value:m.subtitle})>0;
+ if(enabled){
+  ccConfirmed=true;ccAttempts=0;clearTimeout(ccTimer);ccTimer=0;
+  ccStatus('CC English');
+  return;
+ }
+ ccConfirmed=false;
+ if(ccAttempts>=6){
+  if(cc.textContent!=='CC retry')wake();
+  ccStatus('CC retry');captions=english.length?'English subtitles could not be enabled':'English subtitles unavailable on this source';paint();return;
+ }
+ ccStatus('CC searching…');
+ if(ccTimer||!(m.duration>0))return;
+ const delay=[100,600,1200,2200,4000,6000][ccAttempts];
+ ccTimer=setTimeout(()=>{
+  ccTimer=0;
+  if(ccOff||ccConfirmed)return;
+  ccAttempts++;
+  if(english.length)send('set',{subtitle:english[0].value});
+  send('get-state');
+ },delay);
+}
+cc.onclick=()=>{
+ clearTimeout(ccTimer);ccTimer=0;ccAttempts=0;ccOff=ccConfirmed;ccConfirmed=false;
+ if(ccOff){send('set',{subtitle:'off'});ccStatus('CC off')}
+ else if(ccState)reconcileCC(ccState);
+ send('get-state');wake();
+};
+
 function selectable(list,key){return (list||[]).find(x=>String(x.value)===String(key))?.label||''}
 addEventListener('message',e=>{
+ if(config?.cineURL){
+  if(e.origin!==cineOrigin||e.source!==player.contentWindow)return;
+  const m=e.data;
+  if(!/^cinesrc:(ready|sourceused|play|pause|timeupdate|seeking|seeked|ended|close|error)$/.test(m?.type))return;
+  if(m.type==='cinesrc:sourceused')server=String(m.sourceId||'').slice(0,40);
+  if(m.type==='cinesrc:timeupdate'){
+   if(!Number.isFinite(m.currentTime)||m.currentTime<0)return;
+   stats='Position  '+Math.floor(m.currentTime/60)+':'+String(Math.floor(m.currentTime%60)).padStart(2,'0');
+  }
+  paint();
+  report({type:m.type,sourceId:server,currentTime:m.currentTime,duration:Number(m.duration)||0});
+  return;
+ }
  if(!config||e.origin!==originRift||e.source!==player.contentWindow)return;
  const m=e.data;if(typeof m?.type!=='string'||!m.type.startsWith('vidrift:'))return;
  boot();
  const name=m.type.slice(8);
  if(name==='ui-visible')return wake();
- if(name==='ui-hidden'){if(panel.hidden&&launched)bar.hidden=true;return}
+ if(name==='ui-hidden'){if(panel.hidden&&launched&&document.activeElement!==picker)bar.hidden=true;return}
  if(name==='exit')return action('exit');
  if(name==='fullscreen'&&socket)return;
  if(name==='fullscreen')return report({type:'local:fullscreen',on:m.on===true});
@@ -76,17 +175,15 @@ addEventListener('message',e=>{
   server=String(m.server||'').slice(0,40);
   quality=selectable(m.qualities,m.quality);
   audio=selectable(m.audios,m.audio);
-  captions='CC  '+(m.subtitle||'Off');
+  reconcileCC(m);
   const en=(m.audios||[]).find(t=>/^(english|eng|en)\b/i.test(t.label));
   if(en&&languageKey!==server+en.value){languageKey=server+en.value;if(en.value!==m.audio)send('set',{audio:en.value})}
-  const sub=(m.subtitles||[]).find(t=>t.value==='en');
-  if(sub&&subtitleKey!==server&&m.duration>0){subtitleKey=server;if(m.subtitle!=='en')send('set',{subtitle:'en'})}
   if(!launched&&m.duration>0){launched=true;if(m.paused)send('play')}
   paint()
  }
  if(!['state','progress','paused','unpaused','ended','nextup-play'].includes(name))return;
  if(name==='paused')lastReport=0;
- if(name==='progress'){if(socket){
+ if(name==='progress'){if(!ccOff&&!ccConfirmed&&ccAttempts<6&&!ccTimer)send('get-state');if(socket){
    if(lastReport&&Date.now()-lastReport>10000)gaps++;
    lastReport=Date.now();
    stats='Position  '+Math.floor(m.currentTime/60)+':'+String(Math.floor(m.currentTime%60)).padStart(2,'0')+'  ·  Progress gaps '+gaps;

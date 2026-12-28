@@ -275,7 +275,7 @@ event622(329);assert(confirmed);assert.equal(time,329);
 event622(334);event622(339);event622(344);event622(345,{type:'vidrift:paused'});
 assert(!playing);assert.equal(position(episodes[index]),345);
 assert(nextSource622());assert.equal(resumeAt,345);assert.equal(new URL(frame.src).searchParams.get('lastserver'),'thunder');
-assert(nextSource622());assert.equal(new URL(frame.src).searchParams.get('lastserver'),'light');
+assert(nextSource622());assert(frame.cine&&frame.opera);assert.equal(new URL(packets622.at(-1).cineURL).searchParams.get('lastserver'),'light');
 assert(nextSource622());assert(frame.alt);assert(nextSource622());
 assert.equal(new URL(frame.src).searchParams.get('lastserver'),'comet');assert(!nextSource622());
 closePlayer();chooseProvider('VidRift');launch();event622(345,{d:2600});assert(!frame);assert.equal(position(episodes[index]),345);

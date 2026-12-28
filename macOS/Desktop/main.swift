@@ -162,11 +162,24 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     @objc func toggleVideo(){web.evaluateJavaScript("desk62.toggle()")}
     @objc func switchSource(){web.evaluateJavaScript("if(frame)nextSource622(true)")}
     @objc func miniVideo(){_=desktopCommand(["action":"mini"])}
-    @objc func playerStats(){opera?.send(["info":true]);rift?.view.evaluateJavaScript("document.querySelector('#info').click()")}
+    @objc func playerStats(){
+        if let opera {opera.send(["info":true])}
+        else if let rift {rift.view.evaluateJavaScript("document.querySelector('#info').click()")}
+        else {web.evaluateJavaScript("if(frame&&!frame.rift)infoPanel?hidePlaybackInfo():showPlaybackInfo()")}
+    }
     @objc func audioOptions(){web.evaluateJavaScript("if(!frame&&['home','nav','settings'].includes(mode)){stopPreview();avMenu()}")}
     @objc func back(){web.evaluateJavaScript("desk62.back()")}
     @objc func search(){web.evaluateJavaScript("desk62.find()")}
-    @objc func full(){window.toggleFullScreen(nil)}
+    private var fullTransition=false
+    func windowDidEnterFullScreen(_ notification:Notification){fullTransition=false}
+    func windowDidExitFullScreen(_ notification:Notification){fullTransition=false}
+    func windowDidFailToEnterFullScreen(_ window:NSWindow){fullTransition=false}
+    func windowDidFailToExitFullScreen(_ window:NSWindow){fullTransition=false}
+    @objc func full(){
+        guard !fullTransition else{return}
+        fullTransition=true
+        window.toggleFullScreen(nil)
+    }
     @objc func airplay(){web.evaluateJavaScript("if(frame&&native()&&frame.webkitShowPlaybackTargetPicker)frame.webkitShowPlaybackTargetPicker();else note('AirPlay requires supported native video')")}
     @objc func pip(){web.evaluateJavaScript("if(frame&&native()&&frame.webkitSupportsPresentationMode?.('picture-in-picture'))frame.webkitSetPresentationMode('picture-in-picture');else note('Picture in Picture requires supported native video')")}
     @objc func quit(){NSApp.terminate(nil)}

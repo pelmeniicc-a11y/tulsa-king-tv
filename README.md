@@ -1,4 +1,4 @@
-# Home Cinema for Samsung TV (6.2.5) and macOS (6.2.2)
+# Home Cinema for Samsung TV (6.2.6) and macOS (6.3.0)
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
@@ -6,13 +6,21 @@ The app uses TVmaze for series metadata and CineSrc for embedded playback. Selec
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
 
-## Samsung playback in 6.2.5
+## Samsung playback in 6.2.6
 
 Smart HD requests 1080p on Light. A slow start or repeated stalls trigger one 720p retry at the saved position. If necessary, Auto can then try Comet. A recent failure can temporarily move Light behind Comet. Pinning a server in **More → CineSrc** keeps automatic retries on that server. Thunder, VidRift and VidSrc are excluded on Samsung.
 
 Choose **Settings → Audio & Video → Video quality** to change the preference. Existing manual HD selections stay in place. Previous Auto settings start in Smart HD. Choose Auto again to let CineSrc choose the resolution.
 
 Press **Up** or choose **Down → Info** during playback. The panel separates requested quality from decoded resolution. CineSrc does not report decoded resolution, buffer depth or audio format through its documented interface. Direct players show these details when available. Press OK or Back to dismiss the panel.
+
+The loading screen shows the requested server and quality. On a slow start, Smart HD waits 20 seconds before retrying at 720p. A server rejection or explicit playback error can trigger earlier failover. The title page can show a server with confirmed playback in the past seven days. This is a hint, not a pin.
+
+On Samsung, the Home Cinema heading shows pending sync, offline sync, pairing errors or full storage when applicable. Return Home after playback to let a pending library update apply. The show metadata banner is separate from cloud sync. Cached titles remain browsable during an outage.
+
+### Known limitations
+
+Server availability, actual quality and English tracks depend on the source. Direct Archive titles still need internet access. Avoid watching the same episode on two devices simultaneously. Verify playback, sound and remote behavior on your own TV before relying on a new build.
 
 ## Desktop in 6.2
 
@@ -22,13 +30,43 @@ Click Home in the top bar to switch to Work. Work remembers a separate volume fo
 
 During playback use Space, arrows (15 seconds), M for mute, F for fullscreen, P for the floating window, I for an available cue and Esc to return. Native PiP and AirPlay need compatible direct video. Open video uses a separate local AVKit player. Local files and external browser sessions have no catalogue progress link.
 
-## Mac playback in 6.2.2
+## Franchise discovery in 6.3.0
+
+Home Cinema matches films and series against an offline Wikidata index when the catalogue loads or receives new titles. It also checks for explicit spin-off, sequel and prequel references, and for numbered or subtitled instalments with a matching cast or creator credit. The curated series links remain available for gaps in public metadata.
+
+Top picks and Movie picks use strong viewing or rating signals and explain related titles with “Same franchise”. Cross-media matches carry less weight. A shared genre alone does not establish a franchise. Coverage depends on catalogue metadata and some relationships may be missing or inaccurate.
+
+The app needs no metadata account or external profile lookup. To refresh the bundled public snapshot before packaging, run `python3 tools/franchises.py` from the repository root. This fetches public Wikidata statements only and regenerates `TV/franchises.js`. The app uses that snapshot offline until the next build.
+
+### Verify a public Mac build
+
+Prepare the assets with `python3 tools/prepare-artwork.py`. Use a fresh output folder outside synced Documents to avoid Finder metadata invalidating signature verification.
+
+```sh
+out="$(mktemp -d)/Home Cinema.app"
+bash tools/build-desktop.sh "$out"
+codesign --verify --deep --strict "$out"
+```
+
+This tests the public build. Your paired installation has its own private cloud configuration.
+
+## Mac playback in 6.3.0
+
+CineSrc Light now uses the same Opera GX connection as VidRift. Move the pointer to the top edge for Home Cinema controls. Choose In app in the VidRift & Light window setting to use WebKit. CineSrc manages its own subtitles.
+
+Top picks can now explain a match as “Same franchise” for linked series you liked or watched extensively. Watched and hidden titles remain excluded.
+
+VidRift requests English subtitles on each new playback and retries when tracks load late. CC English means the player reports English selected. Actual caption delivery depends on the source. Use CC retry if selection fails. Turning captions off applies to this playback only.
+
+VidRift in Opera GX remains the Mac default. Smart HD starts with a 1080p preference and can request 720p in the same VidRift session after a stall. CineSrc reopens at the saved point. Quality preferences are local. Use the quality menu in the player or Audio & Video in Settings.
+
+Use **Info** or **⌘I** in Home Cinema to see playback details. With focus in the app, **I** opens details unless an episode prompt is active. Opera handles its own keyboard focus. Use **⌘P** for supported native video or **⇧⌘M** for the floating window. Work mode still suppresses previews and automatic advancement.
 
 Choose **Play** or **Resume** as usual. On macOS, Auto starts with VidRift in Opera GX, then tries CineSrc Thunder, CineSrc Light, VidSrc and CineSrc Comet. The app remembers successful sources by title for seven days and temporarily lowers the priority of failed ones. Select a specific provider to pin it. Existing CineSrc server preferences are kept for manual use. Samsung continues using its own provider settings.
 
 Leave Home Cinema running during playback. Opera handles video, fullscreen, subtitles, picture in picture and server controls. Use **Back** to return to the title. **Stats** shows the reported source, track labels and playback timing. **Switch source** moves to another provider at the last confirmed position. From Home Cinema, use **⌘J** to switch, **⌘K** to play or pause and **⌘I** for stats. The Work profile turns off automatic next episodes and uses its own app volume preference.
 
-Only Opera GX is detected automatically. Settings → VidRift window switches between Opera GX and an isolated in-app WebKit view. The in-app view is used if Opera GX is absent. Some sources stall in WebKit. The separate **Browser only** link has no Home Cinema progress link. English audio and captions are requested where offered. Provider availability, commands, picture quality, intro markers and audio languages vary. Use only material you are authorized to play.
+Only Opera GX is detected automatically. Settings → VidRift & Light window switches between Opera GX and an isolated in-app WebKit view. The in-app view is used if Opera GX is absent. Some sources stall in WebKit. The separate **Browser only** link has no Home Cinema progress link. English audio and captions are requested where offered. Provider availability, commands, picture quality, intro markers and audio languages vary. Use only material you are authorized to play.
 
 ### Privacy and verification
 
@@ -118,6 +156,12 @@ Replace TV_IP with the receiver address and use the exact serial from sdb device
 - [Series for macOS](macOS/Source) is the earlier WebKit and AVKit player. Build on macOS with Swift and the macOS SDK using `./tools/build-mac.sh`. Open `.build/Series.app` and turn off **TV app** for Mac playback or AirPlay. The original build used Swift 6.1.2 on Apple Silicon.
 - [Legacy TV companion](Backup/TV-1.0.3) requires the Mac relay. Replace the documentation addresses 192.0.2.10 with the Mac address in its config.xml and player.js, and 192.0.2.20 with the TV address in Relay.swift. Build using `FFMPEG_BIN=/absolute/path/to/ffmpeg ./tools/build-mac.sh` and `./tools/build-tv.sh Backup/TV-1.0.3`. Use a trusted LAN. The relay uses HTTP. This version shares the standalone app ID and is an alternative installation. The bundled hls.js light 1.6.13 license is in that folder.
 - [Dod Pieci](Backup/dod-pieci-player) is the earlier independent TV player. Build using `./tools/build-tv.sh Backup/dod-pieci-player`.
+
+## Source layout
+
+Keep the script order in `TV/index.html` when packaging. These scripts share one page. `player.js` owns the current frame and playback clock. `hub.js` and `discovery.js` build browsing views. `providers.js` owns server selection and Smart HD recovery. `series.js` starts the TV UI and checks the playback clock. `playback-ui.js` and `cues.js` render controls. `sync.js` handles paired data, and `desktop.js` activates the Mac shell when its native bridge is present.
+
+Keep the existing package ID and storage keys for in-place TV upgrades. `Backup/` contains legacy applications, separate from current release sources.
 
 ## Data and testing
 

@@ -1,0 +1,79 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert');
+const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',quality:'0'};
+for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
+const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
+const packets=[];const context=vm.createContext({packets,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{webkit:{messageHandlers:{seriesDesktop:{postMessage:x=>packets.push(x)}}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
+for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','franchises','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+vm.runInContext(`
+window.desk62={rift:true,volume:()=>.1,work:()=>true,detail:()=>{},home:()=>{}};
+show=starter[0];episodes=tulsaEpisodes;index=recommendation();
+assert.equal(qualityLabel(),'Smart HD');chooseProvider('Auto');launch();
+const start=packets[0];assert(start.opera&&start.smart&&start.quality==='1080'&&!start.autonext);
+assert.equal(start.position,859);
+const session=frame.rift;
+const progress=t=>riftEvent(session,{type:'vidrift:progress',id:mapped(show),season:3,episode:1,t,d:2875});
+progress(859);progress(864);assert(confirmed);
+lastMove=Date.now()-16500;checkProgress();assert.equal(route622.hd,720);
+assert.equal(frame.rift,session);assert.equal(packets.at(-2).packet.label,'720p');
+riftEvent(session,{type:'local:quality',value:'1080'});assert.equal(qualityLabel(),'1080p');
+riftEvent(session-1,{type:'local:quality',value:'480'});assert.equal(qualityLabel(),'1080p');
+riftEvent(session,{type:'local:quality',value:'Smart HD'});
+assert(nextSource622(true));assert.equal(resumeAt,864);assert.equal(new URL(frame.src).searchParams.get('quality'),'1080');
+assert(recoverHD('Buffering'));assert.equal(resumeAt,864);assert.equal(new URL(frame.src).searchParams.get('quality'),'720');
+closePlayer();assert.equal(position(episodes[index]),864);
+`,context)
+const html=fs.readFileSync('TV/rift.html','utf8');
+new vm.Script(html.split('<script>')[1].split('</script>')[0]);
+console.log('PASS Mac Smart HD, Opera preference, Work, session guard, live quality, fallback, resume and player syntax')
+vm.runInContext(`
+chooseProvider('CineSrc');save('server','light');launch();
+assert(frame.cine&&frame.opera);const lightSession=frame.rift;
+const lightURL=new URL(packets.at(-1).cineURL);
+assert.equal(lightURL.searchParams.get('lastserver'),'light');
+assert.equal(lightURL.searchParams.get('t'), '864');
+riftEvent(lightSession-1,{type:'cinesrc:close'});assert(frame.cine);
+riftEvent(lightSession,{type:'cinesrc:ready'});
+assert.equal(packets.at(-1).packet.command,'play');
+riftEvent(lightSession,{type:'cinesrc:timeupdate',currentTime:870,duration:2875});
+assert(confirmed);riftEvent(lightSession,{type:'local:error'});
+assert(!frame.rift);assert.equal(new URL(frame.src).searchParams.get('t'),'870');
+closePlayer();
+`,context)
+console.log('PASS Light via Opera, resume, stale session, commands, WebKit fallback');
+vm.runInContext(`
+const parent=seriesIndex62.get(59344);
+const child={...parent,id:85216,name:'Frisco King',rating:{average:2.2},premiered:'2020-01-01'};
+const other={...child,id:999999,name:'Unrelated',rating:{average:8.5}};
+feedback[parent.id]={show:parent,vote:2};
+const taste=profile([]);
+assert.equal(scorePool([child,other],taste)[0].s.id,child.id);
+assert.equal(reason(child),'Same franchise  /  Tulsa King');
+taste.seen.add(child.id);assert.equal(scorePool([child],taste).length,0);
+taste.seen.delete(child.id);feedback[child.id]={show:child,vote:-1};
+assert.equal(scorePool([child],taste).length,0);
+delete feedback[child.id];assert.equal(scorePool([{...child,premiered:'2999-01-01'}],taste).length,0);
+`,context)
+console.log('PASS franchise ranking and watched, disliked, unreleased exclusions');
+vm.runInContext(`
+const linked=(a,b)=>franchiseKeys(a).some(k=>franchiseKeys(b).includes(k));
+const wick=filmIndex.get('m245891');
+assert(wick&&franchiseKeys(wick).some(k=>k.startsWith('fw')));
+const added=(movie,name,creator,summary='')=>({movie,id:'m'+movie,name,creator,summary,genres:['Drama'],premiered:'2020-03-01'});
+const original=added(90000001,'Sample Title','First Author');
+const sequel=added(90000002,'Sample Title II','First Author');
+const unrelated=added(90000003,'Sample Title III','Other Author');
+const spin=added(90000004,'Other Story','Other Author','A spin-off of Tulsa King.');
+const sameNumber=added(153312,'Unrelated Story','Another Author');
+const remake=added(90000005,'Same Name','First Author');
+const remake2=added(90000006,'Same Name','First Author');
+refresh62({series:[],movies:[original,sequel,unrelated,spin,sameNumber,remake,remake2]});
+assert(linked(original,sequel));assert(!linked(original,unrelated));
+assert(linked(parent,spin));assert(!linked(parent,sameNumber));
+assert(!linked(remake,remake2));
+assert.equal(diverse([{s:parent,score:10},{s:spin,score:9},{s:unrelated,score:8}]).length,2);
+assert.equal(scorePool([spin],profile([])).length,1);
+assert(reason(spin).startsWith('Same franchise'));
+const n=franchiseKeys(sequel).length;
+refresh62({series:[],movies:[sequel]});assert.equal(franchiseKeys(sequel).length,n);
+`,context)
+console.log('PASS offline IDs, cross-media links, feed updates, duplicate names, credit checks and diversity');

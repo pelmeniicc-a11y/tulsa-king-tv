@@ -22,7 +22,7 @@ function avMenu(n=0){
   if(key!=='back')el(line,'strong',key==='quality'?qualityLabel():avPref(key));
   accessible(line,line.textContent,i===n);
  });
- if(samsung()&&n===7)return el(sheet,'small','Smart HD starts at 1080p and retries at 720p if playback stalls. Auto lets CineSrc choose.');
+ if(qualities.length>3&&n===7)return el(sheet,'small','Smart HD starts at 1080p and retries at 720p if playback stalls. Auto lets CineSrc choose.');
  el(sheet,'small','English first   ·   Direct tracks only. CineSrc controls its own audio and captions. Auto uses the available native player.');
 }
 function avKey(k){

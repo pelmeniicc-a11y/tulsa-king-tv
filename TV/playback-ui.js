@@ -123,10 +123,10 @@ function bufferedSeconds(v){
 function playbackDetails(){
  const direct=native(),unknown='Not reported';
  const server=activeSource||route622?.order[route622.at]||'';
- const source=direct?(frame.av?'Samsung AVPlay':'Direct video'):
+ const source=frame.alt?'VidSrc':direct?(frame.av?'Samsung AVPlay':'Direct video'):
   'CineSrc'+(server?'   /   '+server[0].toUpperCase()+server.slice(1)+(activeSource?'':' requested'):'');
  const rows=[['Source',source]];
- if(!direct)rows.push(['Quality',route622?.hd?'Smart HD   ·   '+route622.hd+'p requested':
+ if(!direct&&!frame.alt)rows.push(['Quality',route622?.hd?'Smart HD   ·   '+route622.hd+'p requested':
   quality?qualityLabel()+' requested':'Auto']);
  const height=direct&&(frame.av?frame.av.videoHeight?.():frame.videoHeight);
  const track=direct&&(frame.av?frame.av.current():htmlTracks(frame).find(t=>t.raw.enabled));
@@ -135,7 +135,7 @@ function playbackDetails(){
  rows.push(['Resolution',height?height+'p':unknown],
   ['Audio',format&&(format.name||format.count||format.atmos)?format.badge:unknown],
   ['Buffered',buffered==null?unknown:buffered+' s ahead']);
- if(route622?.hd&&!direct)rows.push(['HD adjustment',route622.reduction?'1080p → 720p   ·   '+route622.reduction:'None']);
+ if(route622?.hd&&!direct&&!frame.alt)rows.push(['HD adjustment',route622.reduction?'1080p → 720p   ·   '+route622.reduction:'None']);
  if(!direct&&frame.firstMotion)rows.push(['Startup',((frame.firstMotion-started)/1000).toFixed(1)+' s']);
  const stalled=playing&&confirmed&&!blocked&&Date.now()-lastMove>3000&&Date.now()-lastSeek>3000;
  rows.push(['Playback',blocked?'Blocked':!confirmed?'Starting':!playing?'Paused':stalled?'Waiting for video':'Playing']);
@@ -152,7 +152,8 @@ function showPlaybackInfo(){
  infoPanel.setAttribute('aria-label','Playback information');
  el(infoPanel,'strong','Playback info');
  const list=el(infoPanel,'dl','');
- el(infoPanel,'small','OK or Back to close');
+ if(window.desk62)infoPanel.onclick=hidePlaybackInfo;
+ el(infoPanel,'small',window.desk62?'Click or press Esc to close':'OK or Back to close');
  let last='';
  function update(){
   if(!frame||frame!==owner)return hidePlaybackInfo();
@@ -160,7 +161,7 @@ function showPlaybackInfo(){
   if(last===key)return;
   last=key;list.textContent='';
   for(const [name,value] of rows){
-   el(list,'dt',name);el(list,'dd',value);
+   el(list,'dt',name);el(list,'dd',value,value==='Not reported'?'unreported':'');
   }
  }
  infoTimer=setInterval(update,1000);infoDismiss=setTimeout(hidePlaybackInfo,15000);update();

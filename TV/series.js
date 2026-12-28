@@ -71,14 +71,24 @@ function checkProgress(){
  if(!frame||document.hidden&&!frame.opera||!navigator.onLine||blocked)return;
  if(frame.intentionalPause)return;
  const autoTV=route622?.selected==='Auto'&&samsung();
- const smart=!!route622?.hd;
- if((autoTV||smart)&&!frame.exhausted&&checkTVFlow(Date.now())){
+ const smart=!!route622?.hd&&!frame.alt;
+ // Opera can emit coarse progress samples. Do not treat gaps between samples as stalls.
+ if(smart&&frame.rift){
+  if(confirmed&&playing&&Date.now()-lastMove>=15000&&route622.hd===1080){
+   recoverHD('Buffering');return;
+  }
+  if(!confirmed&&Date.now()-started>=25000&&route622.hd===1080&&(ready||frame.connected)){
+   recoverHD('Slow startup');return;
+  }
+ }
+ if(!frame.rift&&(autoTV||smart)&&!frame.exhausted&&checkTVFlow(Date.now())){
   if(smart?recoverHD('Buffering'):nextSource622())return;
   frame.exhausted=true;
   frame.flow=null;note('Buffering · No other automatic servers available');return;
  }
- if(!confirmed&&Date.now()-started>(autoTV||smart?20000:frame.rift?45000:35000)){
-  if(smart&&recoverHD('Slow startup'))return;
+ if(!confirmed&&Date.now()-started>=(frame.rift?45000:autoTV||smart?20000:35000)){
+  if(smart&&!frame.rift&&recoverHD('Slow startup'))return;
+  if(frame.cine)return riftEvent(frame.rift,{type:'local:error'});
   if(frame.rift&&!blocked){if(!nextSource622()){closePlayer();note('VidRift did not start · Try another source')}return}
   clearInterval(monitor);if(retryServer())return;note('Playback has not started · Back for episode options',0);
  }else if(confirmed&&playing&&Date.now()-lastMove>25000){
@@ -107,8 +117,13 @@ async function request(path){
  try{
   const r=await fetch('https://api.tvmaze.com/'+path,{signal:ctl.signal,credentials:'omit'});
   if(r.status===429)waitUntil=Date.now()+30000;
+  if(r.ok)setApiOffline(false);
+  else if(r.status===429||r.status>=500)setApiOffline(true);
   if(!r.ok)throw Error('TVmaze unavailable');
   return await r.json();
+ }catch(error){
+  if(error.name==='AbortError'||error.name==='TypeError')setApiOffline(true);
+  throw error;
  }finally{clearTimeout(timer)}
 }
 let mode='home',row=0,col=0,shelves=[],query='',cursor=0,generation=0,searchResults=null,genreFilter=null;

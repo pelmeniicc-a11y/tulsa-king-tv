@@ -18,7 +18,8 @@ function menu(){
  if(!show.movie)el(info,'h2',label(ep)+'    ·    '+ep[2]);
  else el(info,'p',(show.summary||'').replace(/<[^>]*>/g,''));
  const status=pos?clock(pos)+'   ·   '+Math.ceil(Math.max(0,lengthOf(ep)-pos)/60)+' min left':done(ep)?'✓ Watched':viewed(ep)?'Netflix   ·   '+viewed(ep):ep[3]+' min';
- el(info,'div',status+(show.movie?'':'      /      '+episodes.filter(done).length+' of '+episodes.length+' watched'),'runtime');
+ const lastSource=provider()==='Archive'?'':lastTVSource();
+ el(info,'div',status+(lastSource?'   ·   Last played on '+lastSource:'')+(show.movie?'':'      /      '+episodes.filter(done).length+' of '+episodes.length+' watched'),'runtime');
  const lastAudio=avPref('info')==='On'&&show.movie&&read('settings.lastAudio.'+show.id);
  if(lastAudio)el(info,'div','Last direct playback   ·   '+lastAudio,'lastFormat');
  if(pos)el(el(info,'div','','meter'),'i','').style.width=percent(ep)+'%';

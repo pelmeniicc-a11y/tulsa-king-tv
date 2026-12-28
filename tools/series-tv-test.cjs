@@ -3,9 +3,9 @@ function run(test,quality){
 const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',quality};
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
-const context=vm.createContext({console,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{tizen:{application:{}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
+const context=vm.createContext({AbortController,console,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{tizen:{application:{}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(fn,ms){return {fn,ms}},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
 for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
-vm.runInContext(test,context);
+return vm.runInContext(test,context);
 }
 
 run(`
@@ -46,7 +46,7 @@ run(`
 save('settings.provider.'+show.id,'Auto');
 save('server','comet');assert.deepEqual(plan622().order,['comet']);save('server','');
 launch();assert.equal(route622.at,0);
-let t=Date.now();confirmed=playing=true;time=158;
+let t=Date.now();activeSource='light';confirmed=playing=true;time=158;
 assert(!checkTVFlow(t));
 for(let i=0;i<31;i++){time++;assert(!checkTVFlow(t+=1000))}
 assert(frame.logged622);
@@ -100,3 +100,55 @@ assert(rows().Audio.includes('5.1'));assert(!rows().Audio.includes('Atmos'));
 frame.currentTime=20;assert.equal(rows().Buffered,'0 s ahead');
 console.log('PASS Smart HD, restart, resume, stale frames, pin, limits, labels, buffer gaps, audio and remote');
 `,'0');
+
+run(`
+index=recommendation();
+launch();
+const initial=frame,early=watchdog,route=()=>[route622.order[route622.at],route622.hd];
+assert.equal(early.ms,17000);
+assert.match(loadingText(),/Starting Light.*1080p/);
+started=Date.now()-17000;early.fn();checkProgress();
+assert.equal(frame,initial);assert.deepEqual(route(),['light',1080]);
+started=Date.now()-20000;checkProgress();
+assert.deepEqual(route(),['light',720]);assert.match(loadingText(),/Retrying Light.*720p/);
+early.fn();assert.deepEqual(route(),['light',720]);
+started=Date.now()-21000;checkProgress();
+assert.deepEqual(route(),['comet',720]);assert.match(loadingText(),/Trying Comet.*720p/);
+assert.equal(lastTVSource(),'');
+activeSource='comet';outcome622(true);assert.equal(lastTVSource(),'Comet');
+closePlayer();launch();command('pause');const paused=frame;
+started=Date.now()-30000;watchdog.fn();checkProgress();assert.equal(frame,paused);
+closePlayer();
+assert.equal(timeLeft(1,60),'< 1 min left');
+assert.equal(timeLeft(0,60),'1 min left');
+assert.equal(timeLeft(0,4980),'1h 23m left');
+const previous=read('library.v1');
+localStorage.setItem=()=>{throw Error('Storage full')};
+assert(!save('library.v1','{}'));assert.equal(read('library.v1'),previous);
+console.log('PASS Smart HD timer ordering, stale callback, pause, loading labels, time and quota');
+`,'0');
+
+run(`
+(async()=>{
+ let finish;
+ request=()=>new Promise(resolve=>{finish=resolve});
+ mode='keyboard';query='TEST';lookup();const pending=liveTimer.fn();
+ cursor=38;searchKey(13);assert.equal(query,'');
+ const cleared=hits;
+ finish([{show:{id:123456,name:'Stale'}}]);await pending;
+ assert.equal(hits,cleared);assert(!livePending);
+ console.log('PASS Clear ignores late search results');
+})()
+`,'0').catch(error=>{console.error(error);process.exitCode=1});
+
+run(`
+(async()=>{
+ fetch=async()=>({ok:false,status:404});
+ await assert.rejects(request('missing'));assert(!apiOffline);
+ fetch=async()=>({ok:false,status:503});
+ await assert.rejects(request('unavailable'));assert(apiOffline);
+ fetch=async()=>({ok:true,status:200,json:async()=>[]});
+ await request('available');assert(!apiOffline);
+ console.log('PASS missing title, API outage and recovery');
+})()
+`,'0').catch(error=>{console.error(error);process.exitCode=1});

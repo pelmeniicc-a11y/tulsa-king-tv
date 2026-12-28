@@ -26,11 +26,13 @@ if(typeof expansion!=='undefined'){
 }
 function refresh62(data){
  if(!data?.series||!Array.isArray(data.movies))return;
+ const today=day62();
  feed62.future=[];
  merge62(data.series,data.movies);
  for(const s of data.series)if(mapped(s))seriesIndex62.set(s.id,s);
- feed62.air=data.series.filter(s=>s.airing>=day62()).sort((a,b)=>a.airing.localeCompare(b.airing));
- feed62.trending=data.movies.filter(s=>s.trending&&s.premiered<=day62());
+ rebuildFranchises();
+ feed62.air=data.series.filter(s=>s.airing>=today).sort((a,b)=>a.airing.localeCompare(b.airing));
+ feed62.trending=data.movies.filter(s=>s.trending&&s.premiered<=today);
  invalidate();
 }
 function browseNew62(){
@@ -79,6 +81,75 @@ function motifs(s){
  }
  return motifCache62.get(s.id);
 }
+// TVmaze IDs, parent first. Keep direct relationships separate from shared genres.
+const franchise62=new Map();
+for(const [parent,...children] of [
+ [59344,85216], // Tulsa King
+ [169,618], // Breaking Bad
+ [82,44778], // Game of Thrones
+ [66,26020], // The Big Bang Theory
+ [27848,53327,60550], // Yellowstone
+ [161,58846,67316,78665], // Dexter
+ [15299,62998], // The Boys
+ [73,64501,60879], // The Walking Dead
+ [1216,60175], // Bosch
+ [63,62], // The Vampire Diaries
+ [526,84611] // The Office (US)
+]){
+ for(const id of [parent,...children])franchise62.set(id,parent);
+}
+// Match the current catalogue and later feed additions locally. No profile data is used.
+let franchiseIndex;
+function rebuildFranchises(){
+ franchiseIndex=new Map();
+ const ids=new Map(),names=new Map(),sequels=new Map();
+ const normal=name=>name.toLowerCase().replace(/\s+/g,' ').trim();
+ const add=(map,key,value)=>{
+  if(!map.has(key))map.set(key,[]);
+  map.get(key).push(value);
+ };
+ const join=(key,items)=>{
+  if(items.length<2||items.every(s=>normal(s.name)===normal(items[0].name)))return;
+  for(const s of items)add(franchiseIndex,s.id,key);
+ };
+ const titles=catalogue.concat(films);
+ for(const s of titles){
+  const n=mapped(s);
+  if(!n)continue;
+  const key=(s.movie?'m':'t')+n;
+  // Ambiguous mappings are not evidence of a shared franchise.
+  ids.set(key,ids.has(key)?null:s);
+  const name=normal(s.name);
+  if(name.length>=5)names.set(name,names.has(name)?null:s);
+  const stem=name.split(/: | (?:part |chapter )?(?:[2-9]|ii|iii|iv|v|vi|vii|viii|ix)(?:$|[ :])/)[0];
+  if(stem.length>=5)add(sequels,(s.movie?'m':'t')+stem,s);
+ }
+ if(typeof franchiseData!=='undefined')franchiseData.forEach((g,i)=>{
+  join('fw'+i,g.map(key=>ids.get(key)).filter(Boolean));
+ });
+ // For a new instalment absent from the snapshot require a distinctive title
+ // root plus a shared cast or creator credit. Never infer from genre alone.
+ for(const [stem,items] of sequels){
+  if(items.length<2||items.length>40)continue;
+  const creditsByName=new Map();
+  for(const s of items){
+   for(const k of new Set(features(s)))if((k[0]==='a'||k[0]==='c')&&k.length>3)add(creditsByName,k,s);
+  }
+  for(const [credit,group] of creditsByName)join('fn'+stem+'|'+credit,group);
+ }
+ // Also recognise an explicitly named parent in fresh catalogue summaries.
+ for(const s of titles){
+  if(!s.summary||!mapped(s))continue;
+  const m=s.summary.match(/\b(?:spin[- ]?off (?:of|from)|(?:prequel|sequel) to) (?:the (?:film|series) )?["“]?([^"”.,;!?\n]{5,80})(?=["”.,;!?\n]|$)/i);
+  const parent=m&&names.get(normal(m[1]));
+  if(parent&&parent.id!==s.id)join('fp'+s.id,[s,parent]);
+ }
+}
+function franchiseKeys(s){ if(!franchiseIndex)rebuildFranchises();
+ const curated=franchise62.get(s.id);
+ const keys=franchiseIndex.get(s.id)||[];
+ return curated?['fc'+curated,...keys]:keys;
+}
 const evidence62=new Map();
 function model62(p,movie){
  const rows=new Map(),index=new Map(),genres=new Map();
@@ -88,9 +159,10 @@ function model62(p,movie){
   const vote=feedback[s.id]?.vote,preference=signals62[s.id]?.what;
   const same=!!source.movie===movie;
   let value=preference==='less'||vote<0?-1:preference==='more'?1.3:vote===2?1:vote===1?.79:Math.min(.83,n/13);
+  const affinity=value;
   if(!same)value*=.18;
   if(rows.has(s.id)&&Math.abs(rows.get(s.id).value)>=Math.abs(value))return;
-  rows.set(s.id,{s:source,value});
+  rows.set(s.id,{s:source,value,affinity});
  };
  for(const {s,n} of p.sources)push(s,n);
  for(const x of Object.values(feedback))if(x.vote<0)push(x.show,-10);
@@ -106,21 +178,27 @@ function model62(p,movie){
  return {index,genres};
 }
 function matchKeys62(s){
- return [...new Set([...motifs(s).map(x=>'m'+x),...features(s).filter(k=>k[0]==='a'||k[0]==='c'),
+ return [...new Set([...franchiseKeys(s),...motifs(s).map(x=>'m'+x),...features(s).filter(k=>k[0]==='a'||k[0]==='c'),
  ...(s.genres||[]).filter(g=>!['Drama','Comedy','Action','Family'].includes(g)).map(x=>'g'+x)])];
 }
 const seriesIndex62=new Map(catalogue.map(s=>[s.id,s]));
 function rank62(s,model,day){
  const {index,genres}=model;
- const sum=new Map(),why=new Map();
+ const sum=new Map(),why=new Map(),credited=new Set();
  for(const key of matchKeys62(s)){
   const hits=index.get(key);
   if(!hits)continue;
-  const power=({a:.44,c:1.55,m:1.2,g:.63})[key[0]]/Math.sqrt(1+hits.length*.09);
+  // A known franchise should outweigh a weak public rating for an established favourite.
+  const power=key[0]==='f'?(key.startsWith('fn')?5:8):({a:.44,c:1.55,m:1.2,g:.63})[key[0]]/Math.sqrt(1+hits.length*.09);
   for(const hit of hits){
    if(hit.s.id===s.id)continue;
    const mismatch=(s.type==='Animation')!==(hit.s.type==='Animation');
-   const weight=power*hit.value*(mismatch?.32:1);
+   if(key[0]==='f'){
+    if(hit.affinity<.42||credited.has(hit)||s.name===hit.s.name)continue;
+    credited.add(hit);
+   }
+   const value=key[0]==='f'&&!!s.movie!==!!hit.s.movie ? hit.affinity*.55 : hit.value;
+   const weight=power*value*(mismatch?.32:1);
    sum.set(hit,(sum.get(hit)||0)+weight);
    if(!why.has(hit)||why.get(hit).power<power)why.set(hit,{key,power});
   }
@@ -133,7 +211,8 @@ function rank62(s,model,day){
  }
  const matches=(s.genres||[]).map(g=>genres.get(g)||0);
  const genre=Math.log1p(Math.max(0,...matches))*.26;
- const quality=((Math.min(8.9,s.rating?.average||6.25))-7)*.91+(s.weight>=90?.32:0)-(s.weight<75?.78:0);
+ const qualityFloor=anchor&&why.get(anchor).key[0]==='f'?6:0;
+ const quality=((Math.max(qualityFloor,Math.min(8.9,s.rating?.average||6.25)))-7)*.91+(s.weight>=90?.32:0)-(s.weight<75?.78:0);
  const age=new Date().getFullYear()-Number(s.premiered?.slice(0,4)||1990);
  const fresh=age<4?.42:age<12?.2:0;
  const penalty=s.type&&!['Scripted','Animation'].includes(s.type)?2.4:s.genres?.includes('Children')&&!s.genres.includes('Animation')?1.8:0;
@@ -142,7 +221,7 @@ function rank62(s,model,day){
  const salt=Math.sin((parseInt(String(s.id).replace(/^m/,''))||0)*13.17+day*31+rotation62*97);
  if(anchor){
   const k=why.get(anchor).key;
-  const label=k[0]==='a'?'Shared cast · '+k.slice(1):k[0]==='c'?'Same creator · '+k.slice(1):k.slice(1);
+  const label=k[0]==='f'?'Same franchise':k[0]==='a'?'Shared cast · '+k.slice(1):k[0]==='c'?'Same creator · '+k.slice(1):k.slice(1);
   evidence62.set(s.id,label+'  /  '+anchor.s.name);
  }
  return best+.52*second+.27*third+negative+genre+quality+fresh-penalty-fatigue+salt*.17+(s.language==='English'||s.language==='en'?.35:0);

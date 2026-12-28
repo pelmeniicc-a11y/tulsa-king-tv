@@ -90,6 +90,7 @@ else window.SeriesCloud=(()=>{
   }catch(e){status=e.message==='Access denied'?'Access denied':e.name==='QuotaExceededError'?'Storage full':'Offline · retrying'}
   finally{
    running=false;
+   window.updateSyncBadge?.(status);
    if(manual){if(mode==='settings')settings(9);note('Cloud sync · '+status)}
    if(again){again=false;setTimeout(()=>sync(),600)}
   }

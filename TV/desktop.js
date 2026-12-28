@@ -8,9 +8,10 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  const button=(p,t,fn,c='')=>{const b=el(p,'button',t,c);b.type='button';b.onclick=e=>{e.stopPropagation();fn(e)};return b};
  const remotePanel=el(document.body,'div','','remote622');remotePanel.hidden=true;
  const remoteBox=el(remotePanel,'div','');
- el(remoteBox,'div','HOME CINEMA    /    VIDRIFT','source622');
+ const remoteSource=el(remoteBox,'div','HOME CINEMA    /    VIDRIFT','source622');
  const remoteName=el(remoteBox,'h2',''),remoteTime=el(remoteBox,'p','');
  const remotePause=button(remoteBox,'Pause',toggle);
+ button(remoteBox,'Info',statistics);
  button(remoteBox,'Switch source',()=>nextSource622(true));
  button(remoteBox,'Back to title',back);
  const controls=el(document.body,'div','');controls.id='transport';controls.hidden=true;
@@ -34,7 +35,12 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  iconButton(7,'Open video',()=>bridge('openFile'));
  iconButton(8,'Settings',preferences);
  const syncInfo=el(side,'small','Connecting');
- setInterval(()=>{if(!frame)syncInfo.textContent=window.SeriesCloud?.status||'Offline'},3000);
+ syncInfo.setAttribute('role','status');
+ window.updateSyncBadge=status=>{
+  updateLabel(syncInfo,status);
+  syncInfo.classList.toggle('syncWarning',/^(Offline|Pending|Access denied|Storage full)/.test(status));
+ };
+ window.updateSyncBadge(window.SeriesCloud?.status||'Connecting');
  search.placeholder='Search titles, people, themes…    ⌘F';search.type='search';
  search.oninput=()=>{clearTimeout(filterTimer);filterTimer=setTimeout(()=>{searchText=search.value.trim();pageLimit=54;scroll=0;if(mode==='home')home();else browse()},180)};
  spacer(navBar);
@@ -50,7 +56,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  }
  function preferences(){
   const p=dialog('Settings',window.SeriesCloud?.status);
-  button(p,'VidRift window · '+(useOpera()?'Opera GX':'In app'),()=>{
+  button(p,'VidRift & Light window · '+(useOpera()?'Opera GX':'In app'),()=>{
    save('settings.riftWindow',useOpera()?'internal':'opera');preferences()
   });
   button(p,'Audio & Video',()=>{dismiss();avMenu()});
@@ -105,7 +111,8 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   const pic=el(c,'div','','thumb62');picture(pic,s);
   const x=cardProgress(s);
   if(x.pos)el(pic,'i','').style.width=x.ratio+'%';
-  if(s.airing&&section===5)el(pic,'span',s.airing);
+  if(x.pos&&x.length&&pref('remaining')==='On')el(pic,'span',timeLeft(x.pos,x.length));
+  else if(s.airing&&section===5)el(pic,'span',s.airing);
   else if(!mapped(s))el(pic,'span','Guide');
   else if(saved(s.id))el(pic,'span','✓ My List');
   el(c,'strong',s.name);
@@ -114,7 +121,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(explain)observe.observe(c),c.dataset.title=s.id;
   let hover;
   c.onmouseenter=()=>{
-   if(!work()&&previewsOn()&&trailers[s.movie])hover=setTimeout(()=>{
+   if(!work()&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&previewsOn()&&trailers[s.movie])hover=setTimeout(()=>{
     if(!pic.isConnected||frame||work())return;
     const v=el(pic,'video','');v.muted=true;v.playsInline=true;v.src='https://archive.org/download/'+trailers[s.movie];v.play().catch(()=>v.remove())
    },900)
@@ -154,7 +161,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   el(box,'p',(s.summary||'').replace(/<[^>]*>/g,''));
   const actions=el(box,'div','','actions62');
   const pos=guide?position(episodes[index]):cardProgress(s).pos;
-  if(mapped(s))button(actions,pos?'▶   Resume  '+clock(pos):'▶   Play',()=>{if(guide){retries=0;launch()}else open(s,true)},'primary');
+  if(mapped(s))button(actions,pos?'▶   Resume  '+playerTime(pos):'▶   Play',()=>{if(guide){retries=0;launch()}else open(s,true)},'primary');
   if(!guide)button(actions,s.movie?'Details':'Episodes',()=>open(s));
   button(actions,saved(s.id)?'✓ My List':'+ My List',()=>toggleList(s));
   button(actions,'•••',()=>options(s));
@@ -227,7 +234,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   const list=el(s,'div','','tiles grid62');
   for(const [i,ep] of episodes.entries())if(ep[0]===episodes[index][0]){
    const b=button(list,'',()=>{index=i;detail()},'card62');if(i===index)b.classList.add('selected62');
-   const pic=el(b,'div','','thumb62');picture(pic,show,stillFor(ep,true));el(pic,'span',done(ep)?'✓ Watched':position(ep)?clock(position(ep)):ep[3]+' min');
+   const pic=el(b,'div','','thumb62');picture(pic,show,stillFor(ep,true));el(pic,'span',done(ep)?'✓ Watched':position(ep)?playerTime(position(ep)):ep[3]+' min');
    el(b,'strong',ep[1]+'. '+ep[2]);
   }
  }
@@ -244,7 +251,13 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  function isPlaying(){return frame&&(native()?!frame.paused:playing)}
  function toggle(){if(frame){command(isPlaying()?'pause':'play');wake()}}
  function seek(t){if(frame&&duration)command('seek',Math.max(0,Math.min(duration,t)))}
+ function statistics(){
+  if(!frame)return;
+  if(frame.rift)return bridge('statistics');
+  if(infoPanel)hidePlaybackInfo();else showPlaybackInfo();
+ }
  function back(){
+  if(infoPanel)return hidePlaybackInfo();
   if(popup)return dismiss();
   if(frame)return closePlayer();
   if(!sheet.hidden||mode==='activity')return handle(27);
@@ -254,6 +267,9 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  function find(){if(!frame){dismiss();if(mode!=='home')browse();search.focus();search.select()}}
  const topBar=el(controls,'div','');
  button(topBar,'‹ Back',back);const title=el(topBar,'strong','');spacer(topBar);
+ const qualityMenu=choose(topBar,qualities,qualities[quality],()=>{});
+ qualityMenu.setAttribute('aria-label','Playback quality');
+ qualityMenu.onblur=()=>wake();qualityMenu.onchange=()=>{applyMacQuality(qualityMenu.value);qualityMenu.value=qualities[quality];qualityMenu.blur();wake()};
  button(topBar,'Mini',()=>bridge('mini'));button(topBar,'Full screen',()=>bridge('full'));
  const bottom=el(controls,'div',''),times=el(bottom,'div','','between62'),elapsed=el(times,'span',''),remaining=el(times,'span','');
  function slider(cls,max,step,label){
@@ -261,7 +277,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  }
  const timeline=slider('seek62',1000,1,'Playback position');
  timeline.onpointerdown=()=>{drag=true;wake()};
- timeline.oninput=()=>{wake();elapsed.textContent=clock(duration*timeline.value/1000)};
+ timeline.oninput=()=>{wake();elapsed.textContent=playerTime(duration*timeline.value/1000)};
  timeline.onchange=()=>{drag=false;seek(duration*timeline.value/1000)};
  function endDrag(){if(drag){drag=false;wake()}}
  for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,endDrag,true);
@@ -280,13 +296,15 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  spacer(bar);
  const speedSelect=choose(bar,['0.75×','1×','1.25×','1.5×','2×'],'1×',v=>{if(native())frame.playbackRate=parseFloat(v);else if(frame?.alt)command("rate",parseFloat(v))});
  button(bar,'CC',()=>trackControl(5));button(bar,'Audio',()=>trackControl(6),'optional62');
- button(bar,'Info',()=>note(currentAudio(),5000),'optional62');
+ button(bar,'Info',statistics,'optional62');
  let clickTimer,lastX,lastY;
  function paint(){
   if(!frame||frame.rift||controls.classList.contains('sleep62'))return;
-  const active=isPlaying(),label=active?'Pause':'Play';
-  updateLabel(play,label);
-  if(center.textContent!==label){center.textContent=label;center.classList.toggle('active62',active)}
+  const source=native()?'Direct':frame.alt?'VidSrc':activeSource||route622?.order[route622.at]||'CineSrc';
+  updateLabel(title,show.name+(show.movie?'':'  ·  '+label(episodes[index]))+'  /  '+sourceName(source));
+  const active=isPlaying(),playLabel=active?'Pause':'Play';
+  updateLabel(play,playLabel);
+  if(center.textContent!==playLabel){center.textContent=playLabel;center.classList.toggle('active62',active)}
   updateLabel(sound,muted?'Unmute':'Mute');
   if(!drag){
    const value=duration?Math.round(time*1000/duration):0;
@@ -298,7 +316,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  function wake(){
   clearTimeout(fade);
   controls.classList.remove('sleep62');paint();
-  if(!drag)fade=setTimeout(()=>controls.classList.add('sleep62'),2400);
+  if(!drag)fade=setTimeout(()=>{if(!drag&&document.activeElement?.tagName!=='SELECT')controls.classList.add('sleep62')},2400);
  }
  controls.onmousemove=e=>{
   if(lastX===e.clientX&&lastY===e.clientY)return;
@@ -320,9 +338,11 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    if(!frame){bridge('normal');return}
    if(frame.rift){
     remoteName.textContent=show.name+(show.movie?'':'  ·  '+label(episodes[index]));
-    remoteTime.textContent='Opening VidRift…';return
+    remoteSource.textContent=frame.cine?'HOME CINEMA    /    CINESRC':'HOME CINEMA    /    VIDRIFT';
+    remoteTime.textContent='Opening player…';return
    }
    title.textContent=show.name+(show.movie?'':'  ·  '+label(episodes[index]));
+   qualityMenu.hidden=native()||!!frame.alt||!route622;qualityMenu.value=qualities[quality];
    changeSource.hidden=!route622;next.hidden=show.movie||!episodes[index+1];speedSelect.hidden=!native()&&!frame.alt;speedSelect.value='1×';
    volume.hidden=!!frame.alt;volume.value=audioLevel();if(native())frame.volume=audioLevel();wake()
   }
@@ -349,6 +369,9 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(e.key==='Escape'){e.preventDefault();back();return true}
   if(!sheet.hidden||mode==='activity')return false;
   if(e.metaKey&&/^[1-7]$/.test(e.key)&&!frame){navigate(Number(e.key)-1);e.preventDefault();return true}
+  if(frame&&e.key==='i'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.matches?.('input,select')&&cue.hidden){
+   e.preventDefault();if(!e.repeat)statistics();return true
+  }
   if(frame&&e.key==='Tab')wake();
   if(!frame||e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('input,select')&&e.key!==' ')return true;
   const action={' ':toggle,ArrowLeft:()=>seek(time-15),ArrowRight:()=>seek(time+15),m:()=>trackControl(4),f:()=>bridge('full'),p:()=>bridge('mini'),n:()=>{if(!next.hidden)advanceEpisode()},c:()=>trackControl(5),i:()=>handleCue(13)}[e.key];

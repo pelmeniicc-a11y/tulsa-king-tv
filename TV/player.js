@@ -9,7 +9,7 @@ function save(k,v){try{localStorage.setItem(storageKey(k),v);return true}catch{n
 let index=Number(read('last'))||0,quality=Number(read('quality'))||0,auto=read('auto')!=='false';
 if(!episodes[index])index=0;
 // Keep existing numeric preferences compatible. Only legacy Auto upgrades to Smart HD.
-if(window.tizen?.application&&!window.desk62){
+if(window.tizen?.application||window.webkit?.messageHandlers?.seriesDesktop){
  qualities.push('Smart HD','480');
  if(!quality&&!read('settings.qualityChosen625'))quality=3;
 }
@@ -18,7 +18,7 @@ function qualityLabel(){return /^\d+$/.test(qualities[quality])?qualities[qualit
 function cycleQuality(step=1){
  quality=(quality+step+qualities.length)%qualities.length;
  save('quality',quality);
- if(samsung())save('settings.qualityChosen625','1');
+ if(qualities.length>3)save('settings.qualityChosen625','1');
 }
 let frame=null,playing=false,time=0,duration=0,timeout,watchdog,lastWrite=0,ready=false,loadingTimer=0;
 const key=()=> 'position-'+episodes[index].slice(0,2).join('-');
@@ -109,10 +109,11 @@ function showBar(i){
   barTimer=setTimeout(hideBar,pref('hide')*1000);refreshHUD();
 }
 function command(command,...args){
- if(frame&&route622&&samsung()){
+ if(frame&&route622&&(!frame.rift||frame.cine)){
   if(command==='pause'||command==='play')frame.intentionalPause=command==='pause';
   if(command==='seek'||command==='pause'||command==='play')frame.flow=null;
  }
+ if(frame?.cine)return frame.send({type:'cinesrc:command',command,args});
  if(frame?.rift)return riftCommand(command,args);if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
 function persist(){
  if(!confirmed||time<=1)return;
@@ -124,13 +125,20 @@ function persist(){
  remember();if(Date.now()-lastShare>15000){shareProgress();lastShare=Date.now()}
 }
 let lastShare=0;
+function loadingText(waiting=false){
+ if(!route622||frame?.alt)return waiting?'Still waiting for playback…':'Preparing playback…';
+ const source=sourceName(route622.order[route622.at]);
+ const target=route622.hd?route622.hd+'p':qualityLabel();
+ const action=waiting?'Still waiting for':route622.at?'Trying':route622.reduction?'Retrying':'Starting';
+ return action+' '+source+'   ·   '+target+(route622.hd?'   ·   Smart HD':'')+'…';
+}
 function showLoading(){
  if(!loading)return;
  loading.hidden=false;
  const label=loading.querySelector('span');
- if(label)label.textContent='Preparing playback…';
+ if(label)label.textContent=loadingText();
  clearTimeout(loadingTimer);
- loadingTimer=setTimeout(()=>{if(!playing&&!ready){const l=loading.querySelector('span');if(l)l.textContent='Still waiting for playback…'}},12000);
+ loadingTimer=setTimeout(()=>{if(!playing&&!ready){const l=loading.querySelector('span');if(l)l.textContent=loadingText(true)}},12000);
 }
 function hideLoading(){
  clearTimeout(loadingTimer);
@@ -149,7 +157,7 @@ function launch(restart=false,alternate=false,route=null){
  route622=(samsung()||macRift())?(route||plan622()):null;
  if(route622){
   route622.restart=restart;
-  if(samsung()&&qualities[quality]==='Smart HD'&&!route622.hd)route622.hd=1080;
+  if(qualities[quality]==='Smart HD'&&!route622.hd)route622.hd=1080;
  }
  const source=route622?.order[route622.at];
  beginActivity();
@@ -172,7 +180,8 @@ function launch(restart=false,alternate=false,route=null){
  if(route622?.hd)params.quality=String(route622.hd);
  else if(quality&&qualities[quality]!=='Smart HD')params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- $('browse').hidden=true;main.hidden=true;frame=document.createElement('iframe');
+ $('browse').hidden=true;main.hidden=true;if(macRift()&&useOpera()&&source==='light'&&!route622.inApp)return startRift(pos,url.href);
+ frame=document.createElement('iframe');
  frame.style.pointerEvents='none';
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
@@ -187,11 +196,21 @@ function launch(restart=false,alternate=false,route=null){
  focusTimer=setInterval(focusRemote,400);
  note(show.movie?show.name+' …':'Season '+s+'   ·   Episode '+e+'     '+episodes[index][2]+'   …',0);
  monitor=setInterval(checkProgress,1000);
- watchdog=setTimeout(()=>{if(!playing){hideLoading();if(!retryServer())note('Press OK to play. If unavailable, press Back and choose another episode.',0)}},17000);
+ // checkProgress owns routed startup recovery. An earlier timer must not skip 720p.
+ const owner=frame;
+ watchdog=setTimeout(()=>{
+  if(frame!==owner||playing||confirmed||blocked||owner.intentionalPause||document.hidden)return;
+  if(route622&&(route622.hd||route622.selected==='Auto'&&samsung()))return;
+  hideLoading();
+  if(!route622&&provider()==='Auto + Archive'&&navigator.onLine&&retryServer())return;
+  note('Press OK to play. If unavailable, press Back and choose another episode.',0);
+ },17000);
 }
 window.addEventListener('message',ev=>{
  if(!frame||frame.rift||native()||ev.source!==frame.contentWindow||ev.origin!==(frame.alt?altOrigin:originURL)||!ev.data)return;
- const m=frame.alt?translateAlt(ev.data):ev.data;if(!m)return;
+ const m=frame.alt?translateAlt(ev.data):ev.data;if(m)handleCineEvent(m);
+});
+function handleCineEvent(m){
  switch(m.type){
  case 'cinesrc:seeking':frame.flow=null;frame.seekingUntil=Date.now()+8000;break;
  case 'cinesrc:seeked':frame.flow=null;frame.seekingUntil=Date.now()+1500;break;
@@ -206,7 +225,7 @@ window.addEventListener('message',ev=>{
   command('setMuted',true);closePlayer();
   note('Movie source unavailable in English · Choose another server in More',6000);return;
  }
- activeSource=String(m.sourceId);
+ activeSource=samsung()?String(m.sourceId).toLowerCase():String(m.sourceId);
  if((samsung()||show.movie)&&ready)command('setMuted',muted);
  if(/^[a-zA-Z0-9_-]{1,48}$/.test(String(m.sourceId))&&['string','number'].includes(typeof m.sourceId))save('servers',JSON.stringify([...new Set([...servers(),String(m.sourceId)])].slice(-10)));
  break;
@@ -245,7 +264,7 @@ window.addEventListener('message',ev=>{
  case 'cinesrc:close':closePlayer();break;
  case 'cinesrc:error':if(retryServer())return;logServer(false);clearInterval(monitor);hideLoading();note('CineSrc playback error. Press Back to choose another episode.',0);break;
  }
-});
+}
 function handle(k,repeat=false){
  if(infoPanel){
   hidePlaybackInfo();

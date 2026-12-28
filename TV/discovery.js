@@ -78,10 +78,13 @@ function scorePool(pool,p){
  return scores.sort((a,b)=>b.score-a.score);
 }
 function diverse(scores,limit=30,used=new Set()){
- const selected=[],groups=new Set(),genres=new Map();
+ const selected=[],groups=new Set(),genres=new Map(),linked=new Set();
  const top=[];
  for(const x of scores){
   if(used.has(x.s.id)||groups.has(family(x.s)))continue;
+  const keys=franchiseKeys(x.s);
+  if(keys.some(k=>linked.has(k)))continue;
+  for(const key of keys)linked.add(key);
   groups.add(family(x.s));top.push({s:x.s,score:x.score});
   if(top.length>=140)break;
  }
@@ -104,11 +107,14 @@ function diverse(scores,limit=30,used=new Set()){
 }
 function recommend(pool,all){return diverse(scorePool(pool,profile(all)))}
 function similar(anchor,p,used=new Set(),limit=24){
- const keys=new Set(features(anchor)),scores=[];
+ const keys=new Set(features(anchor)),scores=[],links=new Set(franchiseKeys(anchor));
  for(const s of [...catalogue,...films]){
   if(s.id===anchor.id||used.has(s.id)||p?.seen.has(s.id)||feedback[s.id]?.vote<0)continue;
-  if(!mapped(s))continue;
-  let score=0,signal=false;
+  if(!mapped(s)||s.premiered>day62())continue;
+  const pref=signals62[s.id];
+  if(pref?.what==='seen'||pref?.what==='less'||pref?.until>Date.now())continue;
+  const related=s.name!==anchor.name&&franchiseKeys(s).some(k=>links.has(k));
+  let score=related?8:0,signal=related;
   for(const k of features(s))if(keys.has(k)){
    score+=importance[k[0]];
    if('actg'.includes(k[0]))signal=true;

@@ -57,7 +57,8 @@ extension Desktop {
                 active.view.callAsyncJavaScript("post(packet)",arguments:["packet":packet],in:nil,in:.page,completionHandler:nil)
             }
         case "dashboard": dashboard()
-        case "full": window.toggleFullScreen(nil)
+        case "statistics": playerStats()
+        case "full": full()
         case "mini","normal":
             if window.styleMask.contains(.fullScreen){return true}
             if let original=regular {

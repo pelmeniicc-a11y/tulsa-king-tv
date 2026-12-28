@@ -1,14 +1,22 @@
-# Home Cinema for Samsung TV (6.2.5) and macOS (6.2.2)
+# Home Cinema for Samsung TV (6.2.6) and macOS (6.3.0)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
-## Samsung playback in 6.2.5
+## Samsung playback in 6.2.6
 
 Smart HD requests 1080p on Light. A slow start or repeated stalls trigger one 720p retry at the saved position. If necessary, Auto can then try Comet. A recent failure can temporarily move Light behind Comet. Pinning a server in **More → CineSrc** keeps automatic retries on that server. Thunder, VidRift and VidSrc are excluded on Samsung.
 
 Choose **Settings → Audio & Video → Video quality** to change the preference. Existing manual HD selections stay in place. Previous Auto settings start in Smart HD. Choose Auto again to let CineSrc choose the resolution.
 
 Press **Up** or choose **Down → Info** during playback. The panel separates requested quality from decoded resolution. CineSrc does not report decoded resolution, buffer depth or audio format through its documented interface. Direct players show these details when available. Press OK or Back to dismiss the panel.
+
+The loading screen shows the requested server and quality. On a slow start, Smart HD waits 20 seconds before retrying at 720p. A server rejection or explicit playback error can trigger earlier failover. The title page can show a server with confirmed playback in the past seven days. This is a hint, not a pin.
+
+On Samsung, the Home Cinema heading shows pending sync, offline sync, pairing errors or full storage when applicable. Return Home after playback to let a pending library update apply. The show metadata banner is separate from cloud sync. Cached titles remain browsable during an outage.
+
+### Known limitations
+
+Server availability, actual quality and English tracks depend on the source. Direct Archive titles still need internet access. Avoid watching the same episode on two devices simultaneously. Verify playback, sound and remote behavior on your own TV before relying on a new build.
 
 ## Desktop in 6.2
 
@@ -18,13 +26,31 @@ Click Home in the top bar to switch to Work. Work remembers a separate volume fo
 
 During playback use Space, arrows (15 seconds), M for mute, F for fullscreen, P for the floating window, I for an available cue and Esc to return. Native PiP and AirPlay need compatible direct video. Open video uses a separate local AVKit player. Local files and external browser sessions have no catalogue progress link.
 
-## Mac playback in 6.2.2
+## Franchise discovery in 6.3.0
+
+Home Cinema matches films and series against an offline Wikidata index when the catalogue loads or receives new titles. It also checks for explicit spin-off, sequel and prequel references, and for numbered or subtitled instalments with a matching cast or creator credit. The curated series links remain available for gaps in public metadata.
+
+Top picks and Movie picks use strong viewing or rating signals and explain related titles with “Same franchise”. Cross-media matches carry less weight. A shared genre alone does not establish a franchise. Coverage depends on catalogue metadata and some relationships may be missing or inaccurate.
+
+The app needs no metadata account or external profile lookup. To refresh the bundled public snapshot before packaging, run `python3 tools/franchises.py` from the repository root. This fetches public Wikidata statements only and regenerates `TV/franchises.js`. The app uses that snapshot offline until the next build.
+
+## Mac playback in 6.3.0
+
+CineSrc Light now uses the same Opera GX connection as VidRift. Move the pointer to the top edge for Home Cinema controls. Choose In app in the VidRift & Light window setting to use WebKit. CineSrc manages its own subtitles.
+
+Top picks can now explain a match as “Same franchise” for linked series you liked or watched extensively. Watched and hidden titles remain excluded.
+
+VidRift requests English subtitles on each new playback and retries when tracks load late. CC English means the player reports English selected. Actual caption delivery depends on the source. Use CC retry if selection fails. Turning captions off applies to this playback only.
+
+VidRift in Opera GX remains the Mac default. Smart HD starts with a 1080p preference and can request 720p in the same VidRift session after a stall. CineSrc reopens at the saved point. Quality preferences are local. Use the quality menu in the player or Audio & Video in Settings.
+
+Use **Info** or **⌘I** in Home Cinema to see playback details. With focus in the app, **I** opens details unless an episode prompt is active. Opera handles its own keyboard focus. Use **⌘P** for supported native video or **⇧⌘M** for the floating window. Work mode still suppresses previews and automatic advancement.
 
 Choose **Play** or **Resume** as usual. On macOS, Auto starts with VidRift in Opera GX, then tries CineSrc Thunder, CineSrc Light, VidSrc and CineSrc Comet. The app remembers successful sources by title for seven days and temporarily lowers the priority of failed ones. Select a specific provider to pin it. Existing CineSrc server preferences are kept for manual use. Samsung continues using its own provider settings.
 
 Leave Home Cinema running during playback. Opera handles video, fullscreen, subtitles, picture in picture and server controls. Use **Back** to return to the title. **Stats** shows the reported source, track labels and playback timing. **Switch source** moves to another provider at the last confirmed position. From Home Cinema, use **⌘J** to switch, **⌘K** to play or pause and **⌘I** for stats. The Work profile turns off automatic next episodes and uses its own app volume preference.
 
-Only Opera GX is detected automatically. Settings → VidRift window switches between Opera GX and an isolated in-app WebKit view. The in-app view is used if Opera GX is absent. Some sources stall in WebKit. The separate **Browser only** link has no Home Cinema progress link. English audio and captions are requested where offered. Provider availability, commands, picture quality, intro markers and audio languages vary. Use only material you are authorized to play.
+Only Opera GX is detected automatically. Settings → VidRift & Light window switches between Opera GX and an isolated in-app WebKit view. The in-app view is used if Opera GX is absent. Some sources stall in WebKit. The separate **Browser only** link has no Home Cinema progress link. English audio and captions are requested where offered. Provider availability, commands, picture quality, intro markers and audio languages vary. Use only material you are authorized to play.
 
 ### Privacy and verification
 
