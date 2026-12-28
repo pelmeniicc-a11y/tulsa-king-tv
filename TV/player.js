@@ -77,7 +77,7 @@ let activeSource='';
 let focusTimer,barIndex=-1,barTimer,lastBack=-1000;
 function focusRemote(){
  if(window.desk62)return;
- if(frame&&!document.hidden&&document.activeElement!==remote)remote.focus();
+ if(!window.desk62&&frame&&!document.hidden&&document.activeElement!==remote)remote.focus();
 }
 window.addEventListener('blur',()=>{if(frame)setTimeout(focusRemote,0)});
 function hideBar(){
@@ -319,6 +319,8 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();
  if(!e.repeat||[37,38,39,40].includes(k))handle(k,e.repeat);
 },true);
-document.addEventListener('tizenhwkey',e=>{if(e.keyName==='back')handle(10009)});
+document.addEventListener('tizenhwkey',e=>{
+ if(e.keyName==='back'&&performance.now()-lastBack>=350)handle(10009)
+});
 for(const name of ['ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue','MediaPlayPause','MediaPlay','MediaPause']){try{tizen.tvinputdevice.registerKey(name)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!frame?.opera){stopCountdown();if(frame){if(window.desk62)window.desk62.pause();else closePlayer()}}});

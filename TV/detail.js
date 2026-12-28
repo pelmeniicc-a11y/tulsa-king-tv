@@ -25,7 +25,9 @@ function menu(){
  if(pos)el(el(info,'div','','meter'),'i','').style.width=percent(ep)+'%';
  const bar=el(main,'div','','buttons');
  const primary=mapped(show)?'▶   '+(pos?'Resume':done(ep)?'Play again':show.movie?'Play film':'Play episode'):'Guide only';
- [primary,saved(show.id)?'✓   My List':'+   My List','•••   More'].forEach((txt,i)=>accessible(el(bar,'div',txt,!level&&button===i?'focus':''),txt+', '+show.name,!level&&button===i));
+ const actions=[primary,saved(show.id)?'✓   My List':'+   My List','•••   More'];
+ if(franchiseTitles(show).length)actions.push('More in this franchise');
+ actions.forEach((txt,i)=>accessible(el(bar,'div',txt,!level&&button===i?'focus':''),txt+', '+show.name,!level&&button===i));
  if(show.movie)return;
  const seasons=[...new Set(episodes.map(e=>e[0]))],at=seasons.indexOf(s);
  const tabs=el(main,'div','','seasonTabs');
@@ -54,12 +56,13 @@ function guideKey(k){
   if(level===1){level=2;return menu()}
   if(!level&&button===1){remember(true);return menu()}
   if(!level&&button===2)return actions();
+  if(!level&&button===3)return moreLike(true);
   retries=0;return launch();
  }
  if(!show.movie&&(k===38||k===40))level=Math.max(0,Math.min(2,level+(k===38?-1:1)));
  if(k===37||k===39){
   const step=k===37?-1:1,s=episodes[index][0];
-  if(!level)button=Math.min(2,Math.max(0,button+step));
+  if(!level)button=Math.min(franchiseTitles(show).length?3:2,Math.max(0,button+step));
   else if(level===1){
    const seasons=[...new Set(episodes.map(e=>e[0]))],target=seasons[seasons.indexOf(s)+step];
    const first=episodes.findIndex(e=>e[0]===target);

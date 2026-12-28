@@ -137,7 +137,13 @@ function browse(reset=false,restore=false){
  if(reset)heroButton=0;
  const prior=shelves[row],id=prior?.[1][col]?.id;
  mode='home';generation++;sheet.hidden=true;main.hidden=true;panel.hidden=false;
- shelves=genreFilter&&tab===0?[[genreFilter+' titles',genreTitles(genreFilter)]]:searchResults===null?shelvesForHome():[[related?'Series like '+related.show.name:'Series',searchResults.filter(s=>!s.movie)],[related?'Films like '+related.show.name:'Movies',searchResults.filter(s=>s.movie)]].filter(x=>x[1].length);
+ if(related?.franchise){
+  const timeline=storySort(related.show,searchResults);
+  const story=timeline&&read('settings.franchiseOrder')==='story';
+  shelves=[[story?'Storyline order':'Release order',story?timeline.titles:searchResults]];
+  related.timeline=timeline;
+  related.placed=story?timeline.placed:searchResults.length;
+ }else shelves=genreFilter&&tab===0?[[genreFilter+' titles',genreTitles(genreFilter)]]:searchResults===null?shelvesForHome():[[related?'Series like '+related.show.name:'Series',searchResults.filter(s=>!s.movie)],[related?'Films like '+related.show.name:'Movies',searchResults.filter(s=>s.movie)]].filter(x=>x[1].length);
  const desired=restore?tabMemory.get(tab):!reset?prior?.[0]:null;
  const nr=shelves.findIndex(x=>x[0]===desired);
  row=nr<0?0:nr;
@@ -208,7 +214,22 @@ function actions(n=0){
  choices.forEach(([txt],i)=>accessible(el(sheet,'div',txt,i===option?'active':''),txt,i===option));
  if(archive[show.movie])el(sheet,'small','Auto + Archive allows fallback on stalls, even without captions.');
 }
+// Back at the root must never close the app on a repeated key event.
+let exitSelected=false;
+function exitPrompt(leave=false){
+ stopPreview();mode='exit';exitSelected=leave;
+ sheet.className='exitPrompt';sheet.hidden=false;sheet.textContent='';
+ el(sheet,'h4','Leave Home Cinema?');
+ for(const [name,on] of [['Stay',!leave],['Exit',leave]])
+  accessible(el(sheet,'div',name,on?'active':''),name,on);
+}
 function routeKey(k){
+ if(mode==='exit'){
+  if(k===27||k===10009||k===13&&!exitSelected)browse();
+  else if(k===13){try{tizen.application.getCurrentApplication().exit()}catch{browse()}}
+  else if(k===38||k===40)exitPrompt(k===40);
+  return true;
+ }
  const back=k===27||k===10009;
  if(mode==='activity'){if(back){lastBack=performance.now();browse()}else showActivity(k);return true}
  if(mode==='ratings'){ratingKey(k);return true}
@@ -219,7 +240,7 @@ function routeKey(k){
  if(back){
   if(performance.now()-lastBack<350)return true;
   lastBack=performance.now();note('');
-  if(mode==='home'&&genreFilter){genreFilter=null;browse(true);return true}
+  if(mode==='home'&&genreFilter&&!related){genreFilter=null;browse(true);return true}
   if(mode==='keyboard'){cancelSearch();searchResults=null;browse(true,true);return true}
   if(mode==='home'&&multipleActive()&&heroButton){heroButton=0;focusOnly();return true}
   if(mode==='home'&&related){returnToTitle();return true}
@@ -228,7 +249,7 @@ function routeKey(k){
   else if(mode==='nav'){mode='home';focusOnly()}
   else if(mode==='home'&&searchResults===null&&tab===5){switchTab(0);settings(8)}
   else if(mode==='home'&&searchResults===null&&tab!==0){switchTab(0)}
-  else if(mode==='home'&&searchResults===null){try{tizen.application.getCurrentApplication().exit()}catch{}}
+  else if(mode==='home'&&searchResults===null)exitPrompt();
   else {if(mode==='home')searchResults=null;browse()}
   return true;
  }
@@ -239,6 +260,13 @@ function routeKey(k){
   return true;
  }
  if(mode==='keyboard'){searchKey(k);return true}
+ if(related?.franchise&&mode==='home'&&(k===38||k===40)){
+  if(related.timeline){
+   save('settings.franchiseOrder',read('settings.franchiseOrder')==='story'?'release':'story');
+   browse(true);
+  }
+  return true;
+ }
  if(related&&mode==='home'&&k===38&&row===0)return true;
  if(related&&k===405)return true;
  if(k===405||(mode==='nav'&&k===13&&nav===4)){rememberLocation();cursor=0;keyboard();return true}

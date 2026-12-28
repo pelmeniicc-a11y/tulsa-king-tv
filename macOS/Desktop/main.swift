@@ -34,24 +34,53 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         let bar=NSMenu(), root=NSMenuItem(), menu=NSMenu()
         bar.addItem(root)
         root.submenu=menu
-        for (name,sel,key) in [("Audio & Video…",#selector(audioOptions),","),("Cloud dashboard…",#selector(dashboard),"d"),("Search",#selector(search),"f"),("Back",#selector(back),"["),("Full Screen",#selector(full),"f"),("AirPlay",#selector(airplay),"a"),("Picture in Picture",#selector(pip),"p"),("Quit Home Cinema",#selector(quit),"q")] {
-            let item=menu.addItem(withTitle:name,action:sel,keyEquivalent:key)
+        func command(_ menu:NSMenu,_ title:String,_ action:Selector,_ key:String,_ modifiers:NSEvent.ModifierFlags = .command){
+            let item=menu.addItem(withTitle:title,action:action,keyEquivalent:key)
             item.target=self
-            if name=="Full Screen" || name=="AirPlay" {item.keyEquivalentModifierMask=[.control,.command]}
+            item.keyEquivalentModifierMask=modifiers
         }
+        func submenu(_ title:String)->NSMenu{
+            let sub=NSMenu(title:title)
+            bar.addItem(withTitle:title,action:nil,keyEquivalent:"").submenu=sub
+            return sub
+        }
+        command(menu,"Settings…",#selector(preferences),",")
+        command(menu,"Cloud Dashboard…",#selector(dashboard),"d")
+        menu.addItem(.separator())
         menu.addItem(withTitle:"Hide Home Cinema",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        command(menu,"Quit Home Cinema",#selector(quit),"q")
+        let file=submenu("File")
+        command(file,"Open Video…",#selector(openVideo),"o")
+        file.addItem(withTitle:"Close Window",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         let edit=NSMenu(title:"Edit")
         bar.addItem(withTitle:"Edit",action:nil,keyEquivalent:"").submenu=edit
         for (title,key) in [("Cut","x"),("Copy","c"),("Paste","v"),("Select All","a")]{
             edit.addItem(withTitle:title,action:NSSelectorFromString(key=="a" ? "selectAll:" : title.lowercased()+":"),keyEquivalent:key)
         }
-        let playback=NSMenu(title:"Playback")
-        bar.addItem(withTitle:"Playback",action:nil,keyEquivalent:"").submenu=playback
+        command(edit,"Find…",#selector(search),"f")
+        let view=submenu("View")
+        command(view,"Back",#selector(back),"[")
+        command(view,"Toggle Sidebar",#selector(sidebar),"s",[.control,.command])
+        view.addItem(.separator())
+        for (n,title) in ["Home","Movies","Series","My List","History","New & Upcoming","Discover"].enumerated(){
+            command(view,title,#selector(section(_:)),String(n+1))
+            view.items.last?.tag=n
+        }
+        view.addItem(.separator())
+        command(view,"Full Screen",#selector(full),"f",[.control,.command])
+        let playback=submenu("Playback")
+        command(playback,"Audio & Video…",#selector(audioOptions),"")
+        command(playback,"AirPlay",#selector(airplay),"a",[.control,.command])
+        command(playback,"Picture in Picture",#selector(pip),"p")
         for (name,sel,key) in [("Play / Pause",#selector(toggleVideo),"k"),("Switch source",#selector(switchSource),"j"),("Mini player",#selector(miniVideo),"m"),("Playback statistics",#selector(playerStats),"i")] {
             let item=playback.addItem(withTitle:name,action:sel,keyEquivalent:key)
             item.target=self
             if key=="m"{item.keyEquivalentModifierMask=[.shift,.command]}
         }
+        let windows=submenu("Window")
+        windows.addItem(withTitle:"Minimize",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        windows.addItem(withTitle:"Zoom",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
+        NSApp.windowsMenu=windows
         NSApp.mainMenu=bar
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
@@ -167,7 +196,11 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         else if let rift {rift.view.evaluateJavaScript("document.querySelector('#info').click()")}
         else {web.evaluateJavaScript("if(frame&&!frame.rift)infoPanel?hidePlaybackInfo():showPlaybackInfo()")}
     }
-    @objc func audioOptions(){web.evaluateJavaScript("if(!frame&&['home','nav','settings'].includes(mode)){stopPreview();avMenu()}")}
+    @objc func preferences(){web.evaluateJavaScript("desk62.preferences()")}
+    @objc func audioOptions(){web.evaluateJavaScript("desk62.audioPreferences()")}
+    @objc func section(_ item:NSMenuItem){web.evaluateJavaScript("if(!frame&&sheet.hidden)desk62.navigate(\(item.tag))")}
+    @objc func sidebar(){web.evaluateJavaScript("if(!frame)desk62.sidebar()")}
+    @objc func openVideo(){_=desktopCommand(["action":"openFile"])}
     @objc func back(){web.evaluateJavaScript("desk62.back()")}
     @objc func search(){web.evaluateJavaScript("desk62.find()")}
     private var fullTransition=false

@@ -99,3 +99,40 @@
 .mac62 .streamInfo small{font-size:13px}
 #transport select:focus-visible,.remote622 button:focus-visible{outline:2px solid #ffca65}
 @media(prefers-reduced-motion:reduce){.mac62 *{animation:none!important;transition:none!important}}
+
+#studio .franchise631 .rowHead{gap:14px}
+#studio .franchise631 .card62 strong{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
+#studio .franchise631 .card62 small{margin-top:4px}
+#studio .franchise631 .tiles{align-items:start}
+
+#studio .franchise631 .rowHead{flex-wrap:wrap}
+#studio .order632{display:flex;padding:3px;gap:2px;border-radius:11px;background:#ffffff0e}
+#studio .order632 button{background:transparent;color:#c9ccd2;font-weight:600;padding:7px 12px}
+#studio .order632 button:hover{background:#ffffff18;color:white}
+#studio .order632 button[aria-pressed=true]{color:#171513;background:var(--sand)}
+
+/* Desktop readability and keyboard access. */
+#studio aside small,#studio .eyebrow{font-size:12px}
+#studio .card62 small,#studio .minor{font-size:13px;color:#c1c4cc}
+#studio nav input{min-width:0;flex-shrink:1}
+#studio nav button{white-space:nowrap}
+#studio .rowHead{flex-wrap:wrap}
+#studio .prefLine{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ffffff12}
+#studio .prefLine select{appearance:auto;min-width:130px;color-scheme:dark}
+#studio .pop62 p{height:auto;display:block;margin:10px 0 16px}
+#studio article{scroll-padding-top:80px}
+#studio .tiles{scroll-padding-inline:6px}
+#studio button.card62:focus-visible{outline-offset:1px}
+.mac62 #sheet:is(.preferences,.cloudSettings,.drawer){
+ zoom:1;inset:50% auto auto 50%;transform:translate(-50%,-50%);animation:none;
+ width:min(500px,90vw);height:auto;max-height:86vh;padding:22px;border-radius:20px;
+ font:14px/1.35 -apple-system,Arial,sans-serif;background:#1b1d21
+}
+.mac62 #sheet:is(.preferences,.cloudSettings,.drawer)>div:not(.keyboard){font-size:14px;margin:6px 0;padding:10px 12px;border-radius:9px}
+.mac62 #sheet:is(.preferences,.cloudSettings,.drawer) :is(b,h4){font:600 18px/1.25 -apple-system,Arial;letter-spacing:0;margin:0 0 12px}
+.mac62 #sheet:is(.preferences,.cloudSettings,.drawer) small{display:block;font:13px/1.4 -apple-system,Arial;color:#c5c8cf;margin-top:12px}
+@media(prefers-contrast:more){
+ #studio :is(button,input,select),#transport :is(button,input,select){box-shadow:inset 0 0 0 1px #fff9}
+ #studio .feature62:after{background:linear-gradient(90deg,#090a0d 15%,#090a0ddb 52%,transparent)}
+ #studio :focus-visible,#transport :focus-visible{outline:3px solid white}
+}

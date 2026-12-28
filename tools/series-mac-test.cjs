@@ -77,3 +77,33 @@ const n=franchiseKeys(sequel).length;
 refresh62({series:[],movies:[sequel]});assert.equal(franchiseKeys(sequel).length,n);
 `,context)
 console.log('PASS offline IDs, cross-media links, feed updates, duplicate names, credit checks and diversity');
+
+vm.runInContext(`
+const parts=films.filter(s=>s.name.startsWith('Fear Street:'));
+assert(parts.length>=3);
+for(const film of parts){
+ const row=franchiseTitles(film);
+ assert(!row.some(x=>x.id===film.id));
+ assert(parts.every(x=>x===film||row.some(t=>t.id===x.id)));
+ assert.equal(new Set(row.map(x=>x.id)).size,row.length);
+}
+assert(franchiseTitles(parent).some(s=>s.id===spin.id));
+assert(franchiseTitles(spin).some(s=>s.id===parent.id));
+assert.equal(franchiseTitles(unrelated).length,0);
+`,context)
+console.log('PASS franchise detail rows, cross-media navigation and deduplication');
+vm.runInContext(`
+const finale=filmIndex.get('m181812');
+const released=franchiseTitles(finale);
+const byStory=storySort(finale,released);
+assert.equal(released[0].id,'m11');
+assert.deepEqual(byStory.titles.filter(s=>s.name.startsWith('Star Wars: Episode ')).map(s=>s.id),
+ ['m1893','m1894','m1895','m11','m1891','m1892','m140607','m181808']);
+assert.equal(byStory.titles.length,released.length);
+assert.equal(new Set(byStory.titles).size,released.length);
+assert(!byStory.titles.includes(finale));
+assert.equal(storySort(original,[sequel]),null);
+const extraTitle={id:'m9999998'};
+const mixed=storySort(finale,[extraTitle,...released]);assert.equal(mixed.titles[mixed.placed],extraTitle);
+`,context)
+console.log('PASS storyline sorting, unchanged release order, unknown titles and unavailable timelines');

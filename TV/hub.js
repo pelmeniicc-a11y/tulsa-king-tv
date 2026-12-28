@@ -166,6 +166,7 @@ function recommendationShelf(name){
 // Keep decoded art and the visible cards mounted during focus-only moves.
 let lastBand=null,artDelay;
 function focusOnly(){
+ followTVFocus();
  restoreHero();
  if(!panel.querySelectorAll)return;
  const home=mode==='home';
@@ -247,7 +248,8 @@ function draw(){
  lastBand=featured()?shelves[ri]:null;
  const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
  const band=el(panel,'div','','band'),head=el(band,'h4',label);
- if(label==='Not interested')el(head,'small','Blue → Clear rating to restore');
+ if(related?.franchise)el(head,'small',[(at+1)+' / '+arr.length,at>=related.placed?'Off timeline':'',related.timeline?'↑ ↓  Switch order':''].filter(Boolean).join('   ·   '));
+ else if(label==='Not interested')el(head,'small','Blue → Clear rating to restore');
  else if(tab===3)el(head,'small','Settings → History & ratings');
  else if(tab===0&&row===0&&!featured()&&searchResults===null)el(head,'small','OK to choose a title and start watching');
  else if(label!=='Browse by genre'&&!featured()&&arr.length>5)el(head,'small',(at+1)+' / '+arr.length);
@@ -395,7 +397,10 @@ async function settingsKey(k){
  if(k===38||k===40){confirmRestore='';settings((setting+(k===38?11:1))%12);return}
  if(k!==13)return;
  if(setting===11)return browse();
- if(setting===10)return avMenu();
+ if(setting===10){
+  if(window.desk62){sheet.hidden=true;mode='home';return window.desk62.audioPreferences()}
+  return avMenu();
+ }
  if(setting===9)return window.SeriesCloud.sync(true);
  if(setting===8)return switchTab(5);
  if(setting===6)return appearance();

@@ -99,9 +99,9 @@ for(const [parent,...children] of [
  for(const id of [parent,...children])franchise62.set(id,parent);
 }
 // Match the current catalogue and later feed additions locally. No profile data is used.
-let franchiseIndex;
+let franchiseIndex,franchiseMembers;
 function rebuildFranchises(){
- franchiseIndex=new Map();
+ franchiseIndex=new Map();franchiseMembers=new Map();
  const ids=new Map(),names=new Map(),sequels=new Map();
  const normal=name=>name.toLowerCase().replace(/\s+/g,' ').trim();
  const add=(map,key,value)=>{
@@ -110,12 +110,14 @@ function rebuildFranchises(){
  };
  const join=(key,items)=>{
   if(items.length<2||items.every(s=>normal(s.name)===normal(items[0].name)))return;
+  franchiseMembers.set(key,items);
   for(const s of items)add(franchiseIndex,s.id,key);
  };
  const titles=catalogue.concat(films);
  for(const s of titles){
   const n=mapped(s);
   if(!n)continue;
+  if(franchise62.has(s.id))add(franchiseMembers,'fc'+franchise62.get(s.id),s);
   const key=(s.movie?'m':'t')+n;
   // Ambiguous mappings are not evidence of a shared franchise.
   ids.set(key,ids.has(key)?null:s);
@@ -149,6 +151,52 @@ function franchiseKeys(s){ if(!franchiseIndex)rebuildFranchises();
  const curated=franchise62.get(s.id);
  const keys=franchiseIndex.get(s.id)||[];
  return curated?['fc'+curated,...keys]:keys;
+}
+// Whole-title timelines, by principal story setting. Series can span overlapping eras.
+// IDs use the same TVmaze numbers and TMDB movie keys as the catalogue.
+const storyTimelines=[
+ // https://www.starwars.com/news/star-wars-movies-and-series-guide
+ [62296,52339,'m1893','m1894','m12180',563,61886,'m1895',75876,49190,84190,'m348350',52260,52341,117,'m330459','m11','m1891','m1892',38963,52523,52343,62271,'m1228710',36483,'m140607','m181808','m181812'],
+ // John Wick, Fear Street, Breaking Bad, Yellowstone, Dexter, Westeros
+ [34364,'m245891','m324552','m458156','m541671','m603692'],
+ ['m591275','m591274','m1001414','m591273'],
+ [618,169,'m559969'],
+ [53327,60550,27848],
+ [67316,161,58846,78665],
+ [44778,53063,82],
+ // Middle-earth, Wizarding World, Hunger Games
+ [33352,'m839033','m49051','m57158','m122917','m120','m121','m122'],
+ ['m259316','m338952','m338953','m671','m672','m673','m674','m675','m767','m12444','m12445'],
+ ['m695721','m1300968','m70160','m101299','m131631','m131634'],
+ // Fast & Furious, Conjuring, Tulsa King, Big Bang Theory
+ ['m9799','m584','m13804','m51497','m82992','m9615','m168259','m337339','m384018','m385128','m385687'],
+ ['m439079','m396422','m968051','m250546','m138843','m521029','m259693','m423108','m1038392'],
+ [59344,85216],[26020,66]
+];
+const timelineById=new Map();
+for(const line of storyTimelines)for(const id of line)timelineById.set(id,line);
+function storySort(selected,items){
+ const line=timelineById.get(selected.id)||timelineById.get(items.find(s=>timelineById.has(s.id))?.id);
+ if(!line)return null;
+ const rank=s=>line.indexOf(s.id);
+ const placed=items.filter(s=>rank(s)>=0).sort((a,b)=>rank(a)-rank(b));
+ if(!placed.length)return null;
+ return {titles:placed.concat(items.filter(s=>rank(s)<0)),placed:placed.length};
+}
+// Detail pages include watched titles and all parts, independent of recommendation limits.
+function franchiseTitles(selected){
+ const results=new Map();
+ for(const key of franchiseKeys(selected)){
+  for(const s of franchiseMembers.get(key)||[]){
+   if(s.id!==selected.id&&s.premiered<=day62())results.set(s.id,s);
+  }
+ }
+ for(const id of timelineById.get(selected.id)||[]){
+  const s=filmIndex.get(id)||seriesIndex62.get(id);
+  if(s&&id!==selected.id&&mapped(s)&&s.premiered<=day62())results.set(id,s);
+ }
+ const date=s=>s.release||s.premiered;
+ return [...results.values()].sort((a,b)=>date(a).localeCompare(date(b))||a.name.localeCompare(b.name,undefined,{numeric:true}));
 }
 const evidence62=new Map();
 function model62(p,movie){

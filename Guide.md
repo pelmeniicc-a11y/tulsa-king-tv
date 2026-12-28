@@ -1,8 +1,16 @@
-# Home Cinema for Samsung TV (6.2.6) and macOS (6.3.0)
+# Home Cinema for Samsung TV and macOS (6.3.3)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
-## Samsung playback in 6.2.6
+## Home Cinema 6.3.3
+
+Open **More in this franchise** on a title page to browse related movies and series. On Samsung, use **Left/Right** to browse and **Up/Down** to switch between release and storyline order. On Mac, use the order buttons above the row. The app remembers the choice on each device. Storyline order is available for curated timelines. Unplaced titles appear at the end, and series are ordered as whole titles.
+
+On Samsung, pressing **Back** at the Home screen opens an exit prompt with **Stay** selected. Press **Down** and **OK** to leave. Custom Home 0.4.29 also fixes the noon and midnight clock display.
+
+On Mac, use **⌘1–7** for the sidebar sections, **⌃⌘S** to toggle the sidebar, **⌘O** to open a local video and **⌘,** for Settings. **Playback → Audio & Video** opens the desktop playback preferences directly.
+
+## Samsung playback
 
 Smart HD requests 1080p on Light. A slow start or repeated stalls trigger one 720p retry at the saved position. If necessary, Auto can then try Comet. A recent failure can temporarily move Light behind Comet. Pinning a server in **More → CineSrc** keeps automatic retries on that server. Thunder, VidRift and VidSrc are excluded on Samsung.
 
@@ -26,7 +34,7 @@ Click Home in the top bar to switch to Work. Work remembers a separate volume fo
 
 During playback use Space, arrows (15 seconds), M for mute, F for fullscreen, P for the floating window, I for an available cue and Esc to return. Native PiP and AirPlay need compatible direct video. Open video uses a separate local AVKit player. Local files and external browser sessions have no catalogue progress link.
 
-## Franchise discovery in 6.3.0
+## Franchise discovery
 
 Home Cinema matches films and series against an offline Wikidata index when the catalogue loads or receives new titles. It also checks for explicit spin-off, sequel and prequel references, and for numbered or subtitled instalments with a matching cast or creator credit. The curated series links remain available for gaps in public metadata.
 
@@ -34,7 +42,7 @@ Top picks and Movie picks use strong viewing or rating signals and explain relat
 
 The app needs no metadata account or external profile lookup. To refresh the bundled public snapshot before packaging, run `python3 tools/franchises.py` from the repository root. This fetches public Wikidata statements only and regenerates `TV/franchises.js`. The app uses that snapshot offline until the next build.
 
-## Mac playback in 6.3.0
+## Mac playback
 
 CineSrc Light now uses the same Opera GX connection as VidRift. Move the pointer to the top edge for Home Cinema controls. Choose In app in the VidRift & Light window setting to use WebKit. CineSrc manages its own subtitles.
 
@@ -60,7 +68,7 @@ Progress is accepted only from the active session for the matching title and epi
 
 ## Audio & Video in 6.1
 
-Open **Settings → Audio & Video**, or press **Command-comma** on Mac. Choose best available, prefer 5.1 or prefer stereo. English tracks take priority over other languages. Atmos priority applies only to explicitly identified tracks. The stereo fallback switch applies to known channel counts. English captions and the caption toggle apply to direct video. The video quality preference is sent to CineSrc, which determines the actual stream. A fixed MP4 has no alternate renditions.
+Open **Settings → Audio & Video**, or choose **Playback → Audio & Video** on Mac. Choose best available, prefer 5.1 or prefer stereo. English tracks take priority over other languages. Atmos priority applies only to explicitly identified tracks. The stereo fallback switch applies to known channel counts. English captions and the caption toggle apply to direct video. The video quality preference is sent to CineSrc, which determines the actual stream. A fixed MP4 has no alternate renditions.
 
 Press Down during playback to open the controls. **Info** shows source metadata and **Denon** requests a read-only receiver check. **Audio** cycles compatible direct tracks. **Try other audio** switches CineSrc servers. The last direct movie format can appear on the title page. The player distinguishes verified layouts from a channel count. A source badge does not confirm the receiver output. Neither stereo upmixing nor a Dolby Digital Plus codec alone establishes Atmos.
 

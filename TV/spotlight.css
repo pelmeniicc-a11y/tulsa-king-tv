@@ -2,7 +2,7 @@
 :root{--gold:linear-gradient(180deg,#ffcf66,#efa321);--glass:rgba(7,16,31,.79);--rim:1px solid #ffffff36}
 #browse{padding:0;background:#081324;overflow:hidden}
 #browse header,.control-bar,#sheet{background:var(--glass);border:var(--rim);}
-#browse header{position:absolute;top:30px;left:50%;transform:translateX(-50%);height:80px;padding:0 12px 0 38px;border-radius:48px;color:white;white-space:nowrap;font-size:27px}
+#browse header{position:absolute;top:56px;left:50%;transform:translateX(-50%);height:80px;padding:0 12px 0 38px;border-radius:48px;color:white;white-space:nowrap;font-size:27px}
 #browse header b{font-size:33px;letter-spacing:5px;color:#fff9ef;margin-right:34px}
 .tabs{gap:4px}
 .tabs span{border-radius:34px;padding:13px 26px}
@@ -32,9 +32,9 @@
 .heroActions>div,.buttons>div,.seasonTabs span{border-radius:46px;background:#08122099;border:2px solid #fff9}
 .heroActions>div{padding:17px 42px;min-width:256px;text-align:center;white-space:pre;font-size:32px;font-weight:bold}
 .heroActions .chosen,main .focus,.active{background:var(--gold)!important;color:#161109!important;border-color:#ffc350;text-shadow:none;box-shadow:0 3px 26px #e399253f}
-.band{position:absolute;left:52px;right:52px;bottom:52px;height:auto}
+.band{position:absolute;left:92px;right:92px;bottom:68px;height:auto}
 .band h4{font-size:38px;line-height:50px;margin:0 36px 26px;text-shadow:0 2px 8px #000}
-.strip>div{height:244px;width:348px;overflow:hidden;background:linear-gradient(130deg,#36455c,#121b2c);box-shadow:0 4px 16px #0006}
+.strip>div{height:230px;width:calc((100% - 72px)/5);min-width:0;overflow:hidden;background:linear-gradient(130deg,#36455c,#121b2c);box-shadow:0 4px 16px #0006}
 .strip>div>img{width:100%;height:100%;border-radius:0;object-fit:cover}
 .strip>div>.caption{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 14px 23px;background:linear-gradient(transparent 27%,#02071546 48%,#010610ed);box-shadow:inset 0 0 0 1px #ffffff38;border-radius:15px}
 .strip .caption strong{font:bold 31px/1.1 Georgia,serif;color:#fff4db;text-shadow:0 2px 6px black}
@@ -100,3 +100,19 @@ main:before{background:linear-gradient(0deg,#040b18 4%,#061123bb 32%,transparent
 .streamInfo dd.unreported{font-weight:400;color:#cbd4df}
 .contrast .streamInfo dd.unreported{color:#fff}
 html:not(.contrast) .chipRow>.chosen,html:not(.contrast) #sheet.preferences>div.active,html:not(.contrast) .emptyClear:focus-visible{outline:var(--tv-focus);outline-offset:0}
+
+/* Keep scaled cards and their focus rings inside the TV picture. */
+#browse .band h4{margin-inline:8px}
+#browse .band small,#browse header .syncBadge,#browse .clipTag,.episodeCue.next em,.creditsTime{font-size:23px}
+#browse .strip small{line-height:1.15;max-height:53px}
+#browse .strip .chosen,.resumeRow .chosen,.guideLink.chosen,.tabs .active,
+#sheet.exitPrompt .active,#sheet .keyboard .active,#sheet.drawer .active{
+ outline:var(--tv-focus);outline-offset:3px
+}
+#browse .strip .chosen{z-index:2}
+#sheet.exitPrompt{width:640px}
+#sheet.exitPrompt h4{font:600 36px/1.25 Arial;margin:0 0 24px}
+#sheet.exitPrompt>div{margin-top:16px}
+body:not(.mac62) #sheet.drawer{padding-right:86px}
+body:not(.mac62) #sheet small{font-size:23px}
+body:not(.mac62) #sheet:not(.drawer):not(.nextEpisode){max-height:960px;overflow-y:auto}

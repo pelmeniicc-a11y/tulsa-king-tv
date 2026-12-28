@@ -1,7 +1,7 @@
 /* Independent browser prototype. No Tizen calls, discovery or installation code. */
 window.Home = window.Home || {};
 Home.config = {
- version: '0.4.26', schema: 2, storageKey: 'custom-home.browser.v2',
+ version: '0.4.29', schema: 2, storageKey: 'custom-home.browser.v2',
  apps: [
   {id:'netflix',label:'Netflix',kind:'app',brand:'netflix',collection:'north'},
   {id:'tet',label:'Tet+',kind:'app',brand:'tet'},

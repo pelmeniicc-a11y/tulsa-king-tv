@@ -25,7 +25,25 @@ function stylePrefs(){
  root.classList.toggle('contrast',pref('contrast')==='On');
  root.classList.toggle('noGlow',pref('glow')==='Off');
 }
+// Move accessibility focus only after the new TV controls have been attached.
+let focusQueued=false;
+function followTVFocus(){
+ if(!window.tizen?.application||focusQueued||typeof requestAnimationFrame!=='function')return;
+ focusQueued=true;
+ requestAnimationFrame(()=>{
+  focusQueued=false;
+  if(frame||document.hidden||window.desk62)return;
+  const scope=!sheet.hidden?sheet:mode==='guide'?main:panel;
+  const target=scope.querySelector('.active,.chosen,.focus,.focused');
+  if(!target||target===document.activeElement)return;
+  target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  if(scope===sheet&&sheet.scrollHeight>sheet.clientHeight)
+   target.scrollIntoView({block:'nearest'});
+ });
+}
 function accessible(node,label,selected=false){
+ if(selected)followTVFocus();
  node.setAttribute('role','button');node.setAttribute('aria-label',label);
  if(selected)node.setAttribute('aria-current','true');
  return node;

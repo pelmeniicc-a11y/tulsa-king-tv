@@ -33,10 +33,10 @@ function ratingKey(k){
  sheet.hidden=true;
  if(ratingFromGuide){mode='guide';menu()}else browse();
 }
-function moreLike(){
- const matches=similar(show);
+function moreLike(franchise=false){
+ const matches=franchise?franchiseTitles(show):similar(show);
  if(!matches.length)return note('No close matches yet');
- related={show,episodes,index,level,button,searchResults,row,col,tab,nav,shelves,previous:related};
+ related={franchise,show,episodes,index,level,button,searchResults,row,col,tab,nav,shelves,previous:related};
  searchResults=matches;mode='home';browse(true);
 }
 function returnToTitle(){

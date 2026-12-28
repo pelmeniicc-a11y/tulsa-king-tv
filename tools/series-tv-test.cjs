@@ -152,3 +152,12 @@ run(`
  console.log('PASS missing title, API outage and recovery');
 })()
 `,'0').catch(error=>{console.error(error);process.exitCode=1});
+run(`
+let exited=0;tizen={application:{getCurrentApplication:()=>({exit:()=>exited++})}};
+mode='home';tab=0;searchResults=null;lastBack=-1000;
+routeKey(10009);assert.equal(mode,'exit');assert(!exitSelected);
+routeKey(13);assert.equal(mode,'home');assert.equal(exited,0);
+lastBack=-1000;routeKey(10009);routeKey(40);routeKey(27);assert.equal(mode,'home');assert.equal(exited,0);
+lastBack=-1000;routeKey(10009);routeKey(40);routeKey(13);assert.equal(exited,1);
+console.log('PASS safe exit and cancel');
+`,'0')
