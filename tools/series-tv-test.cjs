@@ -161,3 +161,18 @@ lastBack=-1000;routeKey(10009);routeKey(40);routeKey(27);assert.equal(mode,'home
 lastBack=-1000;routeKey(10009);routeKey(40);routeKey(13);assert.equal(exited,1);
 console.log('PASS safe exit and cancel');
 `,'0')
+run(`
+const routeKey640='settings.route624.'+show.id;
+save(routeKey640,JSON.stringify({light:{fail:Date.now()}}));
+avSettings.memory='Off';
+assert.equal(plan622().order[0],'light');
+save('server','comet');assert.equal(plan622().order[0],'comet');
+const feed={series:[],movies:[]};
+frame={};assert.equal(refresh62(feed),false);frame=null;
+assert.equal(refresh62(feed),true);assert.equal(refresh62(feed),false);
+const picks=[1,2,3].map(id=>({s:{id,name:"Sample "+id,premiered:day62()},score:4}));
+evidence62.clear();evidence62.set(1,'match');evidence62.set(2,'match');
+assert.equal(newForYou(picks,[],new Set([2])).map(s=>s.id).join(), '1');
+actions();actions(choices.findIndex(x=>x[0].startsWith('Similar titles')));
+routeKey(13);assert.equal(mode,'tuning');routeKey(40);assert.equal(option,1);
+`,'0');

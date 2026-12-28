@@ -56,7 +56,7 @@ function plan622(){
  const pinned=samsung()&&read('server');
  if(selected==='Auto'&&pinned&&servers().includes(pinned))return {order:[pinned],key,at:0,selected:'CineSrc'};
  let order=sourceOrder();
- const stats=local(key,{}),now=Date.now();
+ const stats=avPref('memory')==='Off'?{}:local(key,{}),now=Date.now();
  if(selected==='Auto'){
   const recent=id=>stats[id]?.ok&&now-stats[id].ok<7*dayMs&&!(stats[id].fail>=stats[id].ok);
   const recentFailure=id=>stats[id]?.fail&&now-stats[id].fail<3600000&&!recent(id);
@@ -68,7 +68,7 @@ function plan622(){
  return {order,key,at:0,selected};
 }
 function outcome622(ok){
- if(!route622||!frame||frame.logged622&&ok)return;
+ if(!route622||!frame||frame.logged622&&ok||avPref('memory')==='Off')return;
  const key=route622.key,stats=local(key,{}),id=route622.order[route622.at];
  if(!['VidRift','thunder','light','VidSrc','comet'].includes(id))return;
  if(samsung()&&ok&&activeSource!==id)return;
@@ -125,6 +125,8 @@ function nextSource622(manual=false){
  if(!manual&&!samsung())outcome622(false);
  const restart=route.restart&&!confirmed;
  if(confirmed&&time>0)route.resume=Math.floor(time);
+ route.switches=(route.switches||0)+1;
+ route.lastChange=manual?'Manual switch':confirmed?'Playback interrupted':'Startup failed';
  route.at++;closePlayer();launch(restart,false,route);
  if(!samsung())note('Trying '+route.order[route.at]+' …',2500);
  return true

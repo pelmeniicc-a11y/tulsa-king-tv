@@ -17,5 +17,6 @@ jobs:
       - run: node tools/series-v4-test.cjs
       - run: node tools/series-tv-test.cjs
       - run: node tools/series-cloud-test.cjs
+      - run: node tools/series-feed-test.cjs
       - run: node tools/series-mac-test.cjs
       - run: node tools/series-captions-test.cjs

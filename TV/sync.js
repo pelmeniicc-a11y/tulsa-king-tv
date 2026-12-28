@@ -44,7 +44,7 @@ else window.SeriesCloud=(()=>{
   try{
    const r=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',signal:controller.signal,
     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
-   if(!r.ok)throw Error(r.status===401?'Access denied':'Offline');
+   if(!r.ok)throw Error(r.status===401?'Access denied':r.status===413?'Library too large':r.status===400?'Invalid library':'Offline');
    return await r.json();
   }finally{clearTimeout(timer)}
  }
@@ -87,7 +87,8 @@ else window.SeriesCloud=(()=>{
     if(!same(next,res.data))again=true;
    }
    status='Synced · '+res.rev;
-  }catch(e){status=e.message==='Access denied'?'Access denied':e.name==='QuotaExceededError'?'Storage full':'Offline · retrying'}
+  }catch(e){status=['Access denied','Library too large','Invalid library'].includes(e.message)?e.message:
+    e.name==='QuotaExceededError'?'Storage full':'Offline · retrying'}
   finally{
    running=false;
    window.updateSyncBadge?.(status);
@@ -99,17 +100,25 @@ else window.SeriesCloud=(()=>{
  document.addEventListener('visibilitychange',()=>sync());
  for(const event of ['online','pagehide','focus'])window.addEventListener(event,()=>sync());
  setTimeout(()=>sync(),700);
+ let pendingFeed;
+ function applyFeed(){
+  if(!pendingFeed||frame||document.hidden||mode!=='home'||searchResults!==null||genreFilter)return;
+  const data=pendingFeed;
+  pendingFeed=null;
+  if(refresh62(data)&&!window.desk62)browse();
+ }
  async function refreshFeed(){
   if(!store[tokenKey])return;
   try{
    const cached=await transact('catalogue62');
    const data=cached?.date===day62()?cached:await request({op:'catalogue'}).catch(()=>cached);
    if(!data)return;
-   refresh62(data);
-   if(data!==cached)await transact('catalogue62',data);
-   if(!frame&&mode==='home'&&!window.desk62)browse();
+   pendingFeed=data;
+   if(data!==cached)await transact('catalogue62',data).catch(()=>{});
+   applyFeed();
   }catch{}
  }
+ document.addEventListener('visibilitychange',applyFeed);
  setTimeout(refreshFeed,4500);setInterval(refreshFeed,21600000);
- return {get status(){return status},sync,pair};
+ return {get status(){return status},sync,pair,applyFeed};
 })();

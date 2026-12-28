@@ -24,7 +24,7 @@ function features(s){
  if(nation)result.push('n'+nation);
  tagCache.set(s.id,result);return result;
 }
-const hiddenTitle=s=>feedback[s.id]?.vote===-2;
+const hiddenTitle=s=>feedback[s.id]?.vote===-2||signals62[s.id]?.until>Date.now();
 function recentBoost(date){
  const t=typeof date==='number'?date:Date.parse(date);
  return Number.isFinite(t)?0.55+0.65*Math.exp(-Math.max(0,Date.now()-t)/(180*dayMs)):0.75;
@@ -105,6 +105,15 @@ function diverse(scores,limit=30,used=new Set()){
  }
  return selected;
 }
+// Use the existing scores and evidence. Only consider recent, dated releases.
+function newForYou(tv,movies,used){
+ const today=day62(),cutoff=new Date(Date.now()-180*dayMs).toISOString().slice(0,10);
+ const recent=({s})=>{
+  const date=s.release||s.premiered;
+  return date?.length===10&&date>=cutoff&&date<=today&&evidence62.has(s.id);
+ };
+ return diverse([...tv.filter(recent),...movies.filter(recent)].sort((a,b)=>b.score-a.score),18,used);
+}
 function recommend(pool,all){return diverse(scorePool(pool,profile(all)))}
 function similar(anchor,p,used=new Set(),limit=24){
  const keys=new Set(features(anchor)),scores=[],links=new Set(franchiseKeys(anchor));
@@ -163,6 +172,7 @@ function shelvesForHome(){
   const p=profileCache=profile(all),used=new Set();
   const tv=scorePool(series,p),movies=scorePool(films,p);
   const picks=diverse(tv,30,used),moviePicks=diverse(movies,30,used);
+  const newPicks=newForYou(tv,movies,used);
   const cinema=movieRows(all,moviePicks);
   const anchor=p.strong[0]?.s,personal=[];
   if(anchor)personal.push(['Because you watched '+anchor.name,similar(anchor,p,used,18)]);
@@ -176,11 +186,12 @@ function shelvesForHome(){
   const watched=unique([...recent.filter(x=>x.next?.action==='Watch again').map(x=>x.show),
    ...extra.filter(x=>x.show.movie&&!vault[x.show.id]?.played).map(x=>x.show)]).filter(s=>!(feedback[s.id]?.vote<0));
   const active=recent.filter(x=>!x.dismissed&&x.next?.action!=='Watch again').map(x=>x.show);
-  const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],['Browse by genre',genreChips()],...browseNew62(),
-   ...personal.slice(0,1),['New seasons & episodes',fresh],['Movie picks',moviePicks],...personal.slice(1),
+  const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],['New for you',newPicks],
+   ['New seasons & episodes',fresh],['Browse by genre',genreChips()],...browseNew62(),
+   ...personal.slice(0,1),['Movie picks',moviePicks],...personal.slice(1),
    ['Hidden gems',diverse(ranked.filter(x=>x.s.rating?.average>=7&&x.s.rating.average<8.2),18,used)],
    ['Something different',diverse([...tv,...movies].filter(x=>!features(x.s).some(k=>favourites.has(k))).sort((a,b)=>b.score-a.score),16,used)],
-   ['Watch again',watched],['My List',list],['Recently added',additions.filter(s=>!p.seen.has(s.id)).sort((a,b)=>b.premiered.localeCompare(a.premiered)).slice(0,35)],
+   ['Watch again',watched],['My List',list],['Recently added',additions.filter(s=>!p.seen.has(s.id)&&!hiddenTitle(s)).sort((a,b)=>b.premiered.localeCompare(a.premiered)).slice(0,35)],
    ['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],
    ['Featured series',series.slice(0,42)],['Recently watched',recent.map(x=>x.show)],
    ['Top rated',series.slice().sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0)).slice(0,35)]];

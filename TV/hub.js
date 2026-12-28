@@ -161,10 +161,10 @@ function shelfCard(line,x,chosen,label){
  if(label==='Continue watching'&&p.ratio>0&&p.length)el(caption,'small',timeLeft(p.pos,p.length));
 }
 function recommendationShelf(name){
- return /^(Top picks|For you|Movie picks|Hidden gems|Something different|More like|Because you|Series like|Films like|.* for you)/.test(name);
+ return /^(Top picks|For you|New for you|Movie picks|Hidden gems|Something different|More like|Because you|Series like|Films like|.* for you)/.test(name);
 }
 // Keep decoded art and the visible cards mounted during focus-only moves.
-let lastBand=null,artDelay;
+let lastBand=null,artDelay,impressionTimer;
 function focusOnly(){
  followTVFocus();
  restoreHero();
@@ -195,6 +195,11 @@ function draw(){
  restoreHero();maybeHomeHint();
  stopPreview();clearTimeout(artDelay);
  const [name,items]=shelves[row],s=items[col],v=vault[s.id];
+ clearTimeout(impressionTimer);
+ if(samsung()&&recommendationShelf(name))impressionTimer=setTimeout(()=>{
+  if(!frame&&!document.hidden&&mode==='home'&&shelves[row]?.[1][col]===s&&register62(s))
+   save('settings.seen62',JSON.stringify(impressions62));
+ },1800);
  let mast=panel.querySelector('header');
  if(!mast?.children){
   mast=el(panel,'header','');

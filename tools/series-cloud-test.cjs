@@ -50,5 +50,10 @@ function client(){
  assert(!Object.keys(data).some(k=>/^(cloud|migration|settings)/.test(k)));
  tv.storage['maze:1:position-1-1']='90';mac.storage['maze:1:position-1-1']='50';
  await tv.sync();await mac.sync();assert.equal(mac.storage['maze:1:position-1-1'],'90');
+ const rejected=client();
+ for(const [status,label] of [[413,"Library too large"],[400,"Invalid library"],[401,"Access denied"]]){
+  rejected.context.fetch=async()=>({ok:false,status});
+  await rejected.sync();assert.equal(rejected.context.window.badge,label);
+ }
  console.log('PASS offline recovery, two-way merge, stale conflicts, playback deferral, settings isolation');
 })().catch(err=>{console.error(err);process.exitCode=1});

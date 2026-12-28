@@ -1,6 +1,12 @@
-# Home Cinema for Samsung TV and macOS (6.3.3)
+# Home Cinema for Samsung TV and macOS (6.4.0)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Home Cinema 6.4.0
+
+**New for you** combines recent movies and series with a personal match from the past 180 days. It skips titles already in the main picks. On Samsung, open **More options → Similar titles & recommendations** to browse related titles or adjust suggestions on this device. Choosing **Already seen** here only changes recommendations. Use **Mark watched** to update history.
+
+Turning off **Remember track & server** ignores automatic server history and stops recording new outcomes. Manual server choices still apply. Catalogue updates wait for browsing to resume before rebuilding franchise links.
 
 ## Home Cinema 6.3.3
 

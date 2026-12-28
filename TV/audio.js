@@ -121,6 +121,7 @@ function toggleCaptions(){
 // Keep only observed startup and reliability data, never inferred channel counts.
 function serverStats(){return local('settings.reliability.'+show.id,{})}
 function logServer(ok){
+ if(avPref('memory')==='Off')return;
  const id=activeSource||preferredSource();
  if(!/^[a-z0-9_-]{1,48}$/i.test(id)||!frame||frame.measured&&ok||native())return;
  frame.measured=true;

@@ -24,16 +24,20 @@ if(typeof expansion!=='undefined'){
  }
  merge62(series,movies);feed62.guide.push(...guides);
 }
+let appliedFeed62='';
 function refresh62(data){
- if(!data?.series||!Array.isArray(data.movies))return;
- const today=day62();
+ if(frame||!Array.isArray(data?.series)||!Array.isArray(data.movies))return false;
+ const today=day62(),signature=JSON.stringify([today,data.series,data.movies]);
+ if(signature===appliedFeed62)return false;
  feed62.future=[];
  merge62(data.series,data.movies);
  for(const s of data.series)if(mapped(s))seriesIndex62.set(s.id,s);
  rebuildFranchises();
  feed62.air=data.series.filter(s=>s.airing>=today).sort((a,b)=>a.airing.localeCompare(b.airing));
  feed62.trending=data.movies.filter(s=>s.trending&&s.premiered<=today);
+ appliedFeed62=signature;
  invalidate();
+ return true;
 }
 function browseNew62(){
  const year=String(new Date().getFullYear()-1),today=day62();
@@ -41,7 +45,8 @@ function browseNew62(){
  const sort=(a,b)=>dates(b).localeCompare(dates(a))||(b.rating?.average||0)-(a.rating?.average||0);
  const fresh=pool=>pool.filter(s=>dates(s)>=year&&dates(s)<=today&&!hiddenTitle(s)).sort(sort);
  const tv=fresh(catalogue),movies=fresh(films);
- return [['New series',tv],['New releases',movies],['Trending this week',feed62.trending],['Airing soon',feed62.air],['Coming to cinemas',feed62.future]].filter(x=>x[1].length);
+ return [['New series',tv],['New releases',movies],['Trending this week',feed62.trending],['Airing soon',feed62.air],['Coming to cinemas',feed62.future]]
+  .map(([name,items])=>[name,items.filter(s=>!hiddenTitle(s))]).filter(x=>x[1].length);
 }
 const signals62=local('settings.taste62',{}), impressions62=local('settings.seen62',{});
 let rotation62=Number(read('settings.rotation62'))||0;
@@ -57,7 +62,8 @@ function tune62(s,what){
 function register62(s){
  const old=impressions62[s.id]||[0,0];
  if(Date.now()-old[1]<dayMs)return;
- impressions62[s.id]=[old[0]+1,Date.now()];
+ impressions62[s.id]=[Date.now()-old[1]<14*dayMs?old[0]+1:1,Date.now()];
+ return true;
 }
 const motifs62=[
  ['Organized crime',/mobster|mafia|gangster|organized crime|cartel|crime family|crime boss/],

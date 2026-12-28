@@ -137,6 +137,7 @@ function playbackDetails(){
   ['Buffered',buffered==null?unknown:buffered+' s ahead']);
  if(route622?.hd&&!direct&&!frame.alt)rows.push(['HD adjustment',route622.reduction?'1080p → 720p   ·   '+route622.reduction:'None']);
  if(!direct&&frame.firstMotion)rows.push(['Startup',((frame.firstMotion-started)/1000).toFixed(1)+' s']);
+ if(route622?.switches)rows.push(['Source changes',route622.switches+'   ·   '+route622.lastChange]);
  const stalled=playing&&confirmed&&!blocked&&Date.now()-lastMove>3000&&Date.now()-lastSeek>3000;
  rows.push(['Playback',blocked?'Blocked':!confirmed?'Starting':!playing?'Paused':stalled?'Waiting for video':'Playing']);
  return rows;

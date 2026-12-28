@@ -159,7 +159,8 @@ if(sessionStorage.key6)render()
 
 // Fetch only fixed public feeds. No household data, search terms or device IDs leave this service.
 async function catalogue(env){
- const date=offset=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10)
+ const now=Date.now()
+ const date=offset=>new Date(now+offset*86400000).toISOString().slice(0,10)
  async function get(url,headers={}){
   const c=new AbortController(),timer=setTimeout(()=>c.abort(),6500)
   try{
@@ -167,7 +168,8 @@ async function catalogue(env){
    return r.ok?await r.json():null
   }catch{return null}finally{clearTimeout(timer)}
  }
- const days=[-1,0,1,2,3]
+ // Prefer the nearest upcoming episode. Yesterday only fills gaps.
+ const days=[0,1,2,3,-1]
  const schedules=days.map(day=>get('https://api.tvmaze.com/schedule/web?date='+date(day)))
  const movies=env.TMDB_TOKEN?['trending/movie/week','discover/movie?sort_by=popularity.desc&include_adult=false&primary_release_date.gte='+date(-60)+'&primary_release_date.lte='+date(0),'discover/movie?sort_by=popularity.desc&include_adult=false&primary_release_date.gte='+date(1)+'&primary_release_date.lte='+date(60)].map(path=>get('https://api.themoviedb.org/3/'+path,{Authorization:'Bearer '+env.TMDB_TOKEN})):[]
  const pages=await Promise.all([...schedules,...movies])

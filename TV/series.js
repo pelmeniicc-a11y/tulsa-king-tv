@@ -134,6 +134,7 @@ function el(p,tag,txt,cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=txt;p.appendChild(e);return e;
 }
 function browse(reset=false,restore=false){
+ if(!frame&&window.SeriesCloud?.applyFeed)setTimeout(window.SeriesCloud.applyFeed,0);
  if(reset)heroButton=0;
  const prior=shelves[row],id=prior?.[1][col]?.id;
  mode='home';generation++;sheet.hidden=true;main.hidden=true;panel.hidden=false;
@@ -195,10 +196,10 @@ async function enter(s,quick=false){
  mode='guide';if(shelves[row]?.[0]==='New seasons & episodes'&&updates[s.id]?.latest){const fresh=episodes.findIndex(e=>idOf(e)===idOf(updates[s.id].latest));if(fresh>=0)index=fresh}openTitle();
 }
 let option=0,choices=[];
-function actions(n=0){
- mode='actions';sheet.className='drawer';sheet.hidden=false;sheet.textContent='';
+function actions(n=0,tuning=false){
+ mode=tuning?'tuning':'actions';sheet.className='drawer';sheet.hidden=false;sheet.textContent='';
  const ep=episodes[index];
- el(sheet,'b','MORE OPTIONS');
+ el(sheet,'b',tuning?'TUNE RECOMMENDATIONS':'MORE OPTIONS');
  el(sheet,'h4',show.movie?show.name:label(ep)+'   ·   '+ep[2]);
  choices=[];
  if(mapped(show))choices.push(['Start over',()=>launch(true)]);
@@ -210,9 +211,15 @@ function actions(n=0){
   ['CineSrc    ·    '+(servers().includes(read('server'))?read('server'):'Auto'),()=>{const ids=['',...servers()];save('server',ids[(ids.indexOf(read('server')||'')+1)%ids.length]);actions(option);if(ids.length===1)note('No additional servers available')}]);
  if(mapped(show))choices.push(['Provider    ·    '+providerName(),cycleProvider]);
  if(vault[show.id]?.played&&vault[show.id].next?.action!=='Watch again')choices.push([vault[show.id].dismissed?'Restore to Continue Watching':'Remove from Continue Watching',toggleContinue]);
+ if(tuning){
+  choices=[['Browse similar titles',moreLike]];
+  for(const [label,what] of [['Suggest more like this','more'],['Suggest fewer like this','less'],['Already seen · exclude from picks','seen'],['Hide for 30 days','hide'],['Clear adjustment','clear']]){
+   choices.push([label,()=>{tune62(show,what);acknowledge(label)}]);
+  }
+ }else if(samsung()&&!show.historyOnly)choices[choices.findIndex(x=>x[1]===moreLike)]=['Similar titles & recommendations',()=>actions(0,true)];
  option=Math.min(n,choices.length-1);
  choices.forEach(([txt],i)=>accessible(el(sheet,'div',txt,i===option?'active':''),txt,i===option));
- if(archive[show.movie])el(sheet,'small','Auto + Archive allows fallback on stalls, even without captions.');
+ if(!tuning&&archive[show.movie])el(sheet,'small','Auto + Archive allows fallback on stalls, even without captions.');
 }
 // Back at the root must never close the app on a repeated key event.
 let exitSelected=false;
@@ -245,6 +252,7 @@ function routeKey(k){
   if(mode==='home'&&multipleActive()&&heroButton){heroButton=0;focusOnly();return true}
   if(mode==='home'&&related){returnToTitle();return true}
   if(mode==='home'&&searchResults){cursor=39;keyboard();return true}
+  if(mode==='tuning'){actions(mapped(show)?3:2);return true}
   if(mode==='actions'){sheet.hidden=true;mode='guide';menu()}
   else if(mode==='nav'){mode='home';focusOnly()}
   else if(mode==='home'&&searchResults===null&&tab===5){switchTab(0);settings(8)}
@@ -254,8 +262,8 @@ function routeKey(k){
   return true;
  }
  if(mode==='loading')return true;
- if(mode==='actions'){
-  if(k===38||k===40)actions((option+(k===38?-1:1)+choices.length)%choices.length);
+ if(mode==='actions'||mode==='tuning'){
+  if(k===38||k===40)actions((option+(k===38?-1:1)+choices.length)%choices.length,mode==='tuning');
   if(k===13){sheet.hidden=true;mode='guide';retries=0;choices[option][1]();if(!frame&&mode==='guide')menu()}
   return true;
  }

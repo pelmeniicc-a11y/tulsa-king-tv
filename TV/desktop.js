@@ -44,7 +44,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  syncInfo.setAttribute('role','status');
  window.updateSyncBadge=status=>{
   updateLabel(syncInfo,status);
-  syncInfo.classList.toggle('syncWarning',/^(Offline|Pending|Access denied|Storage full)/.test(status));
+  syncInfo.classList.toggle('syncWarning',/^(Offline|Pending|Access denied|Storage full|Library too large|Invalid library)/.test(status));
  };
  window.updateSyncBadge(window.SeriesCloud?.status||'Connecting');
  search.placeholder='Search titles, people, themes…    ⌘F';search.type='search';search.setAttribute('aria-label','Search titles, people and themes');
