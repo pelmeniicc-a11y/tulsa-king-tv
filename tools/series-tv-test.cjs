@@ -199,3 +199,29 @@ run(`
 }
 `,'0');
 console.log('PASS calendar filtering, cleanup, language recovery and wait measurements');
+run(`
+{
+ const sample={id:999995,name:'Example',genres:['Crime']};
+ const empty={sources:[]};
+ feedback[sample.id]={show:sample,vote:-2};
+ assert(hiddenTitle(sample));
+ assert.equal(model62(empty,false).index.size,0);
+ feedback[sample.id].vote=-1;
+ assert(model62(empty,false).genres.get('Crime')<0);
+ delete feedback[sample.id];
+ const group=[1,2,3,4,5,6].map(id=>({id}));
+ const scores=new Map(group.map((s,i)=>[s.id,{s,score:10-.1*i,source:i<2?1:i+1,reason:i<3?'crime':'other'+i}]));
+ const result=firstScreen(group.slice(),scores);
+ assert.equal(result[0].id,1);assert.equal(result[1].id,4);
+ assert.equal(new Set(result.map(s=>s.id)).size,6);
+ assert.equal(firstScreen([group[0]],scores).length,1);
+ shelves=[['Top picks for you',[starter[0]]]];row=col=0;
+ ratings(starter[0]);assert.equal(ratingOptions()[6][0],'hide');
+ ratingIndex=6;ratingKey(13);
+ assert(hiddenTitle(starter[0]));assert(!feedback[starter[0].id]);
+ tab=5;shelves=shelvesForHome();row=shelves.findIndex(x=>x[0]==='Adjusted recommendations');
+ assert(row>=0);ratings(starter[0]);ratingIndex=7;ratingKey(13);
+ assert(!hiddenTitle(starter[0]));
+}
+`,'0');
+console.log('PASS title-only exclusions, negative inference, first screen and reversible TV controls');

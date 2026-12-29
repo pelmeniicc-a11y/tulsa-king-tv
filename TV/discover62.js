@@ -211,6 +211,8 @@ function model62(p,movie){
   if(!s||s.historyOnly)return;
   const source=(movie?filmIndex:seriesIndex62).get(s.id)||s;
   const vote=feedback[s.id]?.vote,preference=signals62[s.id]?.what;
+  // "Not interested" only excludes this title. Dislike and Less affect neighbours.
+  if(vote===-2&&preference!=='less')return;
   const same=!!source.movie===movie;
   let value=preference==='less'||vote<0?-1:preference==='more'?1.3:vote===2?1:vote===1?.79:Math.min(.83,n/13);
   const affinity=value;
@@ -219,7 +221,7 @@ function model62(p,movie){
   rows.set(s.id,{s:source,value,affinity});
  };
  for(const {s,n} of p.sources)push(s,n);
- for(const x of Object.values(feedback))if(x.vote<0)push(x.show,-10);
+ for(const x of Object.values(feedback))if(x.vote===-1)push(x.show,-10);
  for(const id of Object.keys(signals62))if(['more','less'].includes(signals62[id].what))push(filmIndex.get(id)||seriesIndex62.get(Number(id)),10);
  for(const source of rows.values()){
   const {s,value}=source;
@@ -236,7 +238,7 @@ function matchKeys62(s){
  ...(s.genres||[]).filter(g=>!['Drama','Comedy','Action','Family'].includes(g)).map(x=>'g'+x)])];
 }
 const seriesIndex62=new Map(catalogue.map(s=>[s.id,s]));
-function rank62(s,model,day){
+function rank62(s,model,day,entry){
  const {index,genres}=model;
  const sum=new Map(),why=new Map(),credited=new Set();
  for(const key of matchKeys62(s)){
@@ -252,7 +254,9 @@ function rank62(s,model,day){
     credited.add(hit);
    }
    const value=key[0]==='f'&&!!s.movie!==!!hit.s.movie ? hit.affinity*.55 : hit.value;
-   const weight=power*value*(mismatch?.32:1);
+   // Companion shows keep the franchise link but inherit less of a drama's score.
+   const companion=key[0]==='f'&&s.type==='Talk Show'&&hit.s.type!=='Talk Show';
+   const weight=power*value*(mismatch?.32:1)*(companion?.25:1);
    sum.set(hit,(sum.get(hit)||0)+weight);
    if(!why.has(hit)||why.get(hit).power<power)why.set(hit,{key,power});
   }
@@ -281,7 +285,8 @@ function rank62(s,model,day){
  const salt=Math.sin((parseInt(String(s.id).replace(/^m/,''))||0)*13.17+day*31+rotation62*97);
  if(anchor){
   const k=why.get(anchor).key;
-  const label=k[0]==='f'?'Same franchise':k[0]==='a'?'Shared cast · '+k.slice(1):k[0]==='c'?'Same creator · '+k.slice(1):k.slice(1);
+  const label=k.startsWith('fn')?'Related title':k[0]==='f'?'Same franchise':k[0]==='a'?'Shared cast · '+k.slice(1):k[0]==='c'?'Same creator · '+k.slice(1):k.slice(1);
+  if(entry){entry.source=anchor.s.id;entry.reason=k[0]==='f'?'franchise':k}
   evidence62.set(s.id,label+'  /  '+anchor.s.name);
  }
  return support+affinityBonus-incidental+best+.52*second+.27*third+negative+genre+quality+fresh-penalty-fatigue+salt*.17+(s.language==='English'||s.language==='en'?.35:0);

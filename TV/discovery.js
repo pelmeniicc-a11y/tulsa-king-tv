@@ -72,12 +72,37 @@ function scorePool(pool,p){
   if(!mapped(s)||p.seen.has(s.id)||hiddenTitle(s)||feedback[s.id]?.vote<0)continue;
   const tune=signals62[s.id];
   if(tune?.what==='seen'||tune?.what==='less'||tune?.until>Date.now()||s.premiered>today)continue;
-  scores.push({s,score:rank62(s,model,day)});
+  const entry={s};
+  entry.score=rank62(s,model,day,entry);
+  scores.push(entry);
 
  }
  return scores.sort((a,b)=>b.score-a.score);
 }
-function diverse(scores,limit=30,used=new Set()){
+// Reorder close alternatives in the existing short list. Never insert an unrelated pick.
+function firstScreen(items,scores){
+ const pool=items.slice(0,10).map(s=>{
+  return scores.get(s.id);
+ });
+ const sources=new Set(),counts=new Map();
+ for(let i=0;i<5&&pool.length;i++){
+  let best=-Infinity,at=0;
+  for(let n=0;n<pool.length;n++){
+   const {reason,source,score}=pool[n];
+   const repeats=counts.get(reason)||0;
+   const overlap=reason==='franchise'?Math.max(0,repeats-1)*.95:repeats*.85;
+   const adjusted=score-(sources.has(source)?1.35:0)-overlap;
+   if(adjusted>best){best=adjusted;at=n}
+  }
+  const pick=pool.splice(i===0?0:at,1)[0];
+  items[i]=pick.s;
+  if(pick.source)sources.add(pick.source);
+  if(pick.reason)counts.set(pick.reason,(counts.get(pick.reason)||0)+1);
+ }
+ pool.forEach(({s},i)=>items[5+i]=s);
+ return items;
+}
+function diverse(scores,limit=30,used=new Set(),personal=false){
  const selected=[],groups=new Set(),genres=new Map(),linked=new Set();
  const top=[];
  for(const x of scores){
@@ -85,9 +110,10 @@ function diverse(scores,limit=30,used=new Set()){
   const keys=franchiseKeys(x.s);
   if(keys.some(k=>linked.has(k)))continue;
   for(const key of keys)linked.add(key);
-  groups.add(family(x.s));top.push({s:x.s,score:x.score});
+  groups.add(family(x.s));top.push({...x});
   if(top.length>=140)break;
  }
+ const shortlist=personal?new Map():null;
  while(selected.length<limit&&top.length){
   let best=-Infinity,at=-1;
   for(let i=0;i<top.length;i++){
@@ -95,7 +121,8 @@ function diverse(scores,limit=30,used=new Set()){
    if(score>best){best=score;at=i}
   }
   if(at<0)break;
-  const s=top.splice(at,1)[0].s;
+  const pick=top.splice(at,1)[0],s=pick.s;
+  if(shortlist&&selected.length<10)shortlist.set(s.id,pick);
   used.add(s.id);selected.push(s);
   for(const g of s.genres||[]){
    const n=genres.get(g)||0,penalty=.72*(Math.sqrt(n+1)-Math.sqrt(n));
@@ -103,7 +130,7 @@ function diverse(scores,limit=30,used=new Set()){
    for(const x of top)if(x.s.genres?.includes(g))x.score-=penalty;
   }
  }
- return selected;
+ return shortlist?firstScreen(selected,shortlist):selected;
 }
 // Use the existing scores and evidence. Only consider recent, dated releases.
 function newForYou(tv,movies,used){
@@ -112,7 +139,7 @@ function newForYou(tv,movies,used){
   const date=s.release||s.premiered;
   return date?.length===10&&date>=cutoff&&date<=today&&evidence62.has(s.id);
  };
- return diverse([...tv.filter(recent),...movies.filter(recent)].sort((a,b)=>b.score-a.score),18,used);
+ return diverse([...tv.filter(recent),...movies.filter(recent)].sort((a,b)=>b.score-a.score),18,used,true);
 }
 function recommend(pool,all){return diverse(scorePool(pool,profile(all)))}
 function similar(anchor,p,used=new Set(),limit=24){
@@ -171,7 +198,7 @@ function shelvesForHome(){
   const series=pool.filter(x=>!x.movie&&!x.historyOnly&&!hiddenTitle(x)),fresh=series.filter(unseen);
   const p=profileCache=profile(all),used=new Set();
   const tv=scorePool(series,p),movies=scorePool(films,p);
-  const picks=diverse(tv,30,used),moviePicks=diverse(movies,30,used);
+  const picks=diverse(tv,30,used,true),moviePicks=diverse(movies,30,used);
   const newPicks=newForYou(tv,movies,used);
   const cinema=movieRows(all,moviePicks);
   const anchor=p.strong[0]?.s,personal=[];
@@ -198,7 +225,9 @@ function shelvesForHome(){
   const alphabet=series.slice().sort(byTitle);
   const genres=genreRows(alphabet);
   const library=[['My List',emptyItem('My List',list)]];
-  const history=[['My activity',[activityCard]],['On this TV',recent.map(x=>x.show)],['Removed from Continue Watching',recent.filter(x=>x.dismissed).map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Disliked',Object.values(feedback).filter(x=>x.vote===-1).map(x=>x.show)],['Unlinked Netflix titles',unique([...list,...Object.values(feedback).map(x=>x.show)]).filter(x=>x.historyOnly)],['Not interested',Object.values(feedback).filter(x=>x.vote===-2).map(x=>x.show)]];
+  const adjusted=Object.entries(signals62).filter(([,v])=>v.what!=='hide'||v.until>Date.now())
+   .map(([id])=>filmIndex.get(id)||seriesIndex62.get(Number(id))||vault[id]?.show).filter(Boolean);
+  const history=[['My activity',[activityCard]],['Adjusted recommendations',adjusted],['On this TV',recent.map(x=>x.show)],['Removed from Continue Watching',recent.filter(x=>x.dismissed).map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Disliked',Object.values(feedback).filter(x=>x.vote===-1).map(x=>x.show)],['Unlinked Netflix titles',unique([...list,...Object.values(feedback).map(x=>x.show)]).filter(x=>x.historyOnly)],['Not interested',Object.values(feedback).filter(x=>x.vote===-2).map(x=>x.show)]];
   const sections=[[...home,...genres,['All titles A–Z',alphabet]],cinema,
    [['New seasons & episodes',emptyItem('New',fresh)],['For you',picks],['Featured',series.slice(0,42)],...genres,['All series',alphabet]],library,[],history];
   collection={day:today,sections:sections.map(rows=>rows.filter(x=>x[1].length))};

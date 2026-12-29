@@ -286,6 +286,7 @@ function draw(){
  const [label,arr]=shelves[ri],at=ri===row?col:rememberedColumn(shelves[ri]);
  const band=el(panel,'div','','band'),head=el(band,'h4',label);
  if(related?.franchise)el(head,'small',[(at+1)+' / '+arr.length,at>=related.placed?'Off timeline':'',related.timeline?'↑ ↓  Switch order':''].filter(Boolean).join('   ·   '));
+ else if(label==='Adjusted recommendations')el(head,'small','Blue → Clear adjustment');
  else if(label==='Not interested')el(head,'small','Blue → Clear rating to restore');
  else if(tab===3)el(head,'small','Settings → History & ratings');
  else if(tab===0&&row===0&&!featured()&&searchResults===null)el(head,'small','OK to choose a title and start watching');

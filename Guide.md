@@ -1,6 +1,12 @@
-# Home Cinema for Samsung TV and macOS (6.5.0)
+# Home Cinema for Samsung TV and macOS (6.5.1)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Home Cinema 6.5.1
+
+**Top picks for you** highlights series. **New for you** includes recent series and films. Both keep the leading choice and look for different interests among close alternatives in the first ten. Companion talk shows receive less credit for sharing a franchise with a scripted series. Movie picks keep their existing ordering rules.
+
+**Not interested** hides that title. **Dislike** and **Suggest fewer like this** also influence similar picks. On Samsung press Blue on a recommendation to rate, adjust or hide it for 30 days. Open History & ratings → Adjusted recommendations to clear a preference, or Not interested to clear a rating. On Mac right-click a card to make or clear an adjustment. A Mac card must be at least 70% visible for 1.8 seconds to count toward repetition control.
 
 ## Home Cinema 6.5.0
 

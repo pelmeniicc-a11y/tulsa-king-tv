@@ -177,7 +177,15 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  }
  window.addEventListener('pagehide',()=>save('settings.seen62',JSON.stringify(impressions62)));
  const observe=new IntersectionObserver(entries=>{
-  for(const e of entries)if(e.isIntersecting&&e.target.dataset.title)register62({id:e.target.dataset.title})
+  for(const e of entries){
+   const card=e.target;
+   clearTimeout(card.impressionTimer);
+   if(e.intersectionRatio<.7||!card.dataset.title)continue;
+   card.impressionTimer=setTimeout(()=>{
+    if(card.isConnected&&!document.hidden&&!popup&&sheet.hidden&&mode==='home'&&!frame)
+     register62({id:card.dataset.title});
+   },1800);
+  }
  },{threshold:.7});
  function rail(title,items,grid=false,linked=false){
   if(!items?.length)return;

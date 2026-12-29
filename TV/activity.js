@@ -20,16 +20,25 @@ function ratings(s,guide=false){
  ratingIndex=Math.max(0,votes.findIndex(x=>x[0]===feedback[s.id]?.vote));
  mode='ratings';paintRatings();
 }
+function ratingOptions(){
+ if(ratingFromGuide||!samsung()||!(shelves[row]?.[0]==='Adjusted recommendations'||recommendationShelf(shelves[row]?.[0]||'')))return votes;
+ return [...votes,['less','Suggest fewer like this'],['hide','Hide for 30 days'],['clear','Clear adjustment']];
+}
 function paintRatings(){
  sheet.hidden=false;sheet.className='drawer rating';sheet.textContent='';
  el(sheet,'b','YOUR RATING');el(sheet,'h4',ratingTarget.name);
- votes.forEach(([vote,name],i)=>accessible(el(sheet,'div',name+(feedback[ratingTarget.id]?.vote===vote?'   ✓':''),i===ratingIndex?'active':''),name,i===ratingIndex));
- el(sheet,'small','Not interested hides this title from discovery. You can still find it in History & ratings and Search.');
+ ratingOptions().forEach(([vote,name],i)=>accessible(el(sheet,'div',name+(feedback[ratingTarget.id]?.vote===vote?'   ✓':''),i===ratingIndex?'active':''),name,i===ratingIndex));
+ el(sheet,'small','Not interested hides only this title. Dislike also affects similar picks.');
 }
 function ratingKey(k){
- if([38,40].includes(k)){ratingIndex=(ratingIndex+(k===38?-1:1)+votes.length)%votes.length;return paintRatings()}
+ const options=ratingOptions();
+ if([38,40].includes(k)){ratingIndex=(ratingIndex+(k===38?-1:1)+options.length)%options.length;return paintRatings()}
  if(![13,27,10009].includes(k))return;
- if(k===13)rate(ratingTarget,votes[ratingIndex][0]);else lastBack=performance.now();
+ if(k===13){
+  const [value,name]=options[ratingIndex];
+  if(typeof value==='number')rate(ratingTarget,value);
+  else {tune62(ratingTarget,value);acknowledge(name)}
+ }else lastBack=performance.now();
  sheet.hidden=true;
  if(ratingFromGuide){mode='guide';menu()}else browse();
 }
