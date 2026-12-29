@@ -67,8 +67,27 @@ function checkTVFlow(now){
  if(flow.steady>=30000&&!frame.logged622)outcome622(true);
  return flow.loss>=8000;
 }
+// Count sustained interruptions only during active playback on this source.
+function measureSession(now){
+ const prior=frame.sample65;
+ frame.sample65={at:now,pos:time};
+ if(!prior||now-prior.at>2500||!playing||!confirmed||frame.intentionalPause||frame.rift||
+    now-lastSeek<3000||now<frame.seekingUntil||time<prior.pos||time-prior.pos>4){
+  frame.wait65=0;return;
+ }
+ if(time>prior.pos){
+  if(!frame.firstMotion)frame.firstMotion=now;
+  frame.wait65=0;return;
+ }
+ frame.wait65=(frame.wait65||0)+now-prior.at;
+ if(frame.wait65>=3000&&!prior.waiting){
+  frame.stalls65=(frame.stalls65||0)+1;
+ }
+ frame.sample65.waiting=frame.wait65>=3000;
+}
 function checkProgress(){
  if(!frame||document.hidden&&!frame.opera||!navigator.onLine||blocked)return;
+ measureSession(Date.now());
  if(frame.intentionalPause)return;
  const autoTV=route622?.selected==='Auto'&&samsung();
  const smart=!!route622?.hd&&!frame.alt;

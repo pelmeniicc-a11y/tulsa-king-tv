@@ -265,6 +265,12 @@ function rank62(s,model,day){
  }
  const matches=(s.genres||[]).map(g=>genres.get(g)||0);
  const genre=Math.log1p(Math.max(0,...matches))*.26;
+ // Give corroborated matches and deliberate choices more weight than incidental overlap.
+ const link=anchor&&why.get(anchor).key[0];
+ const explicit=anchor&&(feedback[anchor.s.id]?.vote===2||signals62[anchor.s.id]?.what==='more');
+ const support=best>0&&second>.45?Math.min(.55,second*.18):0;
+ const affinityBonus=explicit&&link!=='a'&&link!=='g'?Math.min(.75,best*.16):0;
+ const incidental=link==='a'&&!second ? .5 : 0;
  const qualityFloor=anchor&&why.get(anchor).key[0]==='f'?6:0;
  const quality=((Math.max(qualityFloor,Math.min(8.9,s.rating?.average||6.25)))-7)*.91+(s.weight>=90?.32:0)-(s.weight<75?.78:0);
  const age=new Date().getFullYear()-Number(s.premiered?.slice(0,4)||1990);
@@ -278,5 +284,5 @@ function rank62(s,model,day){
   const label=k[0]==='f'?'Same franchise':k[0]==='a'?'Shared cast · '+k.slice(1):k[0]==='c'?'Same creator · '+k.slice(1):k.slice(1);
   evidence62.set(s.id,label+'  /  '+anchor.s.name);
  }
- return best+.52*second+.27*third+negative+genre+quality+fresh-penalty-fatigue+salt*.17+(s.language==='English'||s.language==='en'?.35:0);
+ return support+affinityBonus-incidental+best+.52*second+.27*third+negative+genre+quality+fresh-penalty-fatigue+salt*.17+(s.language==='English'||s.language==='en'?.35:0);
 }

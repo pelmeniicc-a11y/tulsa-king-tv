@@ -37,7 +37,7 @@ function samsungDirect(pos){
  function captions(){
   caption.hidden=true;
   if(textTrack&&avPref('captions')==='English'){
-   try{api.setSelectTrack('TEXT',textTrack.index);return true}catch{}
+   try{api.setSelectTrack('TEXT',textTrack.index);plane.captionRequested=true;return true}catch{}
   }
   return false;
  }
@@ -79,10 +79,15 @@ function samsungDirect(pos){
    api.play();
    if(selected&&current()?.id!==selected.id)api.setSelectTrack('AUDIO',selected.id);
    captions();
+   let attempts=0;
    function verify(){
     if(!live())return;
     const active=current();
-    if(selected&&(!active||active.id!==selected.id||active.language&&!englishTrack(active)))return fallback();
+    if(selected&&(!active||active.id!==selected.id||active.language&&!englishTrack(active))){
+     if(++attempts>2)return fallback();
+     try{api.setSelectTrack('AUDIO',selected.id)}catch{return fallback()}
+     return setTimeout(verify,450);
+    }
     try{if(!muted)api.enableAudioStream()}catch{return fallback()}
     armed=true;ready=true;playing=true;lastMove=Date.now();note('');playerState(false);
    }
@@ -97,7 +102,7 @@ function samsungDirect(pos){
    onerror:fallback,
    onsubtitlechange(ms,text){
     if(!live()||!textTrack||avPref('captions')!=='English')return;
-    caption.textContent=String(text).replace(/<[^>]*>/g,'');caption.hidden=false;
+    plane.captionSeen=true;caption.textContent=String(text).replace(/<[^>]*>/g,'');caption.hidden=false;
     clearTimeout(subtitleTimer);subtitleTimer=setTimeout(()=>caption.hidden=true,ms);
    },
    oncurrentplaytime(ms){

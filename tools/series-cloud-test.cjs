@@ -57,3 +57,9 @@ function client(){
  }
  console.log('PASS offline recovery, two-way merge, stale conflicts, playback deferral, settings isolation');
 })().catch(err=>{console.error(err);process.exitCode=1});
+const merge=require('../TV/sync.js');
+const taste='settings.taste62';
+const a={1:{what:'more',until:0}},b={m2:{what:'less',until:0}};
+const together=merge({}, {[taste]:JSON.stringify(a)}, {[taste]:JSON.stringify(b)});
+assert.deepEqual(JSON.parse(together[taste]),{...a,...b});
+assert.equal(merge(together,{[taste]:'{}'},together)[taste],'{}');

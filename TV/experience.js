@@ -96,8 +96,8 @@ function cardProgress(s){
  const completed=x?.action==='Watch again'&&!pos;
  return {key,pos,length,completed,ratio:length&&pos?Math.min(99,100*pos/length):completed?100:0};
 }
-function toggleContinue(){
- const v=vault[show.id];if(!v)return;
+function toggleContinue(target=show){
+ const v=vault[target.id];if(!v)return;
  v.dismissed=!v.dismissed;invalidate();
  if(save('library.v1',JSON.stringify(vault)))acknowledge(v.dismissed?'Removed from Continue Watching':'Restored to Continue Watching');
  else v.dismissed=!v.dismissed;

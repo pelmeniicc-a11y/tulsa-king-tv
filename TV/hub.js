@@ -29,6 +29,34 @@ function movieRows(all,picks){
  const pool=unique([...films,...extra.filter(x=>x.show.movie).map(x=>x.show)]).filter(x=>!hiddenTitle(x));
  return [['Movie picks',picks],['Archive classics',films.filter(s=>archive[s.movie]&&!hiddenTitle(s))],['Classic trailers',pool.filter(s=>trailers[s.movie])],['Recently released',pool.filter(s=>s.premiered>='2024')],...genreRows(pool),['All films',pool.slice().sort(byTitle)]].filter(x=>x[1].length);
 }
+// Build a small calendar from the shared schedule and already fetched episode metadata.
+function calendar65(){
+ const today=day62(),byId=new Map();
+ function add(s,date,episode){
+  if(!date||date<today||hiddenTitle(s)||vault[s.id]?.dismissed||feedback[s.id]?.vote<0)return;
+  if(!vault[s.id]?.played&&!vault[s.id]?.saved&&!imported[s.id]&&!(feedback[s.id]?.vote>0))return;
+  const [season,num]=episode||[];
+  if(!season||!num||read('maze:'+s.id+':watched-'+season+'-'+num)==='1')return;
+  if(byId.has(s.id)&&byId.get(s.id).airing<=date)return;
+  const when=date===today?'Today':date.slice(5);
+  byId.set(s.id,{...s,airing:date,calendarLabel:when+'   ·   S'+season+' E'+num});
+ }
+ for(const s of feed62.air)add(s,s.airing,s.episode);
+ for(const [id,x] of Object.entries(updates)){
+  const s=vault[id]?.show||seriesIndex62.get(Number(id));
+  if(s&&x.upcoming)add(s,x.upcoming[0],x.upcoming.slice(1));
+ }
+ return [...byId.values()].sort((a,b)=>a.airing.localeCompare(b.airing));
+}
+function notifyEpisodes(){
+ if(frame||document.hidden||mode!=='home'||tab!==0||!sheet.hidden||searchResults!==null)return;
+ const today=day62();
+ if(read('settings.releaseNotice')===today)return;
+ const titles=calendar65().filter(s=>s.airing===today);
+ if(!titles.length)return;
+ note('Airing today · '+titles[0].name+(titles.length>1?' + '+(titles.length-1)+' more':''),5000);
+ save('settings.releaseNotice',today);
+}
 function unseen(s){
  const recent=updates[s.id]?.latest;
  if(!recent||s.movie)return false;
@@ -56,7 +84,8 @@ async function refresh(force=false){
     const added=rows.filter(e=>e[0]>4);
     if(added.length)cache(s.id,tulsaEpisodes.concat(added));
    }else if(rows.length<300)cache(s.id,rows);
-   updates[s.id]={at:Date.now(),latest:rows[rows.length-1],cast:(data.cast||[]).slice(0,6).map(x=>x.person.name),creators:(data.crew||[]).filter(x=>x.type==='Creator').map(x=>x.person.name)};
+   const next=data.episodes.find(e=>e.number>0&&e.season>0&&e.airdate&&Date.parse(e.airstamp||e.airdate)>Date.now());
+   updates[s.id]={at:Date.now(),upcoming:next?[next.airdate,next.season,next.number]:null,latest:rows[rows.length-1],cast:(data.cast||[]).slice(0,6).map(x=>x.person.name),creators:(data.crew||[]).filter(x=>x.type==='Creator').map(x=>x.person.name)};
    save('updates.v1',JSON.stringify(updates));tagCache.delete(s.id);changed++;
   }catch{if(Date.now()<waitUntil)break}
   await new Promise(resolve=>setTimeout(resolve,900));
@@ -64,11 +93,13 @@ async function refresh(force=false){
  checking=false;cinemaKey=null;
  if(changed)invalidate();
  if(mode==='home'&&!frame&&searchResults===null&&row===0)browse();
+ if(!force)notifyEpisodes();
  if(force)note('Checked '+changed+' of '+targets.length+' shows');
 }
 const navItems=['Home','Movies','Series','Library','Search','Settings'];
 function poster(s){if(s.movie&&(landscapes[s.movie]?.[1]||s.posterPath))return artURL(landscapes[s.movie]?.[1]||s.posterPath,"w342");return s.movie?(/^https:\/\/upload\.wikimedia\.org\//.test(s.poster)?s.poster:''):covers.has(s.id)?'covers/'+s.id+'.jpg':s.image?.medium?photo(s.image.medium):''}
 function describe(s){
+ if(s.calendarLabel)return s.calendarLabel;
  const v=vault[s.id],imp=imported[s.id],f=filmHistory.get(s.id);
  if(s.historyOnly&&s.id.startsWith('nf'))return 'Netflix · Unlinked';
  if(v?.next)return v.next.action+'   '+v.next.where;
@@ -155,6 +186,7 @@ function shelfCard(line,x,chosen,label){
  const caption=el(card,'div','','caption');
  el(caption,'strong',x.name,x.name.length>22?'compact':'');
  if(chosen&&recommendationShelf(label)&&reason(x))el(caption,'small',reason(x),'match');
+ if(x.calendarLabel)el(caption,'small',x.calendarLabel);
  if(label==='New seasons & episodes'&&latest)el(caption,'small','S'+latest[0]+' E'+latest[1]);
  if(p.ratio)el(el(card,'div','','cardMeter'),'span','').style.width=p.ratio+'%';
  if(saved(x.id))el(card,'span','✓','savedBadge');
@@ -308,10 +340,18 @@ function forceEnglish(video){
  // The three Archive films have a single original soundtrack when unlabelled.
  const original=tracks.length===1&&!tracks[0].language&&archive[show.movie]&&!(Number(tracks[0].channels)<=2&&avPref('stereo')==='Off');
  if(audio)tracks.forEach(({raw:t})=>{if(t.enabled!==(t===audio))t.enabled=t===audio});
- else if(tracks.length&&!original){video.muted=true;video.pause();blocked=true;note('No compatible English audio · Back for provider options',0)}
+ else if(tracks.length&&!original){
+  video.muted=true;
+  if(!blocked)video.waitingEnglish=true;
+  blocked=true;video.pause();note('Waiting for English audio · Back for provider options',0);
+ }
  const subs=Array.from(video.textTracks||[]).filter(t=>['captions','subtitles'].includes(t.kind));
  const captions=avPref('captions')==='English'&&subs.find(englishTrack);
  subs.forEach(t=>{const target=t===captions?'showing':'disabled';if(t.mode!==target)t.mode=target});
+ if(audio&&video.waitingEnglish&&frame===video){
+  video.waitingEnglish=false;blocked=false;video.muted=muted;note('');
+  video.play().catch(()=>note('Press OK to play'));
+ }
  return {audio,captions};
 }
 function direct(pos,htmlOnly=false){
@@ -324,7 +364,14 @@ function direct(pos,htmlOnly=false){
  }
  const on=(k,fn)=>video.addEventListener(k,()=>{if(frame===video)fn()});
  for(const tracks of [video.audioTracks,video.textTracks]){
-  tracks?.addEventListener?.('addtrack',()=>{if(frame===video&&video.readyState>=1)forceEnglish(video)});
+  const recheck=()=>{
+   if(frame!==video||video.readyState<1||blocked&&!video.waitingEnglish)return;
+   clearTimeout(video.languageTimer);
+   video.languageTimer=setTimeout(()=>{
+    if(frame===video&&(!blocked||video.waitingEnglish))forceEnglish(video);
+   },120);
+  };
+  for(const event of ['addtrack','removetrack','change'])tracks?.addEventListener?.(event,recheck);
  }
  on('loadedmetadata',()=>{
   duration=video.duration;ready=true;
@@ -388,13 +435,24 @@ async function backup(key){
  return item;
 }
 let setting=0,confirmRestore='',busy=false;
+function storageSummary(){
+ try{
+  let size=0;
+  for(const k of Object.keys(localStorage))size+=2*(k.length+(localStorage.getItem(k)||'').length);
+  return '~'+(size/1048576).toFixed(1)+' MB local';
+ }catch{return 'Storage unavailable'}
+}
 function settings(n=8){
  sheet.className='cloudSettings';
  stopPreview();
- mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','SETTINGS');
+ mode='settings';setting=n;sheet.hidden=false;sheet.textContent='';el(sheet,'b','SETTINGS   ·   '+storageSummary());
  const items=['Refresh seasons & episodes','Save private backup','Restore manual backup','Restore daily backup','Undo last restore','Automatic previews    ·    '+(previewsOn()?'On':'Off'),'Appearance & Playback','Clear recent searches','History & ratings','Cloud sync   ·   '+(window.SeriesCloud?.status||'Offline'),'Audio & Video','Back'];
  items.forEach((t,i)=>accessible(el(sheet,'div',i===n&&confirmRestore?'Press OK again to replace current progress':t,i===n?'active':''),t,i===n));
- el(sheet,'small','TVmaze · Wikipedia · TMDB   /   Backups stay on this device. Uninstalling or clearing app storage can remove them. A restore replaces current viewing data.');
+ const health=el(sheet,'small','Checking local backup…');
+ if(!busy)transact('daily').then(x=>{
+  health.textContent=(x?.date?'Daily backup · '+new Date(x.date).toLocaleDateString():'No daily backup yet')+'   /   '+Object.keys(vault).length+' titles · '+Object.keys(feedback).length+' ratings. Restoring replaces progress.';
+ }).catch(()=>health.textContent='Backup storage unavailable. Export from the Mac cloud dashboard.');
+ else health.textContent='Backups stay on this device. Restoring replaces progress.';
 }
 async function settingsKey(k){
  if(busy)return;

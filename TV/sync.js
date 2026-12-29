@@ -15,7 +15,7 @@ function mergeSeries(base,local,remote){
  }
  const result={};
  for(const k of new Set([...Object.keys(remote),...Object.keys(local)])){
-  const depth=k==='library.v1'?2:['activity.v1','feedback.v1','netflix.v1'].includes(k)?1:0;
+  const depth=k==='library.v1'?2:['activity.v1','feedback.v1','netflix.v1','settings.taste62'].includes(k)?1:0;
   const parse=x=>depth&&x?JSON.parse(x):x;
   // Keep the original bytes for unchanged JSON maps. Reformatting looks like a new edit.
   if(local[k]===base[k]||local[k]===remote[k]){
@@ -35,7 +35,7 @@ if(typeof module!=='undefined')module.exports=mergeSeries;
 else window.SeriesCloud=(()=>{
  const endpoint='https://series.example.invalid/api';
  const store=localStorage,tokenKey='cloud.device',baseKey='cloud.baseline';
- const allowed=k=>durable(k)&&! /^(migration|settings|quality|auto)/.test(k);
+ const allowed=k=>k==='settings.taste62'||durable(k)&&! /^(migration|settings|quality|auto)/.test(k);
  const capture=()=>Object.fromEntries(Object.keys(store).filter(allowed).map(k=>[k,store.getItem(k)]));
  const same=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
  let status=store[tokenKey]?'Connecting':'Unpaired',running=false,again=false;
@@ -68,8 +68,10 @@ else window.SeriesCloud=(()=>{
   try{
    const base=JSON.parse(store.getItem(baseKey)||'null'),local=capture();
    const dirty=base&&!same(base.data,local);
-   const res=await request({op:'sync',rev:base?.rev||0,data:dirty?local:undefined});
-   if(res.accepted)store.setItem(baseKey,JSON.stringify({rev:res.rev,data:local}));
+   // Read once on upgrade even if a legacy client already acknowledged this revision.
+   const upgrade=base&&!base.taste;
+   const res=await request({op:'sync',taste:true,rev:upgrade?0:base?.rev||0,data:dirty&&!upgrade?local:undefined});
+   if(res.accepted)store.setItem(baseKey,JSON.stringify({rev:res.rev,data:local,taste:true}));
    else if(res.data){
     if(!base&&res.data['library.v1']==='{}'){status='Waiting for library';return}
     if(!base&&Object.keys(local).length&&!same(local,res.data)){
@@ -81,7 +83,7 @@ else window.SeriesCloud=(()=>{
     if(change&&(frame||!['home','settings','nav'].includes(mode))){status='Pending · return Home';return}
     try{
      if(change)replace(local,next);
-     store.setItem(baseKey,JSON.stringify(res));
+     store.setItem(baseKey,JSON.stringify({...res,taste:true}));
     }catch(err){if(change)replace(capture(),local);throw err}
     if(change){location.reload();return}
     if(!same(next,res.data))again=true;
@@ -105,7 +107,10 @@ else window.SeriesCloud=(()=>{
   if(!pendingFeed||frame||document.hidden||mode!=='home'||searchResults!==null||genreFilter)return;
   const data=pendingFeed;
   pendingFeed=null;
-  if(refresh62(data)&&!window.desk62)browse();
+  if(refresh62(data)){
+   if(!window.desk62||window.desk62.canRefresh?.())browse();
+   notifyEpisodes();
+  }
  }
  async function refreshFeed(){
   if(!store[tokenKey])return;

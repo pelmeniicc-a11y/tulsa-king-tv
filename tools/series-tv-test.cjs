@@ -176,3 +176,26 @@ assert.equal(newForYou(picks,[],new Set([2])).map(s=>s.id).join(), '1');
 actions();actions(choices.findIndex(x=>x[0].startsWith('Similar titles')));
 routeKey(13);assert.equal(mode,'tuning');routeKey(40);assert.equal(option,1);
 `,'0');
+run(`
+{
+ const sample={name:'Sample',id:912345,airing:day62(),episode:[3,2]};
+ feed62.air=[sample];assert(!calendar65().length);
+ vault[sample.id]={show:sample,saved:true,played:1};
+ assert.equal(calendar65()[0].calendarLabel,'Today   ·   S3 E2');
+ toggleContinue(sample);assert(!calendar65().length);toggleContinue(sample);
+ save('maze:'+sample.id+':watched-3-2','1');assert(!calendar65().length);
+ assert.match(storageSummary(),/MB local/);
+ const video={audioTracks:[{language:'es',enabled:true}],textTracks:[{kind:'subtitles',language:'en',mode:'disabled'}],pause(){},play(){return Promise.resolve()}};
+ frame=video;forceEnglish(video);assert(blocked&&video.muted);
+ video.audioTracks.push({language:'en',enabled:false});forceEnglish(video);
+ assert(!blocked&&video.audioTracks[1].enabled&&!video.audioTracks[0].enabled);
+ assert.equal(video.textTracks[0].mode,'showing');
+ confirmed=playing=true;lastSeek=-Infinity;time=10;
+ for(let i=0;i<6;i++)measureSession(i*1000);
+ assert.equal(frame.stalls65,1);
+ playing=false;measureSession(6000);playing=true;lastSeek=7000;
+ for(let i=7;i<=10;i++)measureSession(i*1000);
+ assert.equal(frame.stalls65,1);
+}
+`,'0');
+console.log('PASS calendar filtering, cleanup, language recovery and wait measurements');

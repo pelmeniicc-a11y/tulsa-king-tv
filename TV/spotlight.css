@@ -97,6 +97,8 @@ main:before{background:linear-gradient(0deg,#040b18 4%,#061123bb 32%,transparent
 .still .resumeRow .chosen{transform:none}
 
 #browse header .syncBadge{display:block;color:#ffdc95;font:600 19px/1.1 Arial,sans-serif;letter-spacing:0}
+.streamInfo dl{grid-gap:10px 12px}
+.streamInfo dd{font-variant-numeric:tabular-nums}
 .streamInfo dd.unreported{font-weight:400;color:#cbd4df}
 .contrast .streamInfo dd.unreported{color:#fff}
 html:not(.contrast) .chipRow>.chosen,html:not(.contrast) #sheet.preferences>div.active,html:not(.contrast) .emptyClear:focus-visible{outline:var(--tv-focus);outline-offset:0}

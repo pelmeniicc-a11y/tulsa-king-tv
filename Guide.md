@@ -1,10 +1,22 @@
-# Home Cinema for Samsung TV and macOS (6.4.0)
+# Home Cinema for Samsung TV and macOS (6.5.0)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
 
+## Home Cinema 6.5.0
+
+**Your release calendar** appears on Home when there are upcoming episodes for series you follow, and under **New & upcoming** on Mac. Dates use month-day. The app combines the schedule feed with episode guides already fetched for your library. A brief in-app notice on Home highlights shows airing today, at most once per UTC day. Dates depend on guide coverage and do not guarantee playback availability.
+
+**Continue watching** supports removal without clearing progress. Right-click a title on Mac or use More on TV. To bring it back, open History, find **Removed from Continue Watching**, then choose Restore to Continue Watching.
+
+Paired 6.5 devices share recommendation adjustments by title. Browsing impressions and playback settings stay local. Ranking gives more weight to matches supported by several favourites and less to a single cast overlap. Deploy the matching Cloud worker before updating clients. It retains adjustments when 6.4 clients sync viewing data.
+
+**Storage & backups** shows an estimate of localStorage usage, the daily backup date when available and library totals. For a portable copy, choose **Cloud dashboard** in Mac Settings and export a backup. Keep exported files private.
+
+Playback info shows sustained waits of at least three seconds when the player reports regular progress. Counts apply to the current source and exclude pauses and seeks. Direct players recheck language selection. The Mac VidRift window retries English audio selection after a reset. Embedded providers may withhold track details. A reported selection cannot confirm audible dialogue or caption rendering.
+
 ## Home Cinema 6.4.0
 
-**New for you** combines recent movies and series with a personal match from the past 180 days. It skips titles already in the main picks. On Samsung, open **More options → Similar titles & recommendations** to browse related titles or adjust suggestions on this device. Choosing **Already seen** here only changes recommendations. Use **Mark watched** to update history.
+**New for you** combines recent movies and series with a personal match from the past 180 days. It skips titles already in the main picks. On Samsung, open **More options → Similar titles & recommendations** to browse related titles or adjust suggestions. Choosing **Already seen** here only changes recommendations. Use **Mark watched** to update history.
 
 Turning off **Remember track & server** ignores automatic server history and stops recording new outcomes. Manual server choices still apply. Catalogue updates wait for browsing to resume before rebuilding franchise links.
 

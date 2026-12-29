@@ -187,7 +187,7 @@ function shelvesForHome(){
    ...extra.filter(x=>x.show.movie&&!vault[x.show.id]?.played).map(x=>x.show)]).filter(s=>!(feedback[s.id]?.vote<0));
   const active=recent.filter(x=>!x.dismissed&&x.next?.action!=='Watch again').map(x=>x.show);
   const home=[['Continue watching',active],[p.sources.length?'Top picks for you':'Top rated series',picks],['New for you',newPicks],
-   ['New seasons & episodes',fresh],['Browse by genre',genreChips()],...browseNew62(),
+   ['New seasons & episodes',fresh],['Your release calendar',calendar65()],['Browse by genre',genreChips()],...browseNew62(),
    ...personal.slice(0,1),['Movie picks',moviePicks],...personal.slice(1),
    ['Hidden gems',diverse(ranked.filter(x=>x.s.rating?.average>=7&&x.s.rating.average<8.2),18,used)],
    ['Something different',diverse([...tv,...movies].filter(x=>!features(x.s).some(k=>favourites.has(k))).sort((a,b)=>b.score-a.score),16,used)],
@@ -198,7 +198,7 @@ function shelvesForHome(){
   const alphabet=series.slice().sort(byTitle);
   const genres=genreRows(alphabet);
   const library=[['My List',emptyItem('My List',list)]];
-  const history=[['My activity',[activityCard]],['On this TV',recent.map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Disliked',Object.values(feedback).filter(x=>x.vote===-1).map(x=>x.show)],['Unlinked Netflix titles',unique([...list,...Object.values(feedback).map(x=>x.show)]).filter(x=>x.historyOnly)],['Not interested',Object.values(feedback).filter(x=>x.vote===-2).map(x=>x.show)]];
+  const history=[['My activity',[activityCard]],['On this TV',recent.map(x=>x.show)],['Removed from Continue Watching',recent.filter(x=>x.dismissed).map(x=>x.show)],['Netflix series',historyShows.map(x=>x.show)],['Netflix films & other entries',extra.map(x=>x.show)],['Liked',Object.values(feedback).filter(x=>x.vote>0).map(x=>x.show)],['Disliked',Object.values(feedback).filter(x=>x.vote===-1).map(x=>x.show)],['Unlinked Netflix titles',unique([...list,...Object.values(feedback).map(x=>x.show)]).filter(x=>x.historyOnly)],['Not interested',Object.values(feedback).filter(x=>x.vote===-2).map(x=>x.show)]];
   const sections=[[...home,...genres,['All titles A–Z',alphabet]],cinema,
    [['New seasons & episodes',emptyItem('New',fresh)],['For you',picks],['Featured',series.slice(0,42)],...genres,['All series',alphabet]],library,[],history];
   collection={day:today,sections:sections.map(rows=>rows.filter(x=>x[1].length))};

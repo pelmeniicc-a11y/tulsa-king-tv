@@ -83,7 +83,7 @@ function start(data){
  url.search=new URLSearchParams({autonext:data.autonext?'1':'0',sub:'en',exit:'1',...(socket?{}:{fs:'parent'}),hide:'episodes,pausecard',muted:data.muted?'1':'0'});
  player.onload=boot;player.src=url.href;
 }
-let launched=false,languageKey='',lastReport=0,gaps=0;
+let launched=false,lastReport=0,gaps=0;
 // Reconcile the current language with the most recent track list. A requested
 // language is not proof that the server accepted or loaded it.
 const cc=document.querySelector('#cc');
@@ -91,6 +91,7 @@ let ccState=null,ccTimer=0,ccAttempts=0,ccKey='',ccOff=false,ccConfirmed=false;
 function englishRank(track){
  const value=String(track?.value??'').trim(),label=String(track?.label??'').trim();
  if(!value||/^off$/i.test(value))return 0;
+ if(label&&/^(?:Russian|French|Spanish|German|Italian|Portuguese|Japanese|Chinese)\b/i.test(label))return 0;
  const name=/^(?:English|en|eng)\b/i.test(label);
  const code=/^(?:en|eng)(?:$|[-_. :])/i.test(value);
  if(!name&&!code)return 0;
@@ -110,7 +111,7 @@ function reconcileCC(m){
  const key=JSON.stringify([server,m.source,english.map(t=>t.value)]);
  if(ccKey!==key){ccKey=key;ccAttempts=0;clearTimeout(ccTimer);ccTimer=0}
  if(ccOff)return ccStatus('CC off');
- const enabled=!!selected||englishRank({value:m.subtitle})>0;
+ const enabled=!!selected||(!list.length&&englishRank({value:m.subtitle})>0);
  if(enabled){
   ccConfirmed=true;ccAttempts=0;clearTimeout(ccTimer);ccTimer=0;
   ccStatus('CC English');
@@ -139,6 +140,24 @@ cc.onclick=()=>{
  send('get-state');wake();
 };
 
+let audioKey='',audioAttempts=0,audioRetry=0;
+function reconcileAudio(m){
+ const list=Array.isArray(m.audios)?m.audios:[];
+ const english=list.filter(t=>t&&t.value!=null&&/^(english|eng|en)\b/i.test(t.label||t.value));
+ const selected=english.find(t=>String(t.value)===String(m.audio));
+ const en=english.find(t=>!/commentary|description/i.test(t.label))||english[0];
+ const key=JSON.stringify([server,m.source,en?.value]);
+ if(audioKey!==key||selected){
+  clearTimeout(audioRetry);audioRetry=audioAttempts=0;audioKey=key;
+ }
+ audio=selected?'English audio · player reported':!en?'English audio unverified':
+  audioAttempts>=4?'Audio unconfirmed · try another source':'Selecting English audio…';
+ if(!en||selected||audioRetry||audioAttempts>=4||!(m.duration>0))return;
+ audioRetry=setTimeout(()=>{
+  audioRetry=0;audioAttempts++;
+  send('set',{audio:en.value});send('get-state');
+ },[100,700,1800,4000][audioAttempts]);
+}
 function selectable(list,key){return (list||[]).find(x=>String(x.value)===String(key))?.label||''}
 addEventListener('message',e=>{
  if(config?.cineURL){
@@ -174,10 +193,8 @@ addEventListener('message',e=>{
  if(name==='state'){
   server=String(m.server||'').slice(0,40);
   quality=selectable(m.qualities,m.quality);
-  audio=selectable(m.audios,m.audio);
+  reconcileAudio(m);
   reconcileCC(m);
-  const en=(m.audios||[]).find(t=>/^(english|eng|en)\b/i.test(t.label));
-  if(en&&languageKey!==server+en.value){languageKey=server+en.value;if(en.value!==m.audio)send('set',{audio:en.value})}
   if(!launched&&m.duration>0){launched=true;if(m.paused)send('play')}
   paint()
  }

@@ -32,7 +32,8 @@ async function api(req,env){
   if(now-device.seen>60000)await sql('UPDATE devices SET seen=? WHERE hash=?',now,digest).run()
   const raw=await req.text()
   if(raw.length>1500000)return json({},413)
-  const {op,type,id,rev,data,restore}=JSON.parse(raw)
+  const {op,type,id,rev,data,restore,taste}=JSON.parse(raw)
+  const legacy=!device.admin&&taste!==true
   if(device.admin){
     if(op==='ticket'&&[0,1,2].includes(type)){
       const ticket=random()
@@ -57,11 +58,19 @@ async function api(req,env){
     const library=JSON.parse(next['library.v1'])
     if(!library||typeof library!=='object'||Array.isArray(library)||!Object.keys(library).length||
       Object.values(library).some(item=>!item?.show)||typeof next['library.v1']!=='string'||!Object.keys(next).every(k=>
-      /^(library\.v1|activity\.v1|feedback\.v1|netflix\.(extra|v1)|maze:m?\d+:(last|(?:duration|position|watched)-\d+-\d+))$/.test(k)&&typeof next[k]==='string'))return json({},400)
+      /^(settings\.taste62|library\.v1|activity\.v1|feedback\.v1|netflix\.(extra|v1)|maze:m?\d+:(last|(?:duration|position|watched)-\d+-\d+))$/.test(k)&&typeof next[k]==='string'))return json({},400)
     for(const k of Object.keys(next)){
       if(k.startsWith('maze:'))continue
       const value=JSON.parse(next[k])
+      if(k==='settings.taste62'&&!validTaste(value))return json({},400)
       if(!value||typeof value!=='object'||Array.isArray(value)!==(k==='netflix.extra'))return json({},400)
+    }
+    // A pre-6.5 client only knows the viewing keys. Preserve the matching revision's adjustments.
+    if(legacy){
+      const base=await sql('SELECT payload FROM revisions WHERE rev=?',rev).first()
+      const saved=base&&JSON.parse(base.payload)['settings.taste62']
+      if(saved)next['settings.taste62']=saved
+      else delete next['settings.taste62']
     }
     const result=await sql('INSERT OR IGNORE INTO revisions SELECT ?,?,?,? WHERE (SELECT COALESCE(MAX(rev),0) FROM revisions)=?',
       rev+1,JSON.stringify(next),now,device.id,rev).run()
@@ -72,7 +81,14 @@ async function api(req,env){
   }
   const last=await env.DB.prepare('SELECT rev,payload FROM revisions ORDER BY rev DESC LIMIT 1').first()
   if(!last)return json({rev:0})
-  return json({rev:last.rev,data:rev===last.rev?undefined:JSON.parse(last.payload)})
+  const payload=rev===last.rev?undefined:JSON.parse(last.payload)
+  if(legacy&&payload)delete payload['settings.taste62']
+  return json({rev:last.rev,data:payload})
+}
+function validTaste(value){
+ return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([id,x])=>
+  /^(?:m?\d+|nf[\w-]+)$/.test(id)&&x&&['more','less','seen','hide'].includes(x.what)&&
+  Number.isSafeInteger(x.until)&&x.until>=0&&Object.keys(x).length===2)
 }
 export default {async fetch(req,env){
   const path=new URL(req.url).pathname
@@ -119,6 +135,7 @@ async function render(){
    if(source.size>1500000)return alert('Backup exceeds the import limit.')
    let backup
    try{backup=JSON.parse(await source.text())}catch{return alert('Invalid JSON file.')}
+   if(backup?.['library.v1']&&data?.['settings.taste62']&&backup['settings.taste62']===undefined)backup['settings.taste62']=data['settings.taste62']
    if(!backup?.['library.v1']||!Object.keys(data||{}).filter(k=>!k.startsWith('maze:')).every(k=>typeof backup[k]==='string'))return alert('Use a complete Series Cloud export.')
    if(!confirm('Replace the synced library on all devices with this backup?'))return
    const response=await post('sync',{rev,data:backup})

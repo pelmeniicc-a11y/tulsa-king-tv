@@ -98,13 +98,13 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    save('settings.riftWindow',useOpera()?'internal':'opera');preferences()
   });
   button(p,'Audio & Video',audioPreferences);
-  button(p,'Playback and backups',()=>{dismiss();settings(0)});
-  button(p,'Cloud dashboard',()=>{dismiss();bridge('dashboard')});
+  button(p,'Storage & backups · '+storageSummary(),()=>{dismiss();settings(0)});
+  button(p,'Cloud dashboard · Export or import backup',()=>{dismiss();bridge('dashboard')});
   button(p,'Sync now',()=>{dismiss();window.SeriesCloud.sync(true)});
   button(p,'Break timer',timerMenu);
   button(p,'Reset hidden titles and taste adjustments',()=>{
    const q=dialog('Clear taste adjustments?','Your history, ratings and saved titles will be kept.');
-   button(q,'Clear local adjustments',()=>{for(const k of Object.keys(signals62))delete signals62[k];save('settings.taste62','{}');tune62(null,'refresh');dismiss();navigate(0)});
+   button(q,'Clear adjustments on paired devices',()=>{for(const k of Object.keys(signals62))delete signals62[k];save('settings.taste62','{}');tune62(null,'refresh');dismiss();navigate(0)});
    button(q,'Cancel',dismiss)
   });
   button(p,'Close',dismiss)
@@ -143,6 +143,8 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   const p=dialog(s.name,[info(s),evidence62.get(s.id),motifs(s).slice(0,3).join(' · ')].filter(Boolean).join(' — '));
   const refresh=()=>{dismiss();if(mode==='guide')detail();else browse()};
   button(p,saved(s.id)?'Remove from My List':'+ My List',()=>toggleList(s));
+  const record=vault[s.id];
+  if(record?.played&&record.next?.action!=='Watch again')button(p,record.dismissed?'Restore to Continue Watching':'Remove from Continue Watching',()=>{toggleContinue(s);refresh()});
   for(const [value,text] of votes)button(p,(feedback[s.id]?.vote===value?'✓  ':'')+text,()=>{rate(s,value);refresh()});
   for(const [k,title] of [['more','More like this'],['less','Less like this'],['seen','Already watched · exclude from picks'],['hide','Hide from picks for 30 days'],['clear','Clear adjustment']]){
    button(p,title,()=>{tune62(s,k);refresh()})
@@ -157,11 +159,11 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(x.pos)el(pic,'i','').style.width=x.ratio+'%';
   if(x.pos&&x.length&&pref('remaining')==='On')el(pic,'span',timeLeft(x.pos,x.length));
   else if(linked&&x.completed)el(pic,'span','✓ Watched');
-  else if(s.airing&&section===5)el(pic,'span',s.airing);
+  else if(s.calendarLabel||s.airing&&section===5)el(pic,'span',s.calendarLabel||s.airing);
   else if(!mapped(s))el(pic,'span','Guide');
   else if(saved(s.id))el(pic,'span','✓ My List');
   el(c,'strong',s.name);
-  const sub=linked?[s.movie?'Film':'Series',s.premiered?.slice(0,4),x.pos?'In progress':null].filter(Boolean).join(' · '):explain&&evidence62.get(s.id)||vault[s.id]?.next?.where||info(s);
+  const sub=s.calendarLabel|| (linked?[s.movie?'Film':'Series',s.premiered?.slice(0,4),x.pos?'In progress':null].filter(Boolean).join(' · '):explain&&evidence62.get(s.id)||vault[s.id]?.next?.where||info(s));
   el(c,'small',sub).title=sub;
   if(explain)observe.observe(c),c.dataset.title=s.id;
   let hover;
@@ -271,7 +273,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   stopPreview();dismiss();observe.disconnect();root.hidden=false;content.replaceChildren();
   tabs62.forEach((b,i)=>{b.className=i===section?'on':'';b.setAttribute('aria-current',i===section?'page':'false')});
   if(searchText||section===6)filtered();
-  else if(section===5){for(const [title,items] of browseNew62())rail(title,items);rail('New series guides',feed62.guide)}
+  else if(section===5){rail('Your release calendar',calendar65());for(const [title,items] of browseNew62())rail(title,items);rail('New series guides',feed62.guide)}
   else if(section===3){
    const list=Object.values(vault).filter(x=>x.saved).map(x=>x.show);
    if(list.length)rail('My List',list,true);
@@ -493,6 +495,6 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(action){e.preventDefault();action();wake()}
   return true
  }
- return {rift:true,home,detail,navigate,work,key,pause,toggle,back,find,sidebar,preferences,audioPreferences,volume:audioLevel}
+ return {rift:true,canRefresh:()=>!searchText&&sheet.hidden&&!popup&&!root.inert&&page.scrollTop===0&&[0,5].includes(section),home,detail,navigate,work,key,pause,toggle,back,find,sidebar,preferences,audioPreferences,volume:audioLevel}
 })();
 if(window.desk62)window.desk62.home();

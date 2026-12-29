@@ -136,7 +136,11 @@ function playbackDetails(){
   ['Audio',format&&(format.name||format.count||format.atmos)?format.badge:unknown],
   ['Buffered',buffered==null?unknown:buffered+' s ahead']);
  if(route622?.hd&&!direct&&!frame.alt)rows.push(['HD adjustment',route622.reduction?'1080p → 720p   ·   '+route622.reduction:'None']);
- if(!direct&&frame.firstMotion)rows.push(['Startup',((frame.firstMotion-started)/1000).toFixed(1)+' s']);
+ if(frame.firstMotion&&frame.firstMotion>=started)rows.push(['Startup',((frame.firstMotion-started)/1000).toFixed(1)+' s']);
+ const captions=frame.av?(frame.captionSeen?'English cues received':frame.captionRequested?'English requested':'Unverified'):
+  Array.from(frame.textTracks||[]).some(t=>t.mode==='showing'&&englishTrack(t))?'English enabled':'Unverified';
+ rows.push(['Language',direct?(track&&englishTrack(track)?'English audio':'Audio unverified')+' · '+(avPref('captions')==='Off'?'CC off':'CC '+captions):'Provider controlled · unverified']);
+ if(!frame.rift)rows.push(['Waits ≥ 3 s',String(frame.stalls65||0)]);
  if(route622?.switches)rows.push(['Source changes',route622.switches+'   ·   '+route622.lastChange]);
  const stalled=playing&&confirmed&&!blocked&&Date.now()-lastMove>3000&&Date.now()-lastSeek>3000;
  rows.push(['Playback',blocked?'Blocked':!confirmed?'Starting':!playing?'Paused':stalled?'Waiting for video':'Playing']);
