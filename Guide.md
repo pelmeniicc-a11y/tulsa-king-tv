@@ -1,6 +1,12 @@
-# Home Cinema for Samsung TV and macOS (6.5.1)
+# Home Cinema for Samsung TV and macOS (6.5.5)
 
 Open **Home Cinema** from Custom Home. The TV can run independently. Internet is required for playback, remote artwork and guide updates.
+
+## Home Cinema 6.5.5
+
+**Show updates** retry automatically and fall back to a different episode set without losing credits already cached for the show. If a refreshed guide has no usable episodes, the previously cached episodes remain playable and the app keeps the saved credits.
+
+**Mac in-app renderer** renders video inside the desktop app with a bounded frame reader so a single heavy frame cannot stall the main thread. Pacing fixes keep playback in step with the OS clock across the in-app renderer, the Opera player path and the local relay. The frame-memory tooling and renderer packaging were updated to match.
 
 ## Home Cinema 6.5.1
 
