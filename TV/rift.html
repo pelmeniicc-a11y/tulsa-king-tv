@@ -11,6 +11,7 @@ output{position:fixed;right:2%;top:22%;text-align:right;white-space:pre-line;lin
 </style>
 <iframe title="VidRift" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
 <div id="bar"><button id="leave">‹ Back</button><select id="quality" aria-label="Quality"><option>Smart HD</option><option>Auto</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select><button id="cc">CC searching…</button><button id="info">Info</button><button id="mini">Mini</button><button id="change">Switch source</button></div>
+<button hidden id="prompt" style="position:fixed;right:5%;bottom:21%;font-size:25px;padding:14px 28px">Skip intro</button>
 <output hidden></output>
 <script>
 'use strict';
@@ -19,7 +20,12 @@ const cineOrigin='https://cinesrc.st';
 const originRift='https://embed.vidrift.net';
 const picker=document.querySelector('#quality');
 let requested='Auto';
+const promptButton=document.querySelector('#prompt');
+promptButton.onclick=()=>action('prompt');
 function post(m){
+ if(m.type==='local:prompt'){
+  promptButton.hidden=!m.label;promptButton.textContent=m.label;return;
+ }
  if(config?.cineURL){
   if(m.type==='cinesrc:command')player.contentWindow.postMessage(m,cineOrigin);
   return;
@@ -62,6 +68,15 @@ function boot(){
 }
 function start(data){
  if(config)return;
+ if(socket&&!data.opera){
+  const button=(name,key)=>{
+   const b=document.createElement('button');b.textContent=name;b.onclick=()=>{action(key);wake()};bar.appendChild(b);
+  };
+  button('Play / Pause','toggle');button('Full screen','full');
+  document.querySelector('#mini').hidden=false;
+  bar.style.fontSize='22px';
+  const style=document.createElement('style');style.textContent='#bar button,#bar select{font-size:22px;padding:11px 20px}';document.head.appendChild(style);
+ }
  config=data;picker.value=data.smart?'Smart HD':data.quality;wake();
  if(data.cineURL){
   if(!socket)return action('error');
@@ -170,7 +185,7 @@ addEventListener('message',e=>{
    stats='Position  '+Math.floor(m.currentTime/60)+':'+String(Math.floor(m.currentTime%60)).padStart(2,'0');
   }
   paint();
-  report({type:m.type,sourceId:server,currentTime:m.currentTime,duration:Number(m.duration)||0});
+  report({type:m.type,sourceId:server,currentTime:Number(m.currentTime)||0,duration:Number(m.duration)||0});
   return;
  }
  if(!config||e.origin!==originRift||e.source!==player.contentWindow)return;

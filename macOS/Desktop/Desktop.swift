@@ -30,9 +30,8 @@ extension Desktop {
             guard let id=data["session"] as? Int else{return true}
             rift?.close();rift=nil
             opera?.close();opera=nil
-            if data["opera"] as? Bool==true,
-               let page=Bundle.main.url(forResource:"rift",withExtension:"html",subdirectory:"TV"),
-               let session=OperaPlayer(data,page:page) {
+            if let page=Bundle.main.url(forResource:"rift",withExtension:"html",subdirectory:"TV"),
+               let session=OperaPlayer(data,page:page,owner:self) {
                 opera=session
                 session.onEvent={ [weak self,weak session] event in
                     guard let self=self,let session=session,self.opera===session else{return}

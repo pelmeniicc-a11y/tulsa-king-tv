@@ -9,12 +9,22 @@ final class OperaPlayer {
     var onEvent:([String:Any])->Void={_ in}
     var closed=false
     var scratch:URL?
+    var screen:CinemaScreen?
+    weak var owner:Desktop?
     let app:URL
     let page:URL
     var data:[String:Any]
-    init?(_ data:[String:Any],page:URL){
-        guard let app=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.operasoftware.OperaGX") else{return nil}
-        self.app=app
+    init?(_ data:[String:Any],page:URL,owner:Desktop){
+        self.owner=owner
+        if data["opera"] as? Bool==true{
+            guard let external=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.operasoftware.OperaGX") else{return nil}
+            app=external
+        }else{
+            let engine=Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/Electron.app/Contents/MacOS/Electron")
+            guard FileManager.default.isExecutableFile(atPath:engine.path) else{return nil}
+            app=engine
+            screen=CinemaScreen(frame:owner.web.frame)
+        }
         self.page=page
         self.data=data
         let config=NWParameters.tcp
@@ -45,6 +55,14 @@ final class OperaPlayer {
                 let html=try String(contentsOf:self.page,encoding:.utf8)
                 try html.replacingOccurrences(of:"__LOCAL_SESSION__",with:"\(port.rawValue)-\(self.key)").write(to:url,atomically:true,encoding:.utf8)
             }catch{self.onEvent(["type":"local:error"]);return}
+            if let screen=self.screen,let owner=self.owner {
+                screen.onExit={ [weak self] in self?.onEvent(["type":"local:error"]) }
+                do{
+                    try screen.start(self.app,url)
+                    owner.window.contentView?.addSubview(screen)
+                }catch{self.onEvent(["type":"local:error"])}
+                return
+            }
             let options=NSWorkspace.OpenConfiguration()
             NSWorkspace.shared.open([url],withApplicationAt:self.app,configuration:options){[weak self] _,err in
                 if err != nil {DispatchQueue.main.async{self?.onEvent(["type":"local:error"])}}
@@ -90,6 +108,7 @@ final class OperaPlayer {
     func close(){
         clean()
         closed=true
+        screen?.stop();screen=nil
         listener.cancel()
         send(["stop":true])
         if let socket=socket {DispatchQueue.main.asyncAfter(deadline:.now()+0.3){socket.cancel()}}

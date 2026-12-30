@@ -7,8 +7,10 @@ for(const f of ['episodes','covers','library','player','films','landscape','trai
 vm.runInContext(`
 window.desk62={rift:true,volume:()=>.1,work:()=>true,detail:()=>{},home:()=>{}};
 show=starter[0];episodes=tulsaEpisodes;index=recommendation();
-assert.equal(qualityLabel(),'Smart HD');chooseProvider('Auto');launch();
-const start=packets[0];assert(start.opera&&start.smart&&start.quality==='1080'&&!start.autonext);
+assert.equal(qualityLabel(),'Smart HD');chooseProvider('Auto');save('settings.riftWindow','opera');launch();
+assert(frame.cine&&!frame.opera);assert.equal(new URL(packets.at(-1).cineURL).searchParams.get('lastserver'),'light');
+assert(nextSource622());
+const start=packets.at(-1);assert(!start.opera&&start.smart&&start.quality==='1080'&&!start.autonext);
 assert.equal(start.position,859);
 const session=frame.rift;
 const progress=t=>riftEvent(session,{type:'vidrift:progress',id:mapped(show),season:3,episode:1,t,d:2875});
@@ -24,9 +26,11 @@ closePlayer();assert.equal(position(episodes[index]),864);
 `,context)
 const html=fs.readFileSync('TV/rift.html','utf8');
 new vm.Script(html.split('<script>')[1].split('</script>')[0]);
-console.log('PASS Mac Smart HD, Opera preference, Work, session guard, live quality, fallback, resume and player syntax')
+console.log('PASS Mac Smart HD, in-app default, Work, session guard, live quality, fallback, resume and player syntax')
 vm.runInContext(`
 chooseProvider('CineSrc');save('server','light');launch();
+assert(frame.cine&&!frame.opera);assert.equal(new URL(packets.at(-1).cineURL).searchParams.get('lastserver'),'light');
+closePlayer();save('settings.externalPlayer652','opera');launch();
 assert(frame.cine&&frame.opera);const lightSession=frame.rift;
 const lightURL=new URL(packets.at(-1).cineURL);
 assert.equal(lightURL.searchParams.get('lastserver'),'light');
@@ -39,7 +43,7 @@ assert(confirmed);riftEvent(lightSession,{type:'local:error'});
 assert(!frame.rift);assert.equal(new URL(frame.src).searchParams.get('t'),'870');
 closePlayer();
 `,context)
-console.log('PASS Light via Opera, resume, stale session, commands, WebKit fallback');
+console.log('PASS Light in app, explicit external opt-in, resume, stale session, commands, WebKit fallback');
 vm.runInContext(`
 const parent=seriesIndex62.get(59344);
 const child={...parent,id:85216,name:'Frisco King',rating:{average:2.2},premiered:'2020-01-01'};

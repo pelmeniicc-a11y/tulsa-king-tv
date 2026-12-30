@@ -263,6 +263,8 @@ window.webkit={messageHandlers:{seriesDesktop:{postMessage:x=>packets622.push(x)
 window.desk62={rift:true,volume:()=>.1,work:()=>true,detail:()=>{},home:()=>{}};
 show=starter[0];episodes=tulsaEpisodes;index=episodes.findIndex(e=>idOf(e)==='3-9');
 chooseProvider('Auto');save(key(),324);save('duration-3-9',2318);save('server','comet');
+assert.equal(plan622().order[0],'light');
+save('settings.externalPlayer652','opera');
 assert.deepEqual(plan622().order,['VidRift','thunder','light','VidSrc','comet']);
 launch();
 const start622=packets622[0];

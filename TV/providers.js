@@ -35,7 +35,7 @@ function translateAlt(m){
 
 // Mac keeps a separate automatic route. TV choices and provider pins are independent.
 let riftSerial=0,route622=null;
-const useOpera=()=>read('settings.riftWindow')!=='internal';
+const useOpera=()=>read('settings.externalPlayer652')==='opera';
 const macRift=()=>!!window.desk62?.rift;
 // TV policy: return a fresh list for ranking. Never import desktop pins or learned IDs.
 // Auto can demote a recent failure. A pin allows quality recovery only on that server.
@@ -60,7 +60,8 @@ function plan622(){
  if(selected==='Auto'){
   const recent=id=>stats[id]?.ok&&now-stats[id].ok<7*dayMs&&!(stats[id].fail>=stats[id].ok);
   const recentFailure=id=>stats[id]?.fail&&now-stats[id].fail<3600000&&!recent(id);
-  const weight=id=>recentFailure(id)?2:!samsung()&&recent(id)?0:1;
+  // Prefer the in-app Light player with English cues unless it recently failed.
+  const weight=id=>recentFailure(id)?2:macRift()&&!useOpera()&&id==='light'?-1:!samsung()&&recent(id)?0:1;
   order.sort((a,b)=>weight(a)-weight(b));
  }else if(selected==='VidRift'||selected==='VidSrc')order=[selected];
  else if(selected==='CineSrc')order=[preferredSource()||(samsung()?'light':'thunder')];
@@ -150,6 +151,10 @@ function riftEvent(session,m){
  if(!frame?.rift||session!==frame.rift||!m)return;
  if(m.type==='local:quality')return applyMacQuality(m.value);
  if(m.type==='local:connected'){frame.connected=true;return}
+ if(m.type==='local:prompt'&&!cue.hidden)return handleCue(13);
+ if(m.type==='local:toggle')return window.desk62.toggle();
+ if(m.type==='local:full')return window.webkit.messageHandlers.seriesDesktop.postMessage({action:'full'});
+ if(m.type==='local:mini')return window.webkit.messageHandlers.seriesDesktop.postMessage({action:'mini'});
  if(m.type==='local:exit')return closePlayer();
  if(m.type==='local:switch')return nextSource622(true);
  if(frame.cine){

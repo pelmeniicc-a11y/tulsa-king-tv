@@ -95,7 +95,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(frame||!sheet.hidden)return;
   const p=dialog('Settings',window.SeriesCloud?.status);
   button(p,'VidRift & Light window · '+(useOpera()?'Opera GX':'In app'),()=>{
-   save('settings.riftWindow',useOpera()?'internal':'opera');preferences()
+   save('settings.externalPlayer652',useOpera()?'internal':'opera');preferences()
   });
   button(p,'Audio & Video',audioPreferences);
   button(p,'Storage & backups · '+storageSummary(),()=>{dismiss();settings(0)});
@@ -444,6 +444,10 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    qualityMenu.hidden=native()||!!frame.alt||!route622;qualityMenu.value=qualities[quality];
    changeSource.hidden=!route622;next.hidden=show.movie||!episodes[index+1];speedSelect.hidden=!native()&&!frame.alt;speedSelect.value='1×';
    volume.hidden=!!frame.alt;volume.value=audioLevel();if(native())frame.volume=audioLevel();wake()
+  }
+  if(frame?.rift&&!frame.opera){
+   const label=cue.hidden?'':cueAction==='intro'?'Skip intro':'Next episode';
+   if(frame.prompt!==label){frame.prompt=label;frame.send({type:'local:prompt',label})}
   }
   if(frame?.opera){
    updateLabel(remotePause,playing?'Pause':'Play');

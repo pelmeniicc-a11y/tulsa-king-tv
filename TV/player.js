@@ -180,7 +180,7 @@ function launch(restart=false,alternate=false,route=null){
  if(route622?.hd)params.quality=String(route622.hd);
  else if(quality&&qualities[quality]!=='Smart HD')params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- $('browse').hidden=true;main.hidden=true;if(macRift()&&useOpera()&&source==='light'&&!route622.inApp)return startRift(pos,url.href);
+ $('browse').hidden=true;main.hidden=true;if(macRift()&&source==='light'&&!route622.inApp)return startRift(pos,url.href);
  frame=document.createElement('iframe');
  frame.style.pointerEvents='none';
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
