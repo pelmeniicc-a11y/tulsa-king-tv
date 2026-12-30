@@ -54,6 +54,7 @@ function buildBingeURL(id, season, episode, opts){
   u.searchParams.set('sub_os', '1');
   u.searchParams.set('resume', '0');
   u.searchParams.set('autonext', '0');
+  u.searchParams.set('next', '0');
   u.searchParams.set('episodes', '0');
   u.searchParams.set('download', '0');
   if (opts.servers && opts.servers.length) u.searchParams.set('servers', opts.servers.join(','));
@@ -127,7 +128,7 @@ function bingeQualityState(server){
   if (!s) return QUALITY_STATE.UNKNOWN;
   return s.quality === '4k' ? QUALITY_STATE.CAPABLE_UHD : QUALITY_STATE.UNKNOWN;
 }
-function qualityLabel(state){
+function bingeQualityLabel(state){
   switch (state){
     case QUALITY_STATE.VERIFIED_UHD: return '4K verified';
     case QUALITY_STATE.CAPABLE_UHD: return '4K capable';

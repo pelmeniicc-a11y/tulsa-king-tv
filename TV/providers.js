@@ -2,8 +2,8 @@
 const altOrigin='https://vidsrc.io';
 const samsung=()=>!!window.tizen?.application&&!window.desk62;
 function providers(){
- if(samsung())return ['Auto','CineSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
- return ['Auto',...(macRift()?['VidRift']:[]),'CineSrc','VidSrc','Auto + VidSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
+ if(samsung())return ['Auto','CineSrc','Smart UHD','BingeAPI',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
+ return ['Auto',...(macRift()?['VidRift','Smart HD + Binge','BingeAPI']:[]),'CineSrc','VidSrc','Auto + VidSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
 }
 function chooseProvider(value){
  if(providers().includes(value))save((macRift()?'settings.provider622.':'settings.provider.')+show.id,value);
@@ -55,6 +55,8 @@ function plan622(){
  const selected=provider(),key=(samsung()?'settings.route624.':'settings.route622.')+show.id;
  const pinned=samsung()&&read('server');
  if(selected==='Auto'&&pinned&&servers().includes(pinned))return {order:[pinned],key,at:0,selected:'CineSrc'};
+ const mode=selected==='Auto'?avPref('routing66'):selected;
+ if(['Smart UHD','Smart HD + Binge','BingeAPI'].includes(mode))return planBinge(mode,key);
  let order=sourceOrder();
  const stats=avPref('memory')==='Off'?{}:local(key,{}),now=Date.now();
  if(selected==='Auto'){
@@ -96,6 +98,7 @@ function sendRiftQuality(){
 
 function recoverHD(reason){
  if(!frame||blocked||!route622?.hd||frame.intentionalPause)return false;
+ if(route622.bingeIds)return nextSource622();
  if(route622.hd===1080){
   const route=route622,restart=route.restart&&!confirmed;
   route.hd=720;route.reduction=reason;
@@ -114,7 +117,15 @@ function recoverHD(reason){
 function nextSource622(manual=false){
  if(!frame||!route622||blocked||!manual&&route622.selected!=='Auto')return false;
  const route=route622;
- if(manual&&route.order.length===1){
+ if(route.bingeIds){
+  if(!manual&&!canSwitch(Date.now(),route.lastSwitch,route.switches||0)){
+   if((route.switches||0)>=MAX_SWITCHES_PER_SESSION)return false;
+   route.pending=true;return true;
+  }
+  route.pending=false;route.lastSwitch=Date.now();
+  if(frame.binge)rememberBinge(false);
+ }
+ if(manual&&route.order.length===1&&!route.bingeIds){
   const first=route.order[0];
   route.order=[first,...sourceOrder().filter(v=>v!==first)];
  }
@@ -126,17 +137,23 @@ function nextSource622(manual=false){
  if(!manual&&!samsung())outcome622(false);
  const restart=route.restart&&!confirmed;
  if(confirmed&&time>0)route.resume=Math.floor(time);
+ if(route.bingeIds){
+  route.resume=confirmed?Math.max(0,Math.floor(time)-3):resumeAt;
+  route.hd=route.at+1===route.order.length-1?720:1080;
+  if(route.hd===720)route.reduction='HD sources exhausted';
+ }
  route.switches=(route.switches||0)+1;
  route.lastChange=manual?'Manual switch':confirmed?'Playback interrupted':'Startup failed';
  route.at++;closePlayer();launch(restart,false,route);
  if(!samsung())note('Trying '+route.order[route.at]+' …',2500);
  return true
 }
-function startRift(pos,cineURL=""){
+function startRift(pos,cineURL="",bingeURL=""){
  const session=++riftSerial,ep=episodes[index],next=episodes[index+1];
  const send=(action,data={})=>window.webkit.messageHandlers.seriesDesktop.postMessage({action,session,...data});
  activeSource=cineURL?'':'VidRift';frame={cine:!!cineURL,rift:session,opera:useOpera(),remove:()=>send('riftClose'),send:packet=>send('riftSend',{packet})};
- send('riftOpen',{cineURL,opera:frame.opera,path:providerURL('https://embed.vidrift.net').pathname,id:Number(mapped(show)),
+ if(bingeURL){frame.binge={};frame.opera=false;activeSource=''}
+ send('riftOpen',{cineURL,bingeURL,opera:frame.opera,path:providerURL('https://embed.vidrift.net').pathname,id:Number(mapped(show)),
   season:show.movie?0:ep[0],episode:show.movie?0:ep[1],position:Math.floor(pos),volume:window.desk62.volume(),
   muted,autonext:auto&&!window.desk62.work(),quality:route622.hd?String(route622.hd):qualities[quality],smart:!!route622.hd,next:next?{season:next[0],episode:next[1],name:next[2]}:null});
  monitor=setInterval(checkProgress,1000)
@@ -149,14 +166,20 @@ function riftCommand(cmd,args){
 }
 function riftEvent(session,m){
  if(!frame?.rift||session!==frame.rift||!m)return;
- if(m.type==='local:quality')return applyMacQuality(m.value);
+ if(!frame.binge&&m.type==='local:quality')return applyMacQuality(m.value);
  if(m.type==='local:connected'){frame.connected=true;return}
  if(m.type==='local:prompt'&&!cue.hidden)return handleCue(13);
  if(m.type==='local:toggle')return window.desk62.toggle();
  if(m.type==='local:full')return window.webkit.messageHandlers.seriesDesktop.postMessage({action:'full'});
  if(m.type==='local:mini')return window.webkit.messageHandlers.seriesDesktop.postMessage({action:'mini'});
  if(m.type==='local:exit')return closePlayer();
+ if(m.type==='local:report'&&frame.binge)return reportBinge();
  if(m.type==='local:switch')return nextSource622(true);
+ if(frame.binge){
+  if(m.type==='local:binge')handleBinge(m.packet);
+  if(m.type==='local:error')failBinge();
+  return;
+ }
  if(frame.cine){
   if(m.type==='local:error'||m.type==='cinesrc:error'){
    const route=route622;
@@ -209,4 +232,92 @@ function riftEvent(session,m){
  if(!frame.logged622&&sessionSeconds>=15)outcome622(true);
  if(paused||Date.now()-lastWrite>=4000){persist();lastWrite=Date.now()}
  if(paused)window.SeriesCloud?.sync();
+}
+
+// BingeAPI tries its own server list inside one frame. Only cross the provider
+// boundary after that frame fails, stalls or the viewer requests a switch.
+function planBinge(mode,key){
+ const mixed=mode!=='BingeAPI';
+ const chain=buildSmartChain(samsung()?'smart-uhd':'smart-hd',mixed?'auto':'bingeapi',samsung()?'samsung':'mac');
+ const ids=chain.filter(c=>c.provider==='bingeapi').map(c=>c.server);
+ const history=avPref('memory')==='Off'?{}:local('settings.binge66.'+show.id,{});
+ const pin=BINGE_SERVERS.find(s=>s.name===avPref('server66'))?.id;
+ const rank=id=>id===pin?-2:history[id]?.failed&&Date.now()-history[id].at<3600000?2:
+  history[id]?.failed===false&&Date.now()-history[id].at<7*dayMs?-1:0;
+ ids.sort((a,b)=>rank(a)-rank(b));
+ return {key,selected:mixed?'Auto':'BingeAPI',at:0,bingeIds:ids,
+  order:mixed?['binge','light','comet','light']:['binge']};
+}
+function rememberBinge(failed){
+ const b=frame?.binge;
+ if(!b?.server||avPref('memory')==='Off'||!failed&&b.saved)return;
+ const key='settings.binge66.'+show.id,history=local(key,{});
+ history[b.server.id]={at:Date.now(),failed};
+ save(key,JSON.stringify(history));b.saved=true;
+}
+function reportBinge(){
+ rememberBinge(true);
+ if(route622.order.length===1)route622.order.push('light','comet','light');
+ route622.selected='Auto';
+ nextSource622(true);
+}
+function failBinge(exhausted=false){
+ if(!exhausted&&nextSource622())return;
+ rememberBinge(true);closePlayer();note('Playback unavailable · Try CineSrc or another server',6000);
+}
+function checkBinge(){
+ const b=frame.binge,now=Date.now();
+ if(b.errorAt&&now-b.errorAt>3500||!confirmed&&now-started>22000||
+   confirmed&&now-lastMove>15000&&now-lastSeek>15000)failBinge();
+}
+function handleBinge(packet){
+ const b=frame?.binge,m=parseBingeEvent(packet);
+ if(!b||!m||blocked||route622.pending)return;
+ const now=Date.now();
+ switch(m.type){
+ case 'binge:serverchange':{
+  const server=BINGE_SERVERS.find(s=>s.name.toLowerCase()===m.server.toLowerCase());
+  if(b.server&&server!==b.server){
+   b.duration=0;b.saved=false;b.sample=null;b.seconds=0;
+   if(confirmed)resumeAt=Math.max(0,time-3);
+  }
+  b.server=server;b.errorAt=0;activeSource=server?.name||'';
+  if(frame.rift)frame.send({type:'local:bingeInfo',name:activeSource,quality:bingeQualityLabel(bingeQualityState(server?.id))});
+  break;
+ }
+ case 'binge:duration':
+  if(!Number.isFinite(m.duration)||m.duration<=0)return;
+  if(!durationOk(Number(read('duration-'+idOf(episodes[index]))),m.duration)||resumeAt>=m.duration){
+   command('setMuted',true);return failBinge();
+  }
+  if(!b.duration){
+   ready=true;command('setVolume',window.desk62?.volume()??1);command('setMuted',muted);
+   if(resumeAt)command('seek',resumeAt);
+   if(!frame.intentionalPause)command('play');
+  }
+  b.duration=m.duration;break;
+ case 'binge:play':
+  frame.intentionalPause=false;
+  if(!playing)handleCineEvent({type:'cinesrc:play'});
+  break;
+ case 'binge:pause':
+  if(confirmed&&!b.buffering&&!b.errorAt){
+   frame.intentionalPause=true;handleCineEvent({type:'cinesrc:pause'});
+  }
+  break;
+ case 'binge:timeupdate':{
+  const t=m.currentTime;
+  if(!b.duration||!Number.isFinite(t)||t<0||t>b.duration+1||resumeAt&&Math.abs(t-resumeAt)>8)return;
+  const delta=t-b.sample,prior=b.sample;b.sample=t;
+  if(prior==null||delta<=0||delta>5)return;
+  b.seconds=(b.seconds||0)+delta;b.errorAt=0;b.buffering=false;
+  if(b.seconds>=15)rememberBinge(false);
+  if(!playing&&!frame.intentionalPause)handleCineEvent({type:'cinesrc:play'});
+  handleCineEvent({type:'cinesrc:timeupdate',currentTime:t,duration:b.duration});
+  break;
+ }
+ case 'binge:buffering':b.buffering=m.buffering;break;
+ case 'binge:error':if(!b.errorAt)b.errorAt=now;break;
+ case 'binge:ended':if(confirmed&&b.duration&&time>=b.duration-8)episodeEnded();break;
+ }
 }

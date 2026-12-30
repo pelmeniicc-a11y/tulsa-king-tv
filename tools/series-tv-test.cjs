@@ -4,14 +4,14 @@ const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',qual
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
 const context=vm.createContext({AbortController,console,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{tizen:{application:{}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(fn,ms){return {fn,ms}},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
-for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+for(const f of ['episodes','covers','library','binge66','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
 return vm.runInContext(test,context);
 }
 
 run(`
 for(const old of ['VidRift','VidSrc','Auto + VidSrc','Auto','CineSrc']){
  save('settings.provider.'+show.id,old);
- assert.deepEqual(providers(),['Auto','CineSrc']);
+ assert.deepEqual(providers(),['Auto','CineSrc','Smart UHD','BingeAPI']);
  assert.equal(provider(),old==='CineSrc'?old:'Auto');
  const r=plan622();
  assert(r.order.every(id=>['light','comet'].includes(id)));
@@ -265,3 +265,36 @@ run(`
  console.log('PASS show retry, episode fallback, cached credits, rate limits, playback deferral and outage recovery');
 })()
 `,'0').catch(error=>{console.error(error);process.exitCode=1});
+
+run(`
+index=episodes.findIndex(e=>idOf(e)==='3-1');
+save(key(),'123');save('duration-3-1','2800');
+chooseProvider('Smart UHD');launch();
+const url=new URL(frame.src);
+assert.equal(url.origin,BINGE_ORIGIN);
+assert.equal(url.pathname,'/embed/tv/153312/3/1');
+assert(url.searchParams.get('servers').startsWith('95,87,'));
+const original=frame.contentWindow,commands=[];
+original.postMessage=(data,origin)=>{assert.equal(origin,BINGE_ORIGIN);commands.push(data)};
+const emit=(event,info,origin=BINGE_ORIGIN,source=original)=>listeners.message({origin,source,data:{source:BINGE_SOURCE_TAG,event,info}});
+emit('duration',2800,originURL);emit('duration',2800,BINGE_ORIGIN,{});
+assert(!ready);assert(!commands.length);
+emit('serverchange','Regulus');emit('duration',2800);emit('duration',2800);
+assert.equal(commands.filter(m=>m.command==='seek'&&m.value===123).length,1);
+emit('time',0);emit('time',1);emit('time',800);emit('ended');
+assert(!confirmed);assert.equal(position(episodes[index]),123);
+emit('play');emit('time',124);emit('time',125);assert(confirmed);
+command('pause');emit('pause');lastMove-=30000;checkProgress();assert(frame.binge);
+command('play');emit('play');emit('error','unavailable');frame.binge.errorAt-=5000;
+checkProgress();assert.equal(route622.at,1);assert.equal(resumeAt,122);
+assert.equal(new URL(frame.src).searchParams.get('lastserver'),'light');
+emit('time',127);assert.equal(time,0);
+assert(nextSource622());assert.equal(route622.at,1);assert(route622.pending);
+route622.lastSwitch-=9000;checkProgress();assert.equal(route622.at,2);
+assert(nextSource622(true));assert.equal(new URL(frame.src).searchParams.get('quality'),'720');
+closePlayer();
+chooseProvider('BingeAPI');launch();
+handleBinge({source:BINGE_SOURCE_TAG,event:'duration',info:999});
+assert(!frame);assert.equal(position(episodes[index]),125);
+`,'0');
+console.log('PASS Smart UHD trusted frame, resume, pause, failure, debounce, duration and 720p recovery');

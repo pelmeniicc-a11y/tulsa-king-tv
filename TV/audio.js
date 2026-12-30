@@ -9,6 +9,8 @@ const avOptions=[
  ['memory','Remember track & server',['On','Off']],
  ['captions','Direct subtitles',['English','Off']],
  ['quality','Video quality',qualities],
+ ['routing66','Auto playback',['Default',window.tizen?.application?'Smart UHD':'Smart HD + Binge','BingeAPI']],
+ ['server66','BingeAPI first choice',['Auto',...BINGE_SERVERS.filter(s=>window.tizen?.application||s.quality==='hd').map(s=>s.name)]],
  ['receiver','Denon diagnostics',['Check now']],
  ['back','Back',['']]
 ];
@@ -22,6 +24,11 @@ function avMenu(n=0){
   if(key!=='back')el(line,'strong',key==='quality'?qualityLabel():avPref(key));
   accessible(line,line.textContent,i===n);
  });
+ if(avOptions[n][0]==='server66'){
+  const server=BINGE_SERVERS.find(s=>s.name===avPref('server66'));
+  return el(sheet,'small',server?bingeCapabilityLabel(server):'Server priority only · English subtitles requested · Resolution unverified');
+ }
+ if(avOptions[n][0]==='routing66')return el(sheet,'small','Smart UHD tries BingeAPI, then CineSrc Light and Comet. Server and title overrides take priority.');
  if(qualities.length>3&&n===7)return el(sheet,'small','Smart HD starts at 1080p and retries at 720p if playback stalls. Auto lets CineSrc choose.');
  el(sheet,'small','English first   ·   Direct tracks only. CineSrc controls its own audio and captions. Auto uses the available native player.');
 }

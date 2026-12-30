@@ -123,10 +123,10 @@ function bufferedSeconds(v){
 function playbackDetails(){
  const direct=native(),unknown='Not reported';
  const server=activeSource||route622?.order[route622.at]||'';
- const source=frame.alt?'VidSrc':direct?(frame.av?'Samsung AVPlay':'Direct video'):
+ const source=frame.binge?'BingeAPI · '+(activeSource||'Server unverified'):frame.alt?'VidSrc':direct?(frame.av?'Samsung AVPlay':'Direct video'):
   'CineSrc'+(server?'   /   '+server[0].toUpperCase()+server.slice(1)+(activeSource?'':' requested'):'');
  const rows=[['Source',source]];
- if(!direct&&!frame.alt)rows.push(['Quality',route622?.hd?'Smart HD   ·   '+route622.hd+'p requested':
+ if(!direct&&!frame.alt)rows.push(['Quality',frame.binge?bingeQualityLabel(bingeQualityState(frame.binge.server?.id)):route622?.hd?'Smart HD   ·   '+route622.hd+'p requested':
   quality?qualityLabel()+' requested':'Auto']);
  const height=direct&&(frame.av?frame.av.videoHeight?.():frame.videoHeight);
  const track=direct&&(frame.av?frame.av.current():htmlTracks(frame).find(t=>t.raw.enabled));
@@ -139,7 +139,7 @@ function playbackDetails(){
  if(frame.firstMotion&&frame.firstMotion>=started)rows.push(['Startup',((frame.firstMotion-started)/1000).toFixed(1)+' s']);
  const captions=frame.av?(frame.captionSeen?'English cues received':frame.captionRequested?'English requested':'Unverified'):
   Array.from(frame.textTracks||[]).some(t=>t.mode==='showing'&&englishTrack(t))?'English enabled':'Unverified';
- rows.push(['Language',direct?(track&&englishTrack(track)?'English audio':'Audio unverified')+' · '+(avPref('captions')==='Off'?'CC off':'CC '+captions):'Provider controlled · unverified']);
+ rows.push(['Language',direct?(track&&englishTrack(track)?'English audio':'Audio unverified')+' · '+(avPref('captions')==='Off'?'CC off':'CC '+captions):frame.binge?'English CC requested · Audio unverified':'Provider controlled · unverified']);
  if(!frame.rift)rows.push(['Waits ≥ 3 s',String(frame.stalls65||0)]);
  if(route622?.switches)rows.push(['Source changes',route622.switches+'   ·   '+route622.lastChange]);
  const stalled=playing&&confirmed&&!blocked&&Date.now()-lastMove>3000&&Date.now()-lastSeek>3000;

@@ -1,10 +1,19 @@
-# Home Cinema for Samsung TV and macOS (6.5.5)
+# Home Cinema for Samsung TV and macOS (6.6.0)
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
-The app uses TVmaze for series metadata and CineSrc for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
+The app uses TVmaze for series metadata and CineSrc or optional BingeAPI for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Home Cinema 6.6.0
+
+**Settings → Audio & Video → Auto playback** changes automatic playback on this device. Default keeps your previous playback policy. To try the combined route, select **Smart UHD** on Samsung or **Smart HD + Binge** on Mac. A specific provider selected on a title takes precedence. Clear any per-title CineSrc server pin on Samsung to let Auto use the combined route.
+
+- Samsung prioritizes Regulus and Yildun. Mac requests HD servers in the in-app Chromium player. **BingeAPI first choice** changes server priority. The provider can still pick another server. The existing video quality control applies to compatible providers, not the BingeAPI iframe.
+- The combined route tries BingeAPI, then requests CineSrc Light and Comet at 1080p and Light at 720p. On recovery it backs up three seconds. A mismatched running time can prevent resuming. Selecting **BingeAPI** alone disables automatic cross-provider fallback.
+- Press Down on the TV or move to the top edge of the Mac player for controls. **Info** reports what the provider exposes. **Report a problem** locally marks the reported server as unsuccessful when memory is on and switches to CineSrc. No report is uploaded.
+- English subtitles are requested with OpenSubtitles fallback. Check language and timing during playback. The [BingeAPI player](https://bingeapi.com/docs/) controls its own tracks. “4K capable” describes a server, not measured video resolution. Availability, ad behavior and surround sound can vary.
 
 ## Home Cinema 6.5.5
 

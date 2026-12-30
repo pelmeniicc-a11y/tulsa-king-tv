@@ -73,7 +73,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  }
  function audioPreferences(){
   if(frame||!sheet.hidden)return;
-  const p=dialog('Audio & Video','Audio and subtitle preferences apply to direct video. Embedded players manage their own tracks.');
+  const p=dialog('Audio & Video','Audio and subtitle preferences apply to direct video. Smart HD + Binge tries BingeAPI, then CineSrc. BingeAPI manages quality and tracks.');
   for(const [id,name,values] of avOptions){
    if(['engine','receiver','back'].includes(id))continue;
    const line=el(p,'label',name,'prefLine');
@@ -86,6 +86,10 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
     }
    });
    field.setAttribute('aria-label',name);
+   if(id==='server66')for(const opt of field.options){
+    const server=BINGE_SERVERS.find(s=>s.name===opt.value);
+    if(server)opt.textContent=bingeCapabilityLabel(server);
+   }
    if(qualityRow)for(const opt of field.options)if(/^\d+$/.test(opt.value))opt.textContent=opt.value+'p';
   }
   button(p,'Check Denon audio',readReceiver);
@@ -298,7 +302,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   page.scrollTop=scroll;
  }
  function plan622ForTitle(){
-  return provider()==='Auto'?plan622().order[0]:'VidRift'
+  return provider()==='Auto'?plan622().order[0]:avPref('routing66')
  }
  function detail(){
   if(frame)return;
@@ -308,7 +312,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(mapped(show)){
    const sources=choose(a,providers(),provider(),chooseProvider);
    sources.options[0].textContent='Auto · '+(plan622ForTitle());
-   sources.title='Automatic tries VidRift first and remembers successful sources';
+   sources.title='Auto follows Audio & Video preferences';
    button(a,'More options',()=>actions());
    button(a,'Browser only · no sync ↗',()=>bridge('external',{url:providerURL('https://embed.vidrift.net').href}));
   }
@@ -437,7 +441,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    if(!frame){bridge('normal');return}
    if(frame.rift){
     remoteName.textContent=show.name+(show.movie?'':'  ·  '+label(episodes[index]));
-    remoteSource.textContent=frame.cine?'HOME CINEMA    /    CINESRC':'HOME CINEMA    /    VIDRIFT';
+    remoteSource.textContent=frame.binge?'HOME CINEMA    /    BINGEAPI':frame.cine?'HOME CINEMA    /    CINESRC':'HOME CINEMA    /    VIDRIFT';
     remoteTime.textContent='Opening player…';return
    }
    title.textContent=show.name+(show.movie?'':'  ·  '+label(episodes[index]));

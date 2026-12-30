@@ -46,11 +46,11 @@ run('BingeAPI command mapping',()=>{
 run('Quality state labels honest',()=>{
   // 4K server => capable-uhd, never verified-uhd from API
   assert.equal(ctx.bingeQualityState(95),ctx.QUALITY_STATE.CAPABLE_UHD);
-  assert.equal(ctx.qualityLabel(ctx.bingeQualityState(95)),'4K capable');
+  assert.equal(ctx.bingeQualityLabel(ctx.bingeQualityState(95)),'4K capable');
   assert.equal(ctx.bingeQualityState(86),ctx.QUALITY_STATE.UNKNOWN);
-  assert.equal(ctx.qualityLabel(ctx.QUALITY_STATE.UNKNOWN),'Quality unknown');
-  assert.equal(ctx.qualityLabel(ctx.QUALITY_STATE.VERIFIED_UHD),'4K verified');
-  assert.equal(ctx.qualityLabel(ctx.QUALITY_STATE.CAPABLE_UHD),'4K capable');
+  assert.equal(ctx.bingeQualityLabel(ctx.QUALITY_STATE.UNKNOWN),'Quality unknown');
+  assert.equal(ctx.bingeQualityLabel(ctx.QUALITY_STATE.VERIFIED_UHD),'4K verified');
+  assert.equal(ctx.bingeQualityLabel(ctx.QUALITY_STATE.CAPABLE_UHD),'4K capable');
 });
 
 run('Duration gate',()=>{
@@ -110,4 +110,18 @@ run('BingeAPI server table integrity',()=>{
   assert(ctx.bingeServerById(999)===null);
 });
 
-console.log('ALL 6.6 INCREMENT A TESTS PASSED');
+
+run('Tizen navigation, CSP, script order and Mac sandbox',()=>{
+  const config=fs.readFileSync('TV/config.xml','utf8');
+  const index=fs.readFileSync('TV/index.html','utf8');
+  const mac=fs.readFileSync('TV/rift.html','utf8');
+  const hosts=config.match(/<tizen:allow-navigation>([^<]+)</)[1].split(/\s+/);
+  assert.deepStrictEqual(hosts,['cinesrc.st','bingeapi.st']);
+  assert(config.includes('<access origin="https://bingeapi.st" subdomains="false"/>'));
+  for(const page of [config,mac]){
+    assert(page.match(/frame-src ([^;]+)/)[1].split(/\s+/).includes(ctx.BINGE_ORIGIN));
+  }
+  assert(index.includes('src="binge66.js"')&&index.indexOf('binge66.js')<index.indexOf('player.js'));
+  assert(mac.includes("player.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')"));
+  assert(!mac.includes('allow-popups'));
+});

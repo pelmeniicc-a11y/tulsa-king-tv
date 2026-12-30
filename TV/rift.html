@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://embed.vidrift.net https://cinesrc.st; connect-src ws://127.0.0.1:*">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://embed.vidrift.net https://cinesrc.st https://bingeapi.st; connect-src ws://127.0.0.1:*">
 <title>Home Cinema • VidRift</title><style>
 body{background:black;color:white;margin:0;font:14px -apple-system,sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
@@ -16,6 +16,7 @@ output{position:fixed;right:2%;top:22%;text-align:right;white-space:pre-line;lin
 <script>
 'use strict';
 const player=document.querySelector('iframe'),bar=document.querySelector('#bar'),panel=document.querySelector('output');
+const bingeOrigin='https://bingeapi.st';
 const cineOrigin='https://cinesrc.st';
 const originRift='https://embed.vidrift.net';
 const picker=document.querySelector('#quality');
@@ -25,6 +26,11 @@ promptButton.onclick=()=>action('prompt');
 function post(m){
  if(m.type==='local:prompt'){
   promptButton.hidden=!m.label;promptButton.textContent=m.label;return;
+ }
+ if(config?.bingeURL){
+  if(m.type==='local:bingeCommand')player.contentWindow.postMessage({...m.packet,source:'bingeapi_player_command'},bingeOrigin);
+  if(m.type==='local:bingeInfo'){server=m.name;quality=m.quality;paint()}
+  return;
  }
  if(config?.cineURL){
   if(m.type==='cinesrc:command')player.contentWindow.postMessage(m,cineOrigin);
@@ -44,6 +50,10 @@ function wake(){
  fade=setTimeout(()=>{if(panel.hidden&&document.activeElement!==picker)bar.hidden=true},2600)
 }
 function paint(){
+ if(config?.bingeURL){
+  panel.textContent=['BingeAPI · '+(server||'Server unverified'),quality||'Quality unknown','English subtitles requested · Audio unverified',stats].join('\n');
+  return;
+ }
  if(!panel.hidden)panel.textContent=[(config?.cineURL?'CineSrc':'VidRift')+'  ·  '+(server||'Connecting'),'Requested   '+requested+(picker.value==='Smart HD'?'   ·   Smart HD':''),quality&&'Player   '+quality,audio,captions,stats,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
 }
 function action(name){report({type:'local:'+name})}
@@ -78,12 +88,21 @@ function start(data){
   const style=document.createElement('style');style.textContent='#bar button,#bar select{font-size:22px;padding:11px 20px}';document.head.appendChild(style);
  }
  config=data;picker.value=data.smart?'Smart HD':data.quality;wake();
- if(data.cineURL){
+ if(data.cineURL||data.bingeURL){
   if(!socket)return action('error');
-  const src=new URL(data.cineURL);
+  const src=new URL(data.bingeURL||data.cineURL);
+  if(data.bingeURL){
+   const path=data.season?'/embed/tv/'+data.id+'/'+data.season+'/'+data.episode:'/embed/movie/'+data.id;
+   if(src.origin!==bingeOrigin||src.pathname!==path||src.username||src.password)return action('error');
+   document.title=player.title='Home Cinema • BingeAPI';
+   picker.hidden=true;
+   const reportButton=document.createElement('button');
+   reportButton.textContent='Report a problem';reportButton.onclick=()=>action('report');bar.appendChild(reportButton);
+  }else{
   if(src.origin!==cineOrigin||!/^\/embed\/(movie|tv)\/[0-9]+$/.test(src.pathname))return action('error');
   document.title=player.title='Home Cinema • CineSrc';
   requested=src.searchParams.get('quality')||'Auto';
+  }
   cc.hidden=true; // CineSrc provides its own language menu.
   player.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
   player.src=src.href;
@@ -175,6 +194,16 @@ function reconcileAudio(m){
 }
 function selectable(list,key){return (list||[]).find(x=>String(x.value)===String(key))?.label||''}
 addEventListener('message',e=>{
+ if(config?.bingeURL){
+  if(e.origin!==bingeOrigin||e.source!==player.contentWindow||e.data?.source!=='bingeapi_player')return;
+  const {event,info}=e.data;
+  if(typeof event!=='string'||!/^(play|pause|time|duration|seek|ended|serverchange|buffering|error)$/.test(event))return;
+  if(event==='time'&&Number.isFinite(info))stats='Position · '+Math.floor(info/60)+':'+String(Math.floor(info%60)).padStart(2,'0');
+  if(event==='time'||event==='buffering')paint();
+  const value=typeof info==='string'?info.slice(0,64):Number.isFinite(info)||typeof info==='boolean'?info:null;
+  report({type:'local:binge',packet:{source:'bingeapi_player',event,info:event==='error'?'':value}});
+  return;
+ }
  if(config?.cineURL){
   if(e.origin!==cineOrigin||e.source!==player.contentWindow)return;
   const m=e.data;

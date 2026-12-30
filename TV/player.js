@@ -91,6 +91,7 @@ function showBar(i){
    if(episodes[index+1])labels.push('Next episode');
    if(episodeCues().intro)labels.push('Skip intro');
   }
+  if(frame.binge)labels[6]='Report a problem';
   if(route622)labels.push('Switch source');
   if(samsung()||avPref('info')==='On')labels.push('Info');
   if(avPref('info')==='On')labels.push('Denon');
@@ -109,9 +110,15 @@ function showBar(i){
   barTimer=setTimeout(hideBar,pref('hide')*1000);refreshHUD();
 }
 function command(command,...args){
- if(frame&&route622&&(!frame.rift||frame.cine)){
+ if(frame&&route622&&(!frame.rift||frame.cine||frame.binge)){
   if(command==='pause'||command==='play')frame.intentionalPause=command==='pause';
   if(command==='seek'||command==='pause'||command==='play')frame.flow=null;
+ }
+ if(frame?.binge){
+  if(!frame.rift)return sendBingeCommand(frame,command,...args);
+  const packet=bingeCommand(command,...args);
+  if(packet)frame.send({type:'local:bingeCommand',packet});
+  return;
  }
  if(frame?.cine)return frame.send({type:'cinesrc:command',command,args});
  if(frame?.rift)return riftCommand(command,args);if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
@@ -127,6 +134,7 @@ function persist(){
 let lastShare=0;
 function loadingText(waiting=false){
  if(!route622||frame?.alt)return waiting?'Still waiting for playback…':'Preparing playback…';
+ if(frame?.binge)return 'Starting BingeAPI…';
  const source=sourceName(route622.order[route622.at]);
  const target=route622.hd?route622.hd+'p':qualityLabel();
  const action=waiting?'Still waiting for':route622.at?'Trying':route622.reduction?'Retrying':'Starting';
@@ -167,6 +175,14 @@ function launch(restart=false,alternate=false,route=null){
  const [s,e]=episodes[index],pos=restart?0:route622?.resume??position(episodes[index]);
  if(route622)delete route622.resume;
  resumeAt=pos;started=Date.now();lastMove=started;
+ if(source==='binge'){
+  route622.hd=0;activeSource='';
+  $('browse').hidden=true;main.hidden=true;
+  const src=buildBingeURL(mapped(show),show.movie?null:s,show.movie?null:e,{servers:route622.bingeIds});
+  if(macRift())return startRift(pos,'',src);
+  frame=document.createElement('iframe');frame.binge={};
+  attachEmbed(src,s,e);return;
+ }
  if(!samsung()&&source==='VidRift')return startRift(pos);
  if(archive[show.movie]&&(provider()==='Archive'||alternate)){hideLoading();return direct(pos)}
  let url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
@@ -182,14 +198,17 @@ function launch(restart=false,alternate=false,route=null){
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
  $('browse').hidden=true;main.hidden=true;if(macRift()&&source==='light'&&!route622.inApp)return startRift(pos,url.href);
  frame=document.createElement('iframe');
- frame.style.pointerEvents='none';
- frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
- frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
  if(!samsung()&&(source==='VidSrc'||provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries)){
   url=providerURL(altOrigin);url.search=new URLSearchParams({ds_lang:'en',autoplay:'1',autonext:'0',startAt:String(Math.floor(pos))});
   frame.alt=true;activeSource='VidSrc';
  }
- frame.src=url.href;document.body.insertBefore(frame,$('notice'));
+ attachEmbed(url.href,s,e);
+}
+function attachEmbed(src,s,e){
+ frame.style.pointerEvents='none';
+ frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.tabIndex=-1;
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+ frame.src=src;document.body.insertBefore(frame,$('notice'));
  showLoading();
  remote.hidden=false;focusRemote();
  frame.addEventListener('load',focusRemote);
@@ -207,6 +226,10 @@ function launch(restart=false,alternate=false,route=null){
  },17000);
 }
 window.addEventListener('message',ev=>{
+ if(frame?.binge){
+  if(!frame.rift&&ev.source===frame.contentWindow&&ev.origin===BINGE_ORIGIN)handleBinge(ev.data);
+  return;
+ }
  if(!frame||frame.rift||native()||ev.source!==frame.contentWindow||ev.origin!==(frame.alt?altOrigin:originURL)||!ev.data)return;
  const m=frame.alt?translateAlt(ev.data):ev.data;if(m)handleCineEvent(m);
 });
@@ -252,7 +275,7 @@ function handleCineEvent(m){
  if(m.currentTime>time&&m.currentTime>1){
   lastMove=Date.now();
   if(!frame.firstMotion&&m.currentTime>time&&time>0&&m.currentTime-time<5)frame.firstMotion=lastMove;
-  if(!confirmed){if(!frame.alt)logServer(true);confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
+  if(!confirmed){if(!frame.alt&&!frame.binge)logServer(true);confirmed=true;resumeAt=0;save('last',idOf(episodes[index]))}
  }
  time=m.currentTime;duration=Number(m.duration)||0;recordActivity();
  if(route622&&!samsung()&&sessionSeconds>=15)outcome622(true);
@@ -290,6 +313,7 @@ function handle(k,repeat=false){
    if(k===38){hideBar();return}
    if(k===13){
     const choice=barIndex,action=remote.querySelector('.control-item.active')?.textContent;hideBar();
+    if(action==='Report a problem')return reportBinge();
     if(action==='Switch source')return nextSource622(true);
     if(action==='Denon')return readReceiver();
     if(action==='Info'){if(samsung())showPlaybackInfo();else note(currentAudio(),6500);return}

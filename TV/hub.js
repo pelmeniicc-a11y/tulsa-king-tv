@@ -361,6 +361,7 @@ function mediaCommand(cmd,args){
 function trackControl(n){
  if(n===4){muted=!muted;command('setMuted',muted);note(muted?'Player muted':'Player unmuted');return}
  if(!native()){
+  if(frame.binge)return n===6?reportBinge():note('English captions requested · Report a problem to change source');
   if(frame.alt)return note('VidSrc manages available audio and subtitles');
   if(n===6)return retryAudio();
   return note('CineSrc controls captions · Try other audio switches source');

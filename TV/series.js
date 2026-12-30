@@ -89,6 +89,11 @@ function checkProgress(){
  if(!frame||document.hidden&&!frame.opera||!navigator.onLine||blocked)return;
  measureSession(Date.now());
  if(frame.intentionalPause)return;
+ if(route622?.pending){
+  if(canSwitch(Date.now(),route622.lastSwitch,route622.switches||0)&&!nextSource622())failBinge(true);
+  return;
+ }
+ if(frame.binge)return checkBinge();
  const autoTV=route622?.selected==='Auto'&&samsung();
  const smart=!!route622?.hd&&!frame.alt;
  // Opera can emit coarse progress samples. Do not treat gaps between samples as stalls.

@@ -3,7 +3,7 @@ const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',qual
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
 const packets=[];const context=vm.createContext({packets,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{webkit:{messageHandlers:{seriesDesktop:{postMessage:x=>packets.push(x)}}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
-for(const f of ['episodes','covers','library','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','franchises','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
+for(const f of ['episodes','covers','library','binge66','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','franchises','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
 vm.runInContext(`
 window.desk62={rift:true,volume:()=>.1,work:()=>true,detail:()=>{},home:()=>{}};
 show=starter[0];episodes=tulsaEpisodes;index=recommendation();
@@ -111,3 +111,17 @@ const extraTitle={id:'m9999998'};
 const mixed=storySort(finale,[extraTitle,...released]);assert.equal(mixed.titles[mixed.placed],extraTitle);
 `,context)
 console.log('PASS storyline sorting, unchanged release order, unknown titles and unavailable timelines');
+vm.runInContext(`
+show=starter[0];episodes=tulsaEpisodes;index=0;
+save('settings.externalPlayer652','opera');
+chooseProvider('Smart HD + Binge');launch();
+const open66=packets.at(-1);
+assert(!open66.opera&&frame.binge);
+assert(new URL(open66.bingeURL).searchParams.get('servers').startsWith('86,'));
+const packet66={type:'local:binge',packet:{source:BINGE_SOURCE_TAG,event:'duration',info:2800}};
+riftEvent(frame.rift-1,packet66);assert(!ready);
+riftEvent(frame.rift,packet66);assert(ready);
+riftEvent(frame.rift,{type:'local:report'});assert(frame.cine);
+closePlayer();
+`,context);
+console.log('PASS Mac embedded BingeAPI, session isolation and CineSrc fallback');
