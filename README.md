@@ -1,10 +1,14 @@
-# Home Cinema for Samsung TV and macOS (6.5.1)
+# Home Cinema for Samsung TV and macOS (6.5.5)
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Home Cinema 6.5.5
+
+Background show updates retry temporary failures once, then request episodes separately and keep cached cast and crew. Rate limits pause the queue. Failed updates get one delayed recheck. An isolated show failure no longer triggers the service warning. This release also includes the Mac in-app renderer and frame pacing fixes from 6.5.2–6.5.4.
 
 ## Home Cinema 6.5.1
 

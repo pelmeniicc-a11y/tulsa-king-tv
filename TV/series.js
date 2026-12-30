@@ -130,18 +130,22 @@ function cache(id,rows){
  }catch{}
 }
 let waitUntil=0;
-async function request(path){
+async function request(path,background=false){
  if(Date.now()<waitUntil)throw Error('Rate limited');
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
  try{
   const r=await fetch('https://api.tvmaze.com/'+path,{signal:ctl.signal,credentials:'omit'});
-  if(r.status===429)waitUntil=Date.now()+30000;
-  if(r.ok)setApiOffline(false);
-  else if(r.status===429||r.status>=500)setApiOffline(true);
-  if(!r.ok)throw Error('TVmaze unavailable');
-  return await r.json();
+  if(r.status===429){
+   const retry=r.headers?.get('Retry-After');
+   const delay=Number(retry)*1000||Date.parse(retry)-Date.now()||0;
+   waitUntil=Math.max(waitUntil,Date.now()+Math.max(30000,delay));
+  }
+  if(!r.ok)throw Object.assign(Error('TVmaze unavailable'),{status:r.status});
+  const data=await r.json();
+  if(!background)setApiOffline(false);
+  return data;
  }catch(error){
-  if(error.name==='AbortError'||error.name==='TypeError')setApiOffline(true);
+  if(!background&&temporaryFailure(error))setApiOffline(true);
   throw error;
  }finally{clearTimeout(timer)}
 }

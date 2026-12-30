@@ -15,8 +15,8 @@ cat >"$dest/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>Home Cinema</string>
 <key>CFBundleIconFile</key><string>Series</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>6.5.4</string>
-<key>CFBundleVersion</key><string>654</string>
+<key>CFBundleShortVersionString</key><string>6.5.5</string>
+<key>CFBundleVersion</key><string>655</string>
 <key>NSLocalNetworkUsageDescription</key><string>Check your Denon sound mode when you select Denon diagnostics.</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

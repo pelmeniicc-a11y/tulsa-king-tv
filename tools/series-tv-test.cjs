@@ -225,3 +225,43 @@ run(`
 }
 `,'0');
 console.log('PASS title-only exclusions, negative inference, first screen and reversible TV controls');
+
+run(`
+(async()=>{
+ const calls=[],timers=[];
+ setTimeout=(fn,ms)=>{
+  if(ms<10000)fn();
+  else if(ms!==12000)timers.push({fn,ms});
+ };
+ const bad=status=>({ok:false,status});
+ const ok=data=>({ok:true,status:200,json:async()=>data});
+ const episodes=[{season:1,number:1,name:'Pilot',airdate:'2020-01-01'}];
+ const mock=list=>{calls.length=0;fetch=async url=>{calls.push(url);return list.shift()}};
+ mode='guide';historyShows.length=0;
+ for(const id of Object.keys(vault))delete vault[id];
+ vault[42]={played:true,show:{id:42}};
+ updates[42]={cast:['Actor'],creators:['Writer']};
+ mock([bad(500),bad(500),ok(episodes)]);
+ await refresh(true);
+ assert.equal(calls.length,3);assert.equal(calls[0],calls[1]);assert(calls[2].endsWith('/shows/42/episodes'));
+ assert.equal(updates[42].latest[2],'Pilot');
+ assert.equal(updates[42].cast[0],'Actor');assert.equal(updates[42].creators[0],'Writer');assert(!apiOffline);
+ mock([bad(503),ok({id:42,_embedded:{episodes}})]);
+ await refresh(true);assert.equal(calls.length,2);
+ const previous=JSON.stringify(updates[42]);
+ mock([bad(500),bad(502),bad(500)]);await refresh(true);
+ assert(!apiOffline);assert.equal(timers.length,1);assert.equal(JSON.stringify(updates[42]),previous);
+ mock([bad(404)]);await refresh(true);assert.equal(calls.length,1);
+ mock([{...bad(429),headers:{get:()=> '120'}}]);await refresh(true);
+ assert.equal(calls.length,1);assert(waitUntil-Date.now()>110000);assert(!apiOffline);
+ waitUntil=0;
+ fetch=async()=>{frame={};return bad(500)};
+ assert.equal(await showUpdate(42),null);frame=null;
+ vault[43]={played:true,show:{id:43}};
+ failedSince=Date.now()-40000;mock(Array(6).fill(bad(503)));
+ await refresh(true,true);assert(apiOffline);
+ mock([ok({id:42,_embedded:{episodes}}),bad(404)]);
+ await refresh(true);assert(!apiOffline);
+ console.log('PASS show retry, episode fallback, cached credits, rate limits, playback deferral and outage recovery');
+})()
+`,'0').catch(error=>{console.error(error);process.exitCode=1});

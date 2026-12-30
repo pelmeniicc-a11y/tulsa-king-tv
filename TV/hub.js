@@ -65,19 +65,45 @@ function unseen(s){
  const prior=imported[s.id]?.date;
  return date>(prior?Date.parse(prior):Date.now()-90*86400000);
 }
-let checking=false;
-async function refresh(force=false){
+function temporaryFailure(error){
+ return error.status===429||error.status>=500||['AbortError','TypeError','SyntaxError'].includes(error.name);
+}
+function canRefreshShows(){
+ return !document.hidden&&!frame&&navigator.onLine&&Date.now()>=waitUntil;
+}
+async function showUpdate(id){
+ const path='shows/'+id;
+ // Only retry background reads. Never delay search or episode selection.
+ for(const [delay,episodesOnly] of [[0,false],[1000,false],[2000,true]]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  if(!canRefreshShows())return null;
+  try{
+   if(episodesOnly){
+    const episodes=await request(path+'/episodes',true);
+    if(!Array.isArray(episodes))throw TypeError('Invalid episode list');
+    return {episodes};
+   }
+   const obj=await request(path+'?embed[]=episodes&embed[]=cast&embed[]=crew',true);
+   if(obj?.id===id&&Array.isArray(obj._embedded?.episodes))return obj._embedded;
+   throw TypeError('Invalid show response');
+  }catch(error){
+   if(episodesOnly||error.status===429||!temporaryFailure(error))throw error;
+  }
+ }
+}
+let checking=false,updateRetry,failedSince=0;
+async function refresh(force=false,recheck=false){
  if(checking)return;
  checking=true;
  const targets=unique([...Object.values(vault).filter(x=>x.played||x.saved&&(!x.importedList||force)).map(x=>x.show),...historyShows.map(x=>x.show)]).filter(x=>Number.isSafeInteger(x.id));
- let changed=0;
+ let changed=0,failures=0;
  for(const s of targets){
-  if(document.hidden||frame||!navigator.onLine)break;
+  if(!canRefreshShows())break;
   if(!force&&Date.now()-(updates[s.id]?.at||0)<86400000)continue;
   try{
-   const obj=await request('shows/'+s.id+'?embed[]=episodes&embed[]=cast&embed[]=crew');
-   if(obj.id!==s.id)continue;
-   const data=obj._embedded;
+   const data=await showUpdate(s.id);
+   if(!data||!canRefreshShows())break;
+   failedSince=failures=0;setApiOffline(false);
    const rows=data.episodes.filter(e=>e.number>0&&e.season>0&&Date.parse(e.airstamp||e.airdate)<=Date.now()).map(e=>[e.season,e.number,e.name||'Episode '+e.number,e.runtime||s.averageRuntime||45,e.image?.original||'',e.image?.medium||'',Date.parse(e.airstamp||e.airdate)]);
    if(!rows.length)continue;
    if(s.id===59344){
@@ -85,12 +111,24 @@ async function refresh(force=false){
     if(added.length)cache(s.id,tulsaEpisodes.concat(added));
    }else if(rows.length<300)cache(s.id,rows);
    const next=data.episodes.find(e=>e.number>0&&e.season>0&&e.airdate&&Date.parse(e.airstamp||e.airdate)>Date.now());
-   updates[s.id]={at:Date.now(),upcoming:next?[next.airdate,next.season,next.number]:null,latest:rows[rows.length-1],cast:(data.cast||[]).slice(0,6).map(x=>x.person.name),creators:(data.crew||[]).filter(x=>x.type==='Creator').map(x=>x.person.name)};
+   updates[s.id]={at:Date.now(),upcoming:next?[next.airdate,next.season,next.number]:null,latest:rows[rows.length-1],cast:data.cast?.slice(0,6).map(x=>x.person.name)??updates[s.id]?.cast??[],creators:data.crew?.filter(x=>x.type==='Creator').map(x=>x.person.name)??updates[s.id]?.creators??[]};
    save('updates.v1',JSON.stringify(updates));tagCache.delete(s.id);changed++;
-  }catch{if(Date.now()<waitUntil)break}
+  }catch(error){
+   if(temporaryFailure(error)){
+    if(!failedSince)failedSince=Date.now();
+    failures++;
+    if(error.status===429||failures>=3)break;
+   }
+  }
   await new Promise(resolve=>setTimeout(resolve,900));
  }
- checking=false;cinemaKey=null;
+ // A single broken title must not take the entire catalogue offline.
+ if(failures){
+  if(failures>=2&&Date.now()-failedSince>=30000)setApiOffline(true);
+  clearTimeout(updateRetry);
+  if(!recheck)updateRetry=setTimeout(()=>refresh(false,true),Math.max(60000,waitUntil-Date.now()));
+ }
+ checking=false;
  if(changed)invalidate();
  if(mode==='home'&&!frame&&searchResults===null&&row===0)browse();
  if(!force)notifyEpisodes();
