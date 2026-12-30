@@ -123,7 +123,7 @@ function nextSource622(manual=false){
    route.pending=true;return true;
   }
   route.pending=false;route.lastSwitch=Date.now();
-  if(frame.binge)rememberBinge(false);
+  if(frame.binge&&!manual)rememberBinge(true);
  }
  if(manual&&route.order.length===1&&!route.bingeIds){
   const first=route.order[0];
@@ -138,6 +138,7 @@ function nextSource622(manual=false){
  const restart=route.restart&&!confirmed;
  if(confirmed&&time>0)route.resume=Math.floor(time);
  if(route.bingeIds){
+  if(confirmed&&duration>0)route.expectedDuration=duration;
   route.resume=confirmed?Math.max(0,Math.floor(time)-3):resumeAt;
   route.hd=route.at+1===route.order.length-1?720:1080;
   if(route.hd===720)route.reduction='HD sources exhausted';
@@ -153,7 +154,7 @@ function startRift(pos,cineURL="",bingeURL=""){
  const send=(action,data={})=>window.webkit.messageHandlers.seriesDesktop.postMessage({action,session,...data});
  activeSource=cineURL?'':'VidRift';frame={cine:!!cineURL,rift:session,opera:useOpera(),remove:()=>send('riftClose'),send:packet=>send('riftSend',{packet})};
  if(bingeURL){frame.binge={};frame.opera=false;activeSource=''}
- send('riftOpen',{cineURL,bingeURL,opera:frame.opera,path:providerURL('https://embed.vidrift.net').pathname,id:Number(mapped(show)),
+ send('riftOpen',{cineURL,bingeURL,optimising:!!(route622.bingeIds&&route622.at),opera:frame.opera,path:providerURL('https://embed.vidrift.net').pathname,id:Number(mapped(show)),
   season:show.movie?0:ep[0],episode:show.movie?0:ep[1],position:Math.floor(pos),volume:window.desk62.volume(),
   muted,autonext:auto&&!window.desk62.work(),quality:route622.hd?String(route622.hd):qualities[quality],smart:!!route622.hd,next:next?{season:next[0],episode:next[1],name:next[2]}:null});
  monitor=setInterval(checkProgress,1000)
@@ -242,9 +243,11 @@ function planBinge(mode,key){
  const ids=chain.filter(c=>c.provider==='bingeapi').map(c=>c.server);
  const history=avPref('memory')==='Off'?{}:local('settings.binge66.'+show.id,{});
  const pin=BINGE_SERVERS.find(s=>s.name===avPref('server66'))?.id;
- const rank=id=>id===pin?-2:history[id]?.failed&&Date.now()-history[id].at<3600000?2:
-  history[id]?.failed===false&&Date.now()-history[id].at<7*dayMs?-1:0;
- ids.sort((a,b)=>rank(a)-rank(b));
+ const now=Date.now();
+ // Recent failures cool down even when the reported server was pinned.
+ const rank=id=>history?.[id]?.failed&&now-history[id].at<3600000?2:id===pin?-2:
+  history?.[id]?.failed===false&&now-history[id].at<7*dayMs?-1:0;
+ ids.sort((a,b)=>rank(a)-rank(b)||(rank(a)===-1?history[b].at-history[a].at:0));
  return {key,selected:mixed?'Auto':'BingeAPI',at:0,bingeIds:ids,
   order:mixed?['binge','light','comet','light']:['binge']};
 }
@@ -277,9 +280,9 @@ function handleBinge(packet){
  switch(m.type){
  case 'binge:serverchange':{
   const server=BINGE_SERVERS.find(s=>s.name.toLowerCase()===m.server.toLowerCase());
-  if(b.server&&server!==b.server){
+  if((b.server||b.duration)&&server!==b.server){
    b.duration=0;b.saved=false;b.sample=null;b.seconds=0;
-   if(confirmed)resumeAt=Math.max(0,time-3);
+   if(confirmed){persist();resumeAt=Math.max(0,time-3)}
   }
   b.server=server;b.errorAt=0;activeSource=server?.name||'';
   if(frame.rift)frame.send({type:'local:bingeInfo',name:activeSource,quality:bingeQualityLabel(bingeQualityState(server?.id))});
@@ -287,7 +290,7 @@ function handleBinge(packet){
  }
  case 'binge:duration':
   if(!Number.isFinite(m.duration)||m.duration<=0)return;
-  if(!durationOk(Number(read('duration-'+idOf(episodes[index]))),m.duration)||resumeAt>=m.duration){
+  if(!durationOk(duration||Number(read('duration-'+idOf(episodes[index]))),m.duration)||resumeAt>=m.duration){
    command('setMuted',true);return failBinge();
   }
   if(!b.duration){

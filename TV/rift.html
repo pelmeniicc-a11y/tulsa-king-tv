@@ -12,10 +12,11 @@ output{position:fixed;right:2%;top:22%;text-align:right;white-space:pre-line;lin
 <iframe title="VidRift" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
 <div id="bar"><button id="leave">‹ Back</button><select id="quality" aria-label="Quality"><option>Smart HD</option><option>Auto</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select><button id="cc">CC searching…</button><button id="info">Info</button><button id="mini">Mini</button><button id="change">Switch source</button></div>
 <button hidden id="prompt" style="position:fixed;right:5%;bottom:21%;font-size:25px;padding:14px 28px">Skip intro</button>
+<output id="optimising" hidden style="pointer-events:none;top:auto;bottom:12%">Optimising playback…</output>
 <output hidden></output>
 <script>
 'use strict';
-const player=document.querySelector('iframe'),bar=document.querySelector('#bar'),panel=document.querySelector('output');
+const player=document.querySelector('iframe'),bar=document.querySelector('#bar'),panel=document.querySelector('output:not(#optimising)'),optimising=document.querySelector('#optimising');
 const bingeOrigin='https://bingeapi.st';
 const cineOrigin='https://cinesrc.st';
 const originRift='https://embed.vidrift.net';
@@ -87,7 +88,7 @@ function start(data){
   bar.style.fontSize='22px';
   const style=document.createElement('style');style.textContent='#bar button,#bar select{font-size:22px;padding:11px 20px}';document.head.appendChild(style);
  }
- config=data;picker.value=data.smart?'Smart HD':data.quality;wake();
+ config=data;optimising.hidden=!data.optimising;picker.value=data.smart?'Smart HD':data.quality;wake();
  if(data.cineURL||data.bingeURL){
   if(!socket)return action('error');
   const src=new URL(data.bingeURL||data.cineURL);
@@ -197,7 +198,11 @@ addEventListener('message',e=>{
  if(config?.bingeURL){
   if(e.origin!==bingeOrigin||e.source!==player.contentWindow||e.data?.source!=='bingeapi_player')return;
   const {event,info}=e.data;
-  if(typeof event!=='string'||!/^(play|pause|time|duration|seek|ended|serverchange|buffering|error)$/.test(event))return;
+  if(typeof event!=='string'||!/^(play|pause|time|duration|seek|ended|serverchange|buffering|error)$/.test(event)){
+   if(!['mute','unmute','volume','fullscreen','exitfullscreen'].includes(event))
+    console.debug('BingeAPI unknown event',Date.now(),typeof event==='string'&&/^[a-z]{1,32}$/i.test(event)?event:'unknown');
+   return;
+  }
   if(event==='time'&&Number.isFinite(info))stats='Position · '+Math.floor(info/60)+':'+String(Math.floor(info%60)).padStart(2,'0');
   if(event==='time'||event==='buffering')paint();
   const value=typeof info==='string'?info.slice(0,64):Number.isFinite(info)||typeof info==='boolean'?info:null;
@@ -208,6 +213,7 @@ addEventListener('message',e=>{
   if(e.origin!==cineOrigin||e.source!==player.contentWindow)return;
   const m=e.data;
   if(!/^cinesrc:(ready|sourceused|play|pause|timeupdate|seeking|seeked|ended|close|error)$/.test(m?.type))return;
+  if(m.type==='cinesrc:play'||m.type==='cinesrc:timeupdate'&&m.currentTime>0)optimising.hidden=true;
   if(m.type==='cinesrc:sourceused')server=String(m.sourceId||'').slice(0,40);
   if(m.type==='cinesrc:timeupdate'){
    if(!Number.isFinite(m.currentTime)||m.currentTime<0)return;

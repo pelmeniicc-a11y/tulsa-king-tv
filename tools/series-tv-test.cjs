@@ -1,7 +1,8 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
-function run(test,quality){
+function run(test,quality,stored={}){
 const db={last:'19','position-3-1':'859','duration-3-1':'2875',auto:'false',quality};
 for(let s of [1,2])for(let n=1;n<=(s===1?9:10);n++)db['watched-'+s+'-'+n]='1'
+Object.assign(db,stored);
 const listeners={},el=()=>({style:{},appendChild(){},querySelector:el,setAttribute(){},addEventListener(){},focus(){},remove(){},contentWindow:{postMessage(){}}});
 const context=vm.createContext({AbortController,console,localStorage:{getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=String(v)},window:{tizen:{application:{}},addEventListener:(k,f)=>listeners[k]=f,focus(){}},document:{getElementById:el,querySelector:el,createElement:el,body:{...el(),insertBefore(){}},addEventListener(){}},setTimeout(fn,ms){return {fn,ms}},clearTimeout(){},setInterval(){},clearInterval(){},URL,assert,listeners,db,performance,URLSearchParams,navigator:{onLine:true}});
 for(const f of ['episodes','covers','library','binge66','player','films','landscape','trailers','preview','hub','detail','experience','catalogue','discovery','activity','audio','avplay','discover62','providers','series','playback-ui','segments','cues'])vm.runInContext(fs.readFileSync('TV/'+f+'.js','utf8'),context,{filename:f+'.js'});
@@ -298,3 +299,74 @@ handleBinge({source:BINGE_SOURCE_TAG,event:'duration',info:999});
 assert(!frame);assert.equal(position(episodes[index]),125);
 `,'0');
 console.log('PASS Smart UHD trusted frame, resume, pause, failure, debounce, duration and 720p recovery');
+
+// Simulate a process restart by loading every script again with only persisted storage.
+const prepare66=`
+index=episodes.findIndex(e=>idOf(e)==='3-9');
+chooseProvider('Smart UHD');
+const message66=(event,info)=>handleBinge({source:BINGE_SOURCE_TAG,event,info});
+const play66=()=>{
+ launch(true);message66('serverchange','Yildun');message66('duration',2300);message66('play');
+ for(let t=100;t<=117;t++)message66('time',t);
+ assert(confirmed);
+};
+`;
+const persisted66=run(prepare66+`
+play66();closePlayer();
+assert.equal(position(episodes[index]),117);
+db
+`,'0');
+run(prepare66+`
+assert.equal(plan622().bingeIds[0],87);
+const historyKey='settings.binge66.'+show.id;
+const old=read(historyKey);
+avSettings.memory='Off';assert.equal(plan622().bingeIds[0],95);
+play66();reportBinge();assert.equal(read(historyKey),old);closePlayer();
+avSettings.memory='On';show=films[0];chooseProvider('Smart UHD');
+assert.equal(plan622().bingeIds[0],95);
+`,'0',persisted66);
+const reported66=run(prepare66+`
+play66();reportBinge();
+assert.equal(route622.at,1);
+assert.equal(new URL(frame.src).searchParams.get('sub_lang'),'en');
+closePlayer();db
+`,'0',persisted66);
+run(prepare66+`
+assert.equal(plan622().bingeIds.at(-1),87);
+assert.equal(plan622().bingeIds[0],95);
+`,'0',reported66);
+console.log('PASS persisted success, disabled memory, title isolation and reported server demotion');
+
+run(prepare66+`
+play66();
+const ep=episodes[index],savedKey=storageKey(key());
+const sent=[];globalThis.tizen=window.tizen;window.tizen.messageport={requestTrustedRemoteMessagePort:(app,port)=>{
+ assert.equal(app,'PelmHome01.CustomHome');assert.equal(port,'TulsaProgress');
+ return {sendMessage:msg=>sent.push(JSON.parse(msg[0].value))};
+}};
+let removed=false;
+frame.remove=()=>{removed=true;assert.equal(db[savedKey],'117')};
+message66('error','transient');frame.binge.errorAt-=4000;checkProgress();
+assert(removed);assert.equal(position(ep),117);assert.equal(resumeAt,114);
+assert.equal(sent.at(-1).key,idOf(ep));
+assert.equal(plan622().bingeIds.at(-1),87);
+assert.equal(new URL(frame.src).searchParams.get('t'),'114');
+assert.equal(new URL(frame.src).searchParams.get('sub_lang'),'en');
+assert.match(loadingText(),/Optimising playback/);assert.equal(loading.hidden,false);
+handleCineEvent({type:'cinesrc:play'});assert(loading.hidden);
+handleCineEvent({type:'cinesrc:timeupdate',currentTime:114,duration:0});
+assert(!confirmed);assert.equal(position(ep),117);
+handleCineEvent({type:'cinesrc:timeupdate',currentTime:120,duration:2301});
+assert(confirmed);assert.equal(storageKey(key()),savedKey);
+assert.equal(position(ep),120);
+assert(nextSource622());assert(route622.pending);assert.equal(route622.at,1);
+checkProgress();assert.equal(route622.at,1);
+route622.lastSwitch-=8100;checkProgress();assert.equal(route622.at,2);
+assert.equal(new URL(frame.src).searchParams.get('sub_lang'),'en');
+assert.equal(resumeAt,117);
+handleCineEvent({type:'cinesrc:timeupdate',currentTime:118,duration:2600});
+assert(blocked);assert(!confirmed);assert.equal(position(ep),120);
+handleCineEvent({type:'cinesrc:ended'});assert.equal(storageKey(key()),savedKey);
+closePlayer();
+`,'0');
+console.log('PASS confirmed checkpoint before teardown, rewind, caption request, overlay, debounce, duration, Custom Home and history identity');

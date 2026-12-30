@@ -137,11 +137,13 @@ function loadingText(waiting=false){
  if(frame?.binge)return 'Starting BingeAPI…';
  const source=sourceName(route622.order[route622.at]);
  const target=route622.hd?route622.hd+'p':qualityLabel();
+ if(route622.bingeIds&&route622.at)return 'Optimising playback…   ·   '+source+'   ·   '+target;
  const action=waiting?'Still waiting for':route622.at?'Trying':route622.reduction?'Retrying':'Starting';
  return action+' '+source+'   ·   '+target+(route622.hd?'   ·   Smart HD':'')+'…';
 }
 function showLoading(){
  if(!loading)return;
+ loading.classList?.toggle('optimising',!!(route622?.bingeIds&&route622.at));
  loading.hidden=false;
  const label=loading.querySelector('span');
  if(label)label.textContent=loadingText();
@@ -187,6 +189,8 @@ function launch(restart=false,alternate=false,route=null){
  if(archive[show.movie]&&(provider()==='Archive'||alternate)){hideLoading();return direct(pos)}
  let url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
  const params={s,e,autoplay:true,autonext:false,continueprompt:false,back:'close',seek:pref("jump")};
+ // Best effort only. CineSrc does not document a caption-selection guarantee.
+ if(route622?.bingeIds)params.sub_lang='en';
  if(show.movie){delete params.s;delete params.e;delete params.autonext}
  activeSource='';
  const preferred=source||preferredSource();
@@ -268,7 +272,9 @@ function handleCineEvent(m){
   }
  }
  const prior=Number(read('duration-'+idOf(episodes[index])));
- if(resumeAt&&prior&&m.duration>0&&Math.abs(prior-m.duration)>Math.min(90,prior*.05)){
+ const expected=route622?.expectedDuration||(resumeAt?prior:0);
+ if(route622?.bingeIds&&expected&&(!Number.isFinite(m.duration)||m.duration<=0))break;
+ if(expected&&m.duration>0&&!durationOk(expected,m.duration)){
   blocked=true;command('pause');note('Different episode length · Back, then Start over to use this version',0);break
  }
  if(resumeAt&&m.currentTime<resumeAt-8){if(Date.now()-started>12000)note('Resume unavailable · Back keeps your saved position',0);break}
@@ -283,7 +289,7 @@ function handleCineEvent(m){
  break;
  case 'cinesrc:nextepisode':{
  if(m.internalNavigation)closePlayer();break}
- case 'cinesrc:ended':episodeEnded();break;
+ case 'cinesrc:ended':if(!route622?.bingeIds||confirmed&&!blocked&&!route622.pending)episodeEnded();break;
  case 'cinesrc:close':closePlayer();break;
  case 'cinesrc:error':if(retryServer())return;logServer(false);clearInterval(monitor);hideLoading();note('CineSrc playback error. Press Back to choose another episode.',0);break;
  }

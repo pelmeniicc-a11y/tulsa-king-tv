@@ -39,6 +39,7 @@ function bingeCapabilityLabel(s){
   if (s.subs === true) bits.push('subs');
   if (s.subs === 'sometimes') bits.push('subs sometimes');
   if (s.multiAudio) bits.push('multi audio');
+  if (s.id===95) bits.push('Startup varies');
   return s.name + ' — ' + bits.join(' · ');
 }
 
@@ -69,6 +70,10 @@ function parseBingeEvent(msg){
   if (!msg || msg.source !== BINGE_SOURCE_TAG) return null;
   const ev = msg.event;
   const info = msg.info;
+  // Never coerce structured provider payloads or log their contents.
+  if (['time','duration','seek','volume'].includes(ev) &&
+      !((typeof info==='number'||typeof info==='string'&&info.trim())&&Number.isFinite(Number(info)))) return null;
+  if ((ev==='serverchange'||ev==='error') && typeof info!=='string') return null;
   switch (ev){
     case 'play': case 'pause': case 'ended':
     case 'mute': case 'unmute':
@@ -89,6 +94,7 @@ function parseBingeEvent(msg){
     case 'error':
       return { type: 'binge:error', message: String(info || '') };
     default:
+      console.debug('BingeAPI unknown event',Date.now(),typeof ev==='string'&&/^[a-z]{1,32}$/i.test(ev)?ev:'unknown');
       return null;
   }
 }

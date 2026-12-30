@@ -106,6 +106,7 @@ run('Server capability labels',()=>{
 run('BingeAPI server table integrity',()=>{
   assert(ctx.BINGE_4K_SERVERS.length===6);
   assert(ctx.BINGE_4K_PREFERRED.includes(95) && ctx.BINGE_4K_PREFERRED.includes(87));
+  assert.match(ctx.bingeCapabilityLabel(ctx.bingeServerById(95)),/Startup varies/);
   assert(ctx.bingeServerById(95).name==='Regulus');
   assert(ctx.bingeServerById(999)===null);
 });
@@ -124,4 +125,18 @@ run('Tizen navigation, CSP, script order and Mac sandbox',()=>{
   assert(index.includes('src="binge66.js"')&&index.indexOf('binge66.js')<index.indexOf('player.js'));
   assert(mac.includes("player.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')"));
   assert(!mac.includes('allow-popups'));
+});
+run('Unknown events log metadata only, malformed values fail closed',()=>{
+ const saved=ctx.console,logs=[];
+ ctx.console={debug:(...args)=>logs.push(args)};
+ try{
+  assert.equal(ctx.parseBingeEvent({source:'bingeapi_player',event:'futureEvent',info:'private payload'}),null);
+  assert.equal(logs.length,1);assert(!JSON.stringify(logs).includes('private payload'));
+  for(const event of ['time','duration','serverchange','error']){
+   assert.equal(ctx.parseBingeEvent({source:'bingeapi_player',event,info:{toString:null}}),null);
+  }
+ }finally{ctx.console=saved}
+ assert(ctx.durationOk(600,630));assert(!ctx.durationOk(600,631));
+ assert(ctx.durationOk(3600,3690));assert(!ctx.durationOk(3600,3691));
+ assert.equal(ctx.RECOVERY_DEBOUNCE_MS,8000);assert.equal(ctx.MAX_SWITCHES_PER_SESSION,4);
 });

@@ -1,6 +1,6 @@
 # Home Cinema 6.6 — BingeAPI integration: implementation plan
 
-> Status: plan only. No application code changed yet. Implement in the increments listed in §7.
+> 6.6.0 shipped in `81c30ee`. See the [Samsung diagnostics and recovery checks](Diagnostics-6.6.md) for follow-up evidence. The proposed defaults in this plan remain gated.
 
 ## 1. Goals
 
@@ -34,6 +34,8 @@ Verified against https://bingeapi.com/docs on 2026-12-30.
 | postMessage origin | — | `https://bingeapi.st`, `source: "bingeapi_player"` (events) / `"bingeapi_player_command"` (commands) | New origin + new source tags |
 | Commands | — | `play,pause,toggle,seek,volume,mute,unmute,fullscreen,exitfullscreen` | No `setMuted`/`setVolume` (CineSrc-style); map `mute`/`unmute`/`volume` |
 | Events | — | `play,pause,ended,time,duration,seek,volume,mute,unmute,buffering,fullscreen,exitfullscreen,serverchange,error` | `serverchange` gives active server name; `buffering` gives true/false |
+| Samsung Regulus retest | Possible HEVC incompatibility | The provider lists H.265 as a possibility. Device traces also showed H.264. Four distinct Regulus titles advanced, including a successful retry after a stall. | Keep 95 then 87. Describe variable startup separately from codec capability. |
+| Caption recovery | English guaranteed on every switch | BingeAPI documents `sub_lang=en&sub_os=1`. CineSrc does not document a matching language switch. | Reissue the English preference on each fallback URL as best effort. Never infer rendered captions. |
 | Sandbox | CineSrc uses sandbox | Docs: **"Don't add a sandbox attribute"**; download button needs `allow-popups` | **Critical tension** — see §5 |
 | Ad-free | claimed | claimed ("No ads") | Unverified until playback testing |
 | Autoplay sound | — | browsers may start muted; tap to unmute | TV needs explicit unmute handling |
@@ -67,9 +69,9 @@ Plus `servers=<ordered list>` for smart routing. Home Cinema owns resume/episode
 
 ### 5. Risks / blockers (must resolve before code or before making BingeAPI default UHD)
 
-1. **Sandbox vs. BingeAPI (critical)**: Docs explicitly say don't sandbox; download button needs `allow-popups`. Current isolation is `sandbox='allow-scripts allow-same-origin allow-presentation'`. We must test BingeAPI under the existing sandbox *without weakening it*. If BingeAPI's scripts fail under sandbox, it's incompatible unless protection is weakened — which is off-limits. **Gate: test BingeAPI in sandboxed iframe on Tizen + Mac before any default change.**
+1. **Sandbox and navigation**. The production restriction `allow-scripts allow-same-origin allow-presentation` worked for the Samsung retests. Both providers share a restrictive frame policy with explicit origins. No popup, top navigation or download permission was added. Keep this boundary unchanged.
 2. **4K verification impossible via API**: Neither provider exposes resolution/bitrate pre-playback. "4K verified" can only be set by device-side measurement (Tizen media info) which the sandboxed iframe can't provide. Realistically BingeAPI = "capable-uhd" max; "verified-uhd" effectively deferred until device-side probing exists. **Flag: honest state for BingeAPI is "capable-uhd"/"unknown", never "verified-uhd" from API.**
-3. **HEVC Regulus on Tizen**: Regulus is H.265 — "MIGHT NOT WORK IN SOME BROWSERS". Samsung Tizen HEVC decode support varies by model/year. **Device test gate.**
+3. **Regulus startup on Tizen**. The original stall followed server selection. The same episode subsequently resumed at 123.23 seconds. Another title stalled after duration and recovered on retry. H4 fits the evidence, with the exact upstream cause unresolved. Successful H.264 samples do not establish HEVC decoding. Keep the existing Smart UHD order and sandbox. Retain the 22-second startup guard and check the reported server, since the provider may substitute another one.
 4. **Ad-free claim unverified**: Treat as unverified until playback testing on real titles.
 5. **Mismatched titles**: Sirius/Wezen "MIGHT SHOW MISMATCHED TITLES" — identity+duration gate must reject mismatches (already exists for CineSrc; reuse).
 6. **Nashira/Tarazed have no built-in subs** — OpenSubtitles fallback (`sub_os=1`) must work; if OS fails, reject (no English subs gate).

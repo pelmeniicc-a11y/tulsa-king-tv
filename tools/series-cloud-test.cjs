@@ -28,6 +28,9 @@ function client(){
  const tv=client(),mac=client();
  await tv.sync();await mac.sync();
  assert.equal(mac.storage['maze:1:position-1-1'],'40');
+ tv.storage['settings.binge66.1']='{"95":{"failed":true,"at":1}}';
+ tv.storage['settings.av']='{"memory":"On"}';
+ mac.storage['settings.binge66.1']='{"95":{"failed":false,"at":2}}';
  offline=true;
  tv.storage['library.v1']=JSON.stringify({1:{...item,saved:false}});
  tv.storage['feedback.v1']=JSON.stringify({1:{vote:2}});
@@ -39,6 +42,9 @@ function client(){
  assert.equal(JSON.parse(data['library.v1'])[1].saved,false);
  assert.equal(JSON.parse(data['library.v1'])[1].played,2);
  assert.equal(tv.storage['maze:1:position-1-1'],'80');
+ assert(!('settings.binge66.1' in data));assert(!('settings.av' in data));
+ assert.equal(JSON.parse(mac.storage['settings.binge66.1'])[95].failed,false);
+ assert.equal(JSON.parse(tv.storage['settings.binge66.1'])[95].failed,true);
  assert.equal(tv.storage['netflix.v1'],initial['netflix.v1']);
  mac.context.frame={};await mac.sync();assert.equal(mac.storage['feedback.v1'],'{}');
  assert.match(mac.context.window.badge,/^Pending/);

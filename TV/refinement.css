@@ -48,6 +48,7 @@
 .matches strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:26px}
 #sheet .matches small{margin-top:5px;color:inherit}.matches .noHits{flex-direction:column;justify-content:center;height:355px}
 .playerLoading{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#05080dee;color:#ffdfaa;font-size:28px;letter-spacing:.04em;pointer-events:none}
+.playerLoading.optimising{inset:auto auto 12% 5%;flex-direction:row;padding:14px 22px;border-radius:12px}
 .playerLoading[hidden]{display:none}
 .loaderRing{width:74px;height:74px;border-radius:50%;border:6px solid #ffffff1f;border-top-color:#ffca65;animation:loaderSpin 1s linear infinite}
 @keyframes loaderSpin{to{transform:rotate(360deg)}}

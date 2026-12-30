@@ -125,3 +125,21 @@ riftEvent(frame.rift,{type:'local:report'});assert(frame.cine);
 closePlayer();
 `,context);
 console.log('PASS Mac embedded BingeAPI, session isolation and CineSrc fallback');
+
+// Exercise the actual embedded-player page, including its trusted-frame checks.
+{
+ const elements={},events={};
+ const element=()=>({style:{},contentWindow:{},setAttribute(){},appendChild(){}});
+ const doc={querySelector:s=>elements[s]??=element(),createElement:element,body:element(),head:element()};
+ const page=vm.createContext({document:doc,URL,URLSearchParams,setTimeout(){},clearTimeout(){},addEventListener:(k,f)=>events[k]=f});
+ vm.runInContext(html.split('<script>')[1].split('</script>')[0],page);
+ vm.runInContext(`socket={readyState:1,send(){}};
+ start({cineURL:'https://cinesrc.st/embed/movie/603?sub_lang=en',quality:'1080',optimising:true})`,page);
+ const banner=elements['#optimising'];
+ assert.equal(banner.hidden,false);
+ const packet={origin:'https://cinesrc.st',source:{},data:{type:'cinesrc:play'}};
+ events.message(packet);assert.equal(banner.hidden,false);
+ events.message({...packet,source:elements.iframe.contentWindow});
+ assert.equal(banner.hidden,true);
+}
+console.log('PASS Mac recovery notice ignores stale players and clears on playback');
