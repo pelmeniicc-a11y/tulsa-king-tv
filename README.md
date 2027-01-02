@@ -18,9 +18,27 @@ In **Settings → Audio & Video → Source selection**, choose a strategy for ti
 
 ### Candidate playback checks
 
-The isolated [developer lab](tools/provider-lab.cjs) contains movie and episode URL adapters for VidSpark, VidCore, ScreenScape, VidLink and EmbedWave. They are excluded from production playback and the Samsung allowlist. Run the lab as the main entry point of a disposable copy of the bundled Electron helper, with no arguments for His Girl Friday or `--night` for Night of the Living Dead. Use only where authorized. It contacts third-party sites, uses a temporary profile, mutes audio, denies popups and downloads, and never opens a viewing database.
+The [developer lab](tools/provider-lab.cjs) runs only in a temporary copy of the Mac renderer. The original VidSpark, VidCore, ScreenScape, VidLink and EmbedWave probes were retired after repeated failures. Fourteen additional adapters are available for explicit retests. All fourteen failed on two different episode fixtures on the test connection, so the routine queue is currently empty. These observations are local to the test environment.
 
-Two short Mac probes per candidate did not establish playback plus English captions. VidSpark had a certificate trust error, ScreenScape returned HTTP 404, VidCore and VidLink returned HTTP 200 without confirmed progress, and EmbedWave had no confirmed response status during the probes. These are sample results only. The probe observes the top provider frame and can miss nested players, custom captions and click-to-play prompts. Before enabling a candidate, verify moving video, English dialogue and captions, controls, resume, no unwanted ads or navigation, and reliable episode identification on each target device.
+| Candidate | Observed during Mac checks |
+| --- | --- |
+| Gembed, FMOV | HTTP 404 |
+| Stellar | HTTP 403 and frame refusal |
+| Chillflix | Frame refusal and aborted load |
+| Vidora | Sandbox notice, no advancing video |
+| Mapple | Frame refusal and sandbox notice, no advancing video |
+| VidKing | DNS lookup failed |
+| Videasy | Sandbox notice |
+| VidFast | Certificate validation failed |
+| VidRock, VidNest, AutoEmbed | Frame policy errors |
+| VidZee | HTTP 520 and frame policy error on separate attempts |
+| VixSrc | HTTP 403 |
+
+The six new adapters (Gembed through Mapple in the table) also failed movie checks. BingeAPI and CineSrc Light did not start in the isolated control runs, so a failed probe alone cannot establish that a service is offline. The lab records warnings separately and waits up to 25 samples for a player to start unless a request fails or navigation or a popup intervenes.
+
+Run `bash tools/run-provider-lab.sh` with the signed app installed in your user Applications folder. Use `--provider=Videasy` to explicitly retest one named candidate using His Girl Friday, optionally adding `--night` for Night of the Living Dead or `--movie=TMDB_ID` for another authorized movie or `--episode=TMDB_ID:SEASON:EPISODE` with three positive numbers for an authorized episode. The provider receives the requested title identifier. No viewing database is read. The runner mutes audio, denies popups and downloads, and discards its temporary profile.
+
+Results distinguish provider progress, advancing video frame counters, visible picture changes and English text tracks. An advancing clock alone can accompany a static warning screen. Check actual picture, dialogue, captions, controls, advertising and resume before considering any production integration. Retirement is reviewed manually in the lab registry. An explicit retest never promotes a provider automatically.
 
 ## Home Cinema 6.7.0
 
