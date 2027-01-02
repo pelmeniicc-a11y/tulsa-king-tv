@@ -114,6 +114,9 @@ console.log('PASS storyline sorting, unchanged release order, unknown titles and
 vm.runInContext(`
 show=starter[0];episodes=tulsaEpisodes;index=0;
 save('settings.externalPlayer652','opera');
+chooseProvider('Binge HD + CineSrc');
+assert.equal(plan622().bingeIds.join(','),'85,87');
+assert.equal(plan622().order.join(','),'binge,light,comet');
 chooseProvider('Smart HD + Binge');launch();
 const open66=packets.at(-1);
 assert(!open66.opera&&frame.binge);
@@ -143,3 +146,31 @@ console.log('PASS Mac embedded BingeAPI, session isolation and CineSrc fallback'
  assert.equal(banner.hidden,true);
 }
 console.log('PASS Mac recovery notice ignores stale players and clears on playback');
+vm.runInContext(`
+save('settings.externalPlayer652','');
+chooseProvider('Smart HD + Binge');launch();nextSource622(true);
+assert(frame.cine);const silentSession=frame.rift;
+route622.lastSwitch-=13000;started=Date.now()-13000;checkProgress();
+assert.equal(route622.at,2);assert.equal(route622.order[2],'comet');
+riftEvent(silentSession,{type:'cinesrc:play'});assert(!playing);
+closePlayer();
+`,context);
+console.log('PASS mixed Mac route skips a silent Light embed without reopening it');
+
+vm.runInContext(`
+if(frame)closePlayer();
+chooseProvider('Binge HD + CineSrc');launch();
+const id67=frame.rift;
+riftEvent(id67-1,{type:'local:limited67',seconds:120});assert(frame.binge);
+riftEvent(id67,{type:'local:limited67',seconds:120});assert(frame.cine);
+assert.equal(plan622().order.join(','),'light,comet');closePlayer();
+save('playback.limit67',Date.now()-1);launch();assert(frame.binge);
+confirmed=playing=true;lastSeek=-Infinity;duration=2875;time=864;
+samplePlayback67([1,2]);assert(!frame.media67);
+const original67=frame;
+for(let i=0;i<6;i++)samplePlayback67([1920,1080,110,1,i,1,1,1]);
+assert.equal(frame,original67);
+for(let i=1;i<=5;i++)samplePlayback67([1920,1080,110,1,2*i+6,0,1,1]);
+assert.notEqual(frame,original67);assert.equal(sessions67()[0].reason,'Picture');closePlayer();
+`,context);
+console.log('PASS 6.7 rate limit cooldown, stale-session isolation and frozen-frame recovery');

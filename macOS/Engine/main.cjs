@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,session}=require('electron');
+const {app,BrowserWindow,session,powerSaveBlocker}=require('electron');
 const {createInterface}=require('node:readline');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
@@ -20,7 +20,46 @@ app.whenReady().then(()=>{
   backgroundThrottling:false,devTools:false,webSecurity:true
  }});
  const web=player.webContents;
+ let blocker;
+ const release=()=>{if(blocker!=null){powerSaveBlocker.stop(blocker);blocker=null}};
+ web.on('media-started-playing',()=>{if(blocker==null)blocker=powerSaveBlocker.start('prevent-display-sleep')});
+ web.on('media-paused',release);
+ web.once('destroyed',release);
  web.setWindowOpenHandler(()=>({action:'deny'}));
+ // Observe explicit provider rate limits without collecting request URLs.
+ profile.webRequest.onCompleted({urls:['https://bingeapi.st/*','https://*.bingeapi.st/*']},e=>{
+  if(e.statusCode!==429||!['xhr','subFrame'].includes(e.resourceType)||web.isDestroyed()||web.getURL()!==page)return;
+  const header=Object.entries(e.responseHeaders||{}).find(([name])=>name.toLowerCase()==='retry-after')?.[1]?.[0];
+  const delay=Number(header)||Math.ceil((Date.parse(header)-Date.now())/1000);
+  const seconds=Number.isFinite(delay)&&delay>0?Math.min(86400,Math.ceil(delay)):120;
+  web.executeJavaScript('limited67('+seconds+')').catch(()=>{});
+ });
+ // Only numeric playback observations leave the selected provider frame.
+ // No media URLs, text, cookies or changes to the provider's player.
+ let sampling=false;
+ const sampler=setInterval(async()=>{
+  if(sampling||web.isDestroyed()||web.getURL()!==page)return;
+  sampling=true;
+  try{
+   const child=web.mainFrame.frames.find(f=>/^https:\/\/(bingeapi\.st|cinesrc\.st|embed\.vidrift\.net)\/embed2?\//.test(f.url));
+   if(!child)return;
+   const sample=await child.executeJavaScript(`(()=>{
+    const v=document.querySelector('video');
+    if(!v||!v.videoWidth||!v.videoHeight||v.readyState<2)return null;
+    const q=v.getVideoPlaybackQuality?.();
+    const en=t=>/^(en|eng)([-_]|$)/i.test(t.language);
+    const audio=Array.from(v.audioTracks||[]).find(t=>t.enabled);
+    const sub=Array.from(v.textTracks||[]).find(t=>t.mode==='showing'&&/^(captions|subtitles)$/.test(t.kind));
+    const lang=t=>!t?.language||/^(und|unknown)$/i.test(t.language)?0:en(t)?1:2;
+    return [v.videoWidth,v.videoHeight,q?.totalVideoFrames||0,q?.droppedVideoFrames||0,
+     Math.floor(v.currentTime),Number(v.paused||v.seeking),lang(audio),lang(sub)];
+   })()`);
+   if(!Array.isArray(sample)||sample.length!==8||!sample.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2147483647))return;
+   if(!web.isDestroyed()&&web.getURL()===page&&child.parent===web.mainFrame)
+    await web.executeJavaScript('sample67('+JSON.stringify(sample)+')');
+  }catch{}finally{sampling=false}
+ },2000);
+ web.once('destroyed',()=>clearInterval(sampler));
  web.on('will-navigate',e=>e.preventDefault());
  web.on('will-attach-webview',e=>e.preventDefault());
  web.on('render-process-gone',()=>app.quit());

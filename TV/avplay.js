@@ -47,7 +47,7 @@ function samsungDirect(pos){
   seekTimer=setTimeout(fallback,10000);
   api.seekTo(Math.round(Math.max(0,sec)*1000),()=>{
    if(!live())return;
-   clearTimeout(seekTimer);seeking=false;if(after)after();
+   clearTimeout(seekTimer);seeking=false;captions();if(after)after();
   },fallback);
  }
  function send(cmd,args){
@@ -69,9 +69,10 @@ function samsungDirect(pos){
  function begin(){
   if(!live())return;
   try{
+   if(avPref('target67')==='Strict Full HD'&&!(videoHeight()>=1080))return fallback();
    const total=api.getTotalTrackInfo();
    tracks=total.filter(t=>t.type==='AUDIO').map(info);
-   textTrack=total.find(t=>t.type==='TEXT'&&englishTrack(info(t)));
+   textTrack=englishCaption67(total.filter(t=>t.type==='TEXT'),info);
    const selected=pickAudio(tracks);
    if(!selected&&!(tracks.length===1&&!tracks[0].language&&
        !(Number(tracks[0].channels)<=2&&avPref('stereo')==='Off')))return fallback();

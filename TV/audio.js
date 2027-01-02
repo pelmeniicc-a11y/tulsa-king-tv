@@ -11,6 +11,8 @@ const avOptions=[
  ['quality','Video quality',qualities],
  ['routing66','Auto playback',['Default',window.tizen?.application?'Smart UHD':'Smart HD + Binge','BingeAPI']],
  ['server66','BingeAPI first choice',['Auto',...BINGE_SERVERS.filter(s=>window.tizen?.application||s.quality==='hd').map(s=>s.name)]],
+ ['target67','Playback target',['Balanced','Smart Full HD',...(window.tizen?.application?['Smart UHD']:[]),'Strict Full HD','Data Saver']],
+ ['diagnostics67','Recent playback',['View']],
  ['receiver','Denon diagnostics',['Check now']],
  ['back','Back',['']]
 ];
@@ -24,11 +26,13 @@ function avMenu(n=0){
   if(key!=='back')el(line,'strong',key==='quality'?qualityLabel():avPref(key));
   accessible(line,line.textContent,i===n);
  });
+ if(avOptions[n][0]==='target67')return el(sheet,'small','Smart requests Full HD or better. Strict requires a measurable direct source. Data Saver requests 720p on Auto CineSrc.');
  if(avOptions[n][0]==='server66'){
   const server=BINGE_SERVERS.find(s=>s.name===avPref('server66'));
   return el(sheet,'small',server?bingeCapabilityLabel(server):'Server priority only · English subtitles requested · Resolution unverified');
  }
  if(avOptions[n][0]==='routing66')return el(sheet,'small','Smart UHD tries BingeAPI, then CineSrc Light and Comet. Server and title overrides take priority.');
+ if(n===7&&targetHD67())return el(sheet,'small','Playback target takes priority. Choose Balanced to allow lower quality.');
  if(qualities.length>3&&n===7)return el(sheet,'small','Smart HD starts at 1080p and retries at 720p if playback stalls. Auto lets CineSrc choose.');
  el(sheet,'small','English first   ·   Direct tracks only. CineSrc controls its own audio and captions. Auto uses the available native player.');
 }
@@ -37,6 +41,12 @@ function avKey(k){
  if(k===27||k===10009||id==='back'&&k===13)return settings(10);
  if(k===38||k===40)return avMenu((setting+(k===40?1:-1)+avOptions.length)%avOptions.length);
  if(![13,37,39].includes(k))return;
+ if(id==='diagnostics67'){
+  const rows=summary67();
+  if(rows.length){avMenu.page67=((avMenu.page67??(k===37?0:-1))+(k===37?-1:1)+rows.length)%rows.length;note(rows[avMenu.page67],5000)}
+  else note('No recent playback');
+  return;
+ }
  if(id==='receiver'){if(k===13)readReceiver();return}
  if(id==='back')return;
  const step=k===37?-1:1;
@@ -101,7 +111,7 @@ function rememberFormat(){
 function currentAudio(){
  if(!frame)return '';
  if(frame.alt)return 'VidSrc   ·   Audio format unavailable';
- if(!native())return 'CineSrc'+(activeSource?'  /  '+activeSource:'')+'   ·   Audio format unavailable';
+ if(!native())return (frame.binge?'BingeAPI':'CineSrc')+(activeSource?'  /  '+activeSource:'')+'   ·   Audio format unavailable';
  const playingTrack=frame.av?frame.av.current():htmlTracks(frame).find(t=>t.raw.enabled);
  const f=playingTrack&&formatTrack(playingTrack);
  const resolution=frame.videoHeight?frame.videoHeight+'p   ·   ':'';
@@ -186,4 +196,9 @@ function receiveProbe(id,tracks){
  if(!frame||frame.probe!==id||blocked)return;
  frame.streamMeta=tracks;
  if(frame.readyState>=1)forceEnglish(frame);
+}
+function targetHD67(){return ['Smart Full HD','Smart UHD','Strict Full HD'].includes(avPref('target67'))}
+function englishCaption67(list,describe=t=>t){
+ const rank=t=>/forced|signs only/i.test(t.label||'')?2:/sdh|hearing impaired|closed captions/i.test(t.label||'')||t.kind==='captions'?1:0;
+ return list.filter(t=>englishTrack(describe(t))).sort((a,b)=>rank(describe(a))-rank(describe(b)))[0];
 }

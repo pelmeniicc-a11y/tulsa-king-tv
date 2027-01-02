@@ -12,7 +12,7 @@ return vm.runInContext(test,context);
 run(`
 for(const old of ['VidRift','VidSrc','Auto + VidSrc','Auto','CineSrc']){
  save('settings.provider.'+show.id,old);
- assert.deepEqual(providers(),['Auto','CineSrc','Smart UHD','BingeAPI']);
+ assert.deepEqual(providers(),['Auto','CineSrc','Smart UHD','BingeAPI','Binge HD + CineSrc']);
  assert.equal(provider(),old==='CineSrc'?old:'Auto');
  const r=plan622();
  assert(r.order.every(id=>['light','comet'].includes(id)));
@@ -370,3 +370,99 @@ handleCineEvent({type:'cinesrc:ended'});assert.equal(storageKey(key()),savedKey)
 closePlayer();
 `,'0');
 console.log('PASS confirmed checkpoint before teardown, rewind, caption request, overlay, debounce, duration, Custom Home and history identity');
+
+run(`
+quality=0;chooseProvider('Auto');launch();
+const first=frame;
+started=Date.now()-8000;checkProgress();assert.equal(frame,first);
+started=Date.now()-12100;checkProgress();
+assert.equal(route622.at,1);assert.equal(route622.order[1],'comet');
+const second=frame;
+started=Date.now()-13000;handleCineEvent({type:'cinesrc:ready'});checkProgress();
+assert.equal(frame,second);closePlayer();
+chooseProvider('Smart UHD');launch();
+started=Date.now()-8000;checkProgress();assert(frame.binge);
+nextSource622(true);assert.equal(route622.at,1);
+route622.lastSwitch-=13000;started=Date.now()-13000;checkProgress();
+assert.equal(route622.at,2);
+activeSource='comet';started=Date.now()-13000;checkProgress();assert.equal(route622.at,2);
+closePlayer();
+`,'0');
+console.log('PASS silent CineSrc timeout respects ready, server and BingeAPI signals');
+
+run(`
+chooseProvider('Binge HD + CineSrc');launch();
+assert.equal(new URL(frame.src).searchParams.get('servers'),'85,87');
+for(const server of ['light','comet']){
+ assert(nextSource622(true));
+ const p=new URL(frame.src).searchParams;
+ assert.equal(p.get('quality'),'1080');assert.equal(p.get('lastserver'),server);
+ assert.equal(p.get('sub_lang'),'en');
+}
+assert.equal(route622.at,route622.order.length-1);
+closePlayer();
+`,'0');
+
+run(prepare66+`
+chooseProvider('Binge HD + CineSrc');
+play66();persist();assert.equal(plan622().bingeIds[0],87);
+const checkpoint=vault[show.id].checkpoint67;
+assert.equal(checkpoint.position,117);assert.equal(checkpoint.server,87);
+lastMove-=11000;message66('buffering',true);checkProgress();
+assert(frame.binge);assert.equal(new URL(frame.src).searchParams.get('servers'),'85');
+assert.equal(new URL(frame.src).searchParams.get('sub_lang'),'en');
+assert.equal(resumeAt,114);assert.equal(read(key()),117);
+message66('serverchange','Markab');message66('duration',2300);message66('play');
+message66('time',114);message66('time',116);
+route622.lastSwitch-=9000;lastMove-=11000;message66('buffering',true);checkProgress();
+assert(!frame.binge);assert.equal(new URL(frame.src).searchParams.get('lastserver'),'light');
+assert.equal(new URL(frame.src).searchParams.get('quality'),'1080');
+assert.equal(route622.order.join(','),'binge,binge,light,comet');
+closePlayer();assert(!durable(recentKey67));assert(!durable('playback.limit67'));
+`,'0');
+run(`
+chooseProvider('Binge HD + CineSrc');launch();
+const f=frame;started=Date.now()-8600;checkBinge();assert(frame===f);
+started-=1000;checkBinge();assert(frame!==f);assert.equal(route622.at,1);
+closePlayer();
+avSettings.target67='Strict Full HD';launch();assert(!frame);
+avSettings.target67='Smart Full HD';chooseProvider('Smart UHD');launch();
+assert.equal(route622.order.join(','),'binge,light,comet');closePlayer();
+avSettings.target67='Data Saver';chooseProvider('Auto');launch();
+assert.equal(new URL(frame.src).searchParams.get('quality'),'720');closePlayer();
+assert.equal(englishCaption67([{label:'English forced'},{label:'English SDH'},{label:'English'}]).label,'English');
+assert.equal(englishCaption67([{language:'ru',label:'English'}]),undefined);
+`,'0');
+run(`
+chooseProvider('Binge HD + CineSrc');launch();
+playing=confirmed=true;time=2;lastSeek=-Infinity;
+let now=100000;
+const tick67=()=>monitor67(now+=1000);
+tick67();
+for(let i=0;i<2;i++){tick67();tick67();assert(!tick67());time+=3;tick67()}
+tick67();tick67();assert(tick67());assert.equal(frame.stalls65,3);
+frame.intentionalPause=true;for(let i=0;i<60;i++)assert(!tick67());
+frame.intentionalPause=false;time++;assert(!tick67());
+for(let i=0;i<25;i++){
+ frame.logged67=false;record67('Played');
+}
+assert.equal(sessions67().length,20);assert(!read(recentKey67).includes('https:'));
+const previous=read(recentKey67);avSettings.memory='Off';frame.logged67=false;record67('Failed');assert.equal(previous,read(recentKey67));
+closePlayer();
+`,'0');
+run(`
+index=episodes.findIndex(e=>idOf(e)==='3-5');assert(index>=0);
+const imdb=show.externals.imdb,id=idOf(episodes[index]);
+segmentIndex[imdb][id]=[10,40,910,1000,0];
+options.introMode='Auto skip';options.count=8;auto=true;
+launch(true);let seeks=0;
+frame.contentWindow.postMessage=m=>{if(m.command==='seek')seeks++};
+time=15;duration=1000;confirmed=playing=true;refreshCue();refreshCue();assert.equal(seeks,1);
+skipUntil=0;time=911;refreshCue();assert.equal(frame.count67,919);assert(!done(episodes[index]));
+handleCue(27);time=921;refreshCue();assert.equal(idOf(episodes[index]),id);
+closePlayer();launch(true);time=911;duration=1000;confirmed=playing=true;
+segmentIndex[imdb][id][4]=955;refreshCue();assert(!frame.count67);
+segmentIndex[imdb][id][4]=0;refreshCue();assert(frame.count67);time=920;refreshCue();
+assert.equal(idOf(episodes[index]),'3-6');closePlayer();
+`,'0');
+console.log('PASS 6.7 pair recovery, adaptive timers, quality, English tracks, rolling waits, private ring and precise cues');

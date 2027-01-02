@@ -120,3 +120,5 @@ body.avPlaying{background:transparent}
 
 .lastFormat{font-size:21px;color:#ffdfa7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px}
 .control-bar .control-item{font-size:25px;padding:17px 15px}
+/* Avoid compositing artwork and shelf animations behind the player. */
+.watch67 #browse *, .watch67 main * { animation-play-state:paused!important; transition:none!important }

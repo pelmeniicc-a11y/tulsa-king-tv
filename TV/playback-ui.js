@@ -140,6 +140,7 @@ function playbackDetails(){
  const captions=frame.av?(frame.captionSeen?'English cues received':frame.captionRequested?'English requested':'Unverified'):
   Array.from(frame.textTracks||[]).some(t=>t.mode==='showing'&&englishTrack(t))?'English enabled':'Unverified';
  rows.push(['Language',direct?(track&&englishTrack(track)?'English audio':'Audio unverified')+' · '+(avPref('captions')==='Off'?'CC off':'CC '+captions):frame.binge?'English CC requested · Audio unverified':'Provider controlled · unverified']);
+ rows.push(['Cloud',window.SeriesCloud?.status||'Local'],['Buffering',((frame.waitMs67||0)/1000).toFixed(1)+' s']);
  if(!frame.rift)rows.push(['Waits ≥ 3 s',String(frame.stalls65||0)]);
  if(route622?.switches)rows.push(['Source changes',route622.switches+'   ·   '+route622.lastChange]);
  const stalled=playing&&confirmed&&!blocked&&Date.now()-lastMove>3000&&Date.now()-lastSeek>3000;

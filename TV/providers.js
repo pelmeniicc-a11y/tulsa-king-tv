@@ -2,8 +2,8 @@
 const altOrigin='https://vidsrc.io';
 const samsung=()=>!!window.tizen?.application&&!window.desk62;
 function providers(){
- if(samsung())return ['Auto','CineSrc','Smart UHD','BingeAPI',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
- return ['Auto',...(macRift()?['VidRift','Smart HD + Binge','BingeAPI']:[]),'CineSrc','VidSrc','Auto + VidSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
+ if(samsung())return ['Auto','CineSrc','Smart UHD','BingeAPI','Binge HD + CineSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
+ return ['Auto',...(macRift()?['VidRift','Smart HD + Binge','BingeAPI','Binge HD + CineSrc']:[]),'CineSrc','VidSrc','Auto + VidSrc',...(archive[show.movie]?['Archive','Auto + Archive']:[])];
 }
 function chooseProvider(value){
  if(providers().includes(value))save((macRift()?'settings.provider622.':'settings.provider.')+show.id,value);
@@ -55,8 +55,12 @@ function plan622(){
  const selected=provider(),key=(samsung()?'settings.route624.':'settings.route622.')+show.id;
  const pinned=samsung()&&read('server');
  if(selected==='Auto'&&pinned&&servers().includes(pinned))return {order:[pinned],key,at:0,selected:'CineSrc'};
- const mode=selected==='Auto'?avPref('routing66'):selected;
- if(['Smart UHD','Smart HD + Binge','BingeAPI'].includes(mode))return planBinge(mode,key);
+ const policy=avPref('target67');
+ const mode=selected==='Auto'&&avPref('routing66')==='Default'&&policy==='Smart UHD'&&samsung()?'Smart UHD':
+  selected==='Auto'?avPref('routing66'):selected;
+ // Optional title override. Request 1080p on both backups and skip the
+ // standard 720p retry. BingeAPI controls its own stream resolution.
+ if(['Binge HD + CineSrc','Smart UHD','Smart HD + Binge','BingeAPI'].includes(mode))return planBinge(mode,key);
  let order=sourceOrder();
  const stats=avPref('memory')==='Off'?{}:local(key,{}),now=Date.now();
  if(selected==='Auto'){
@@ -64,7 +68,8 @@ function plan622(){
   const recentFailure=id=>stats[id]?.fail&&now-stats[id].fail<3600000&&!recent(id);
   // Prefer the in-app Light player with English cues unless it recently failed.
   const weight=id=>recentFailure(id)?2:macRift()&&!useOpera()&&id==='light'?-1:!samsung()&&recent(id)?0:1;
-  order.sort((a,b)=>weight(a)-weight(b));
+  const recentRows=avPref('memory')==='Off'?[]:sessions67();
+  order.sort((a,b)=>weight(a)-weight(b)||score67(b,recentRows)-score67(a,recentRows));
  }else if(selected==='VidRift'||selected==='VidSrc')order=[selected];
  else if(selected==='CineSrc')order=[preferredSource()||(samsung()?'light':'thunder')];
  else return null;
@@ -98,7 +103,7 @@ function sendRiftQuality(){
 
 function recoverHD(reason){
  if(!frame||blocked||!route622?.hd||frame.intentionalPause)return false;
- if(route622.bingeIds)return nextSource622();
+ if(route622.bingeIds||route622.fullHD)return nextSource622();
  if(route622.hd===1080){
   const route=route622,restart=route.restart&&!confirmed;
   route.hd=720;route.reduction=reason;
@@ -123,7 +128,16 @@ function nextSource622(manual=false){
    route.pending=true;return true;
   }
   route.pending=false;route.lastSwitch=Date.now();
-  if(frame.binge&&!manual)rememberBinge(true);
+  if(frame.binge&&!manual&&!route.throttled67)rememberBinge(true);
+  // A connected stream can stall without the provider ever trying the
+  // second member of the HD pair. Allow one alternate, then leave Binge.
+  if(!manual&&confirmed&&frame.binge?.server&&route.pair67&&!route.alternate67&&!route.throttled67){
+   const alternate=route.bingeIds.find(id=>id!==frame.binge.server.id&&!route.tried67?.includes(id));
+   if(alternate){
+    route.alternate67=true;route.bingeIds=[alternate];
+    route.order.splice(route.at+1,0,'binge');
+   }
+  }
  }
  if(manual&&route.order.length===1&&!route.bingeIds){
   const first=route.order[0];
@@ -137,12 +151,13 @@ function nextSource622(manual=false){
  if(!manual&&!samsung())outcome622(false);
  const restart=route.restart&&!confirmed;
  if(confirmed&&time>0)route.resume=Math.floor(time);
- if(route.bingeIds){
+ if(route.bingeIds||route.fullHD){
   if(confirmed&&duration>0)route.expectedDuration=duration;
   route.resume=confirmed?Math.max(0,Math.floor(time)-3):resumeAt;
-  route.hd=route.at+1===route.order.length-1?720:1080;
+  route.hd=!route.throttled67&&!route.fullHD&&route.at+1===route.order.length-1?720:1080;
   if(route.hd===720)route.reduction='HD sources exhausted';
  }
+ record67(manual?'Switched':'Failed');
  route.switches=(route.switches||0)+1;
  route.lastChange=manual?'Manual switch':confirmed?'Playback interrupted':'Startup failed';
  route.at++;closePlayer();launch(restart,false,route);
@@ -167,14 +182,25 @@ function riftCommand(cmd,args){
 }
 function riftEvent(session,m){
  if(!frame?.rift||session!==frame.rift||!m)return;
+ if(m.type==='local:limited67'&&frame.binge&&Number.isSafeInteger(m.seconds)&&m.seconds>0){
+  const until=Date.now()+Math.min(m.seconds,86400)*1000;
+  save('playback.limit67',String(until));route622.throttled67=true;
+  if(!confirmed){
+   record67('Rate limited');
+   if(!nextSource622()){closePlayer();note('BingeAPI rate limited · Try again later',6000)}
+  }
+  return;
+ }
+ if(m.type==='local:sample67')return samplePlayback67(m.values);
  if(!frame.binge&&m.type==='local:quality')return applyMacQuality(m.value);
  if(m.type==='local:connected'){frame.connected=true;return}
+ if(m.type==='local:cancelNext'&&!cue.hidden)return handleCue(27);
  if(m.type==='local:prompt'&&!cue.hidden)return handleCue(13);
  if(m.type==='local:toggle')return window.desk62.toggle();
  if(m.type==='local:full')return window.webkit.messageHandlers.seriesDesktop.postMessage({action:'full'});
  if(m.type==='local:mini')return window.webkit.messageHandlers.seriesDesktop.postMessage({action:'mini'});
  if(m.type==='local:exit')return closePlayer();
- if(m.type==='local:report'&&frame.binge)return reportBinge();
+ if(m.type==='local:report')return issues67.includes(m.issue)?report67(m.issue):reportBinge();
  if(m.type==='local:switch')return nextSource622(true);
  if(frame.binge){
   if(m.type==='local:binge')handleBinge(m.packet);
@@ -184,6 +210,10 @@ function riftEvent(session,m){
  if(frame.cine){
   if(m.type==='local:error'||m.type==='cinesrc:error'){
    const route=route622;
+   if(route.bingeIds){
+    if(!nextSource622())unavailable67()
+    return;
+   }
    route.inApp=true;
    route.resume=confirmed?Math.floor(time):resumeAt;
    closePlayer();launch(false,false,route);return;
@@ -240,16 +270,26 @@ function riftEvent(session,m){
 function planBinge(mode,key){
  const mixed=mode!=='BingeAPI';
  const chain=buildSmartChain(samsung()?'smart-uhd':'smart-hd',mixed?'auto':'bingeapi',samsung()?'samsung':'mac');
- const ids=chain.filter(c=>c.provider==='bingeapi').map(c=>c.server);
+ const pair=mode==='Binge HD + CineSrc';
+ const ids=pair?[85,87]:chain.filter(c=>c.provider==='bingeapi').map(c=>c.server);
  const history=avPref('memory')==='Off'?{}:local('settings.binge66.'+show.id,{});
  const pin=BINGE_SERVERS.find(s=>s.name===avPref('server66'))?.id;
  const now=Date.now();
  // Recent failures cool down even when the reported server was pinned.
  const rank=id=>history?.[id]?.failed&&now-history[id].at<3600000?2:id===pin?-2:
   history?.[id]?.failed===false&&now-history[id].at<7*dayMs?-1:0;
- ids.sort((a,b)=>rank(a)-rank(b)||(rank(a)===-1?history[b].at-history[a].at:0));
- return {key,selected:mixed?'Auto':'BingeAPI',at:0,bingeIds:ids,
-  order:mixed?['binge','light','comet','light']:['binge']};
+ const memory=avPref('memory')!=='Off';
+ const rows=memory?sessions67():[];
+ const saved=memory&&vault[show.id]?.checkpoint67;
+ const same=saved&&saved.episode===idOf(episodes[index])&&saved.position>0&&
+  Number(read('position-'+saved.episode))===saved.position&&durationOk(Number(read('duration-'+saved.episode)),saved.duration);
+ const scores=new Map(ids.map(id=>[id,score67(id,rows)+(same&&saved.server===id?30:0)]));
+ ids.sort((a,b)=>rank(a)-rank(b)||scores.get(b)-scores.get(a)||(rank(a)===-1?history[b].at-history[a].at:0));
+ const fullHD=pair||targetHD67();
+ const cooling=mixed&&Number(read('playback.limit67'))>Date.now();
+ if(cooling)return {key,selected:'Auto',fullHD,at:0,hd:1080,bingeIds:[],order:['light','comet'],throttled67:true};
+ return {key,fullHD,pair67:pair,selected:mixed?'Auto':'BingeAPI',at:0,bingeIds:ids,
+  order:mixed?(fullHD?['binge','light','comet']:['binge','light','comet','light']):['binge']};
 }
 function rememberBinge(failed){
  const b=frame?.binge;
@@ -258,20 +298,28 @@ function rememberBinge(failed){
  history[b.server.id]={at:Date.now(),failed};
  save(key,JSON.stringify(history));b.saved=true;
 }
+function unavailable67(){
+ const limited=route622?.throttled67;
+ record67('Failed');closePlayer();
+ note(limited?'BingeAPI rate limited · CineSrc unavailable · Please retry later':
+  'No response from the available sources · Please retry later',8000);
+}
 function reportBinge(){
  rememberBinge(true);
- if(route622.order.length===1)route622.order.push('light','comet','light');
+ if(route622.order.length===1)route622.order.push(...(route622.fullHD?['light','comet']:['light','comet','light']));
  route622.selected='Auto';
  nextSource622(true);
 }
 function failBinge(exhausted=false){
+ record67('Failed');
  if(!exhausted&&nextSource622())return;
- rememberBinge(true);closePlayer();note('Playback unavailable · Try CineSrc or another server',6000);
+ if(!route622.throttled67)rememberBinge(true);closePlayer();note('Playback unavailable · Try CineSrc or another server',6000);
 }
 function checkBinge(){
  const b=frame.binge,now=Date.now();
- if(b.errorAt&&now-b.errorAt>3500||!confirmed&&now-started>22000||
-   confirmed&&now-lastMove>15000&&now-lastSeek>15000)failBinge();
+ const timeout=ready||playing||b.buffering?20000:b.server?15000:9000;
+ if(b.errorAt&&now-b.errorAt>3500||!confirmed&&now-started>timeout||
+   confirmed&&now-lastMove>(b.buffering?10000:15000)&&now-lastSeek>10000)failBinge();
 }
 function handleBinge(packet){
  const b=frame?.binge,m=parseBingeEvent(packet);
@@ -281,8 +329,14 @@ function handleBinge(packet){
  case 'binge:serverchange':{
   const server=BINGE_SERVERS.find(s=>s.name.toLowerCase()===m.server.toLowerCase());
   if((b.server||b.duration)&&server!==b.server){
+   if(b.errorAt&&!route622.throttled67){rememberBinge(true);record67('Failed');frame.logged67=false}
+   frame.media67=null;frame.frozen67=0;frame.last67=null;frame.waits67=[];frame.waitMs67=frame.stalls65=0;
    b.duration=0;b.saved=false;b.sample=null;b.seconds=0;
    if(confirmed){persist();resumeAt=Math.max(0,time-3)}
+  }
+  if(server&&route622?.pair67){
+   route622.tried67=route622.tried67||[];
+   if(!route622.tried67.includes(server.id))route622.tried67.push(server.id);
   }
   b.server=server;b.errorAt=0;activeSource=server?.name||'';
   if(frame.rift)frame.send({type:'local:bingeInfo',name:activeSource,quality:bingeQualityLabel(bingeQualityState(server?.id))});
@@ -322,5 +376,103 @@ function handleBinge(packet){
  case 'binge:buffering':b.buffering=m.buffering;break;
  case 'binge:error':if(!b.errorAt)b.errorAt=now;break;
  case 'binge:ended':if(confirmed&&b.duration&&time>=b.duration-8)episodeEnded();break;
+ }
+}
+
+// Device-local measurements. Never persist URLs, free text or provider packets.
+const recentKey67='playback.v67';
+const issues67=['Buffering','Picture','Audio','Language','Subtitles','Sync','Wrong episode','Quality'];
+function sessions67(){
+ const rows=local(recentKey67,[]);
+ return Array.isArray(rows)?rows.filter(r=>r&&typeof r==='object').slice(0,20):[];
+}
+function source67(){
+ return frame?.binge?frame.binge.server?.id||'BingeAPI':native()?'Direct':route622?.order[route622.at]||'Other';
+}
+function record67(reason){
+ if(!frame||frame.logged67||avPref('memory')==='Off')return;
+ frame.logged67=true;
+ const now=Date.now(),id=source67();
+ const row={title:show.id,episode:idOf(episodes[index]),id,at:now,reason,
+  startup:frame.firstMotion?Math.max(0,frame.firstMotion-started):0,
+  waits:frame.stalls65||0,waitMs:frame.waitMs67||0,duration:Math.round(duration||0),
+  seconds:Math.floor(time||0),switches:route622?.switches||0};
+ if(frame.media67){
+  const [width,height,total,dropped,,,audio,cc]=frame.media67;
+  Object.assign(row,{width,height,total,dropped,audio,cc});
+ }
+ if(native()){
+  row.height=frame.av?frame.av.videoHeight?.():frame.videoHeight;
+  row.dropped=frame.getVideoPlaybackQuality?.().droppedVideoFrames;
+ }
+ try{localStorage.setItem(recentKey67,JSON.stringify([row,...sessions67()].slice(0,20)))}catch{}
+}
+function summary67(){
+ return sessions67().map(r=>{
+  const name=BINGE_SERVERS.find(s=>s.id===r.id)?.name||r.id;
+  const title=vault[r.title]?.show?.name||'Playback';
+  return title.slice(0,30)+' · '+r.episode+' · '+name+' · '+r.reason+' · '+(r.startup?(r.startup/1000).toFixed(1)+'s':'—')+' · '+r.waits+' waits'+(r.height?' · '+r.height+'p':'')+(r.dropped?' · '+r.dropped+' dropped':'');
+ });
+}
+function score67(id,rows){
+ const recent=rows.filter(r=>r.id===id&&r.title===show.id&&Date.now()-r.at<7*dayMs).slice(0,4);
+ if(!recent.length)return 0;
+ const prior=Number(read('duration-'+idOf(episodes[index])));
+ if(recent.some(r=>r.episode===idOf(episodes[index])&&prior&&r.duration&&!durationOk(prior,r.duration)))return -100;
+ return recent.reduce((sum,r,i)=>{
+  const failed=issues67.includes(r.reason)||r.reason==='Failed';
+  const video=r.height>=1080?20:r.height?-20:0;
+  const tracks=(r.audio===1?10:r.audio===2?-20:0)+(r.cc===1?10:r.cc===2?-15:0);
+  const score=failed?-60:r.startup&&r.reason==='Played'?25+video+tracks-Math.min(15,r.startup/1000)-Math.min(25,r.waitMs/500):0;
+  return sum+score/(i+1);
+ },0);
+}
+function monitor67(now){
+ if(!frame)return false;
+ const f=frame;
+ if(confirmed&&playing&&time>0&&!f.firstMotion)f.firstMotion=now;
+ if(!confirmed||!playing||f.intentionalPause||now-lastSeek<3000||now<f.seekingUntil||document.hidden||navigator.onLine===false){
+  f.last67=null;return false;
+ }
+ const prev=f.last67;
+ f.last67={now,time};
+ if(!prev||now-prev.now>2500||time!==prev.time)return false;
+ const delay=now-prev.now+(prev.delay||0);
+ f.last67.delay=delay;
+ // A coarse timeupdate is not a stall. Count only sustained gaps.
+ if(delay<3000)return false;
+ const first=(prev.delay||0)<3000;
+ if(first)f.stalls65=(f.stalls65||0)+1;
+ const ms=first?delay:now-prev.now;
+ f.waitMs67=(f.waitMs67||0)+ms;
+ const waits=f.waits67=(f.waits67||[]).filter(w=>now-w.at<60000);
+ waits.push({at:now,ms,first});
+ return waits.filter(w=>w.first).length>=3||waits.reduce((n,w)=>n+w.ms,0)>=10500;
+}
+function report67(issue){
+ if(!frame||!issues67.includes(issue))return;
+ record67(issue);
+ if(issue==='Wrong episode'){if(frame.binge)rememberBinge(true);else outcome622(false);confirmed=false;command('pause');closePlayer();return note('Stopped · Check the episode before resuming')}
+ if(frame.binge)return reportBinge();
+ outcome622(false);
+ if(!nextSource622(true))note('Choose a different source');
+}
+// Confirm a picture freeze with an advancing media clock and a stationary
+// decoded-frame counter. Ignore missing counters, pauses, seeks and resets.
+function samplePlayback67(values){
+ if(!Array.isArray(values)||values.length!==8||!values.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2147483647))return;
+ const [width,height,total,,clock,paused,audio,cc]=values;
+ if(!width||!height||width>16384||height>16384||audio>2||cc>2)return;
+ const prev=frame.media67;
+ frame.media67=values;
+ if(!playing||!confirmed||blocked||paused||frame.intentionalPause||Date.now()-lastSeek<4000||document.hidden){
+  frame.frozen67=frame.language67=0;return;
+ }
+ frame.frozen67=prev&&total&&prev[2]===total&&clock>prev[4]&&clock-prev[4]<=4?(frame.frozen67||0)+1:0;
+ frame.language67=audio===2||cc===2?(frame.language67||0)+1:0;
+ if(route622?.selected!=='Auto'||route622.pending||route622.at+1>=route622.order.length)return;
+ if(frame.frozen67>=4||frame.language67>=3){
+  record67(frame.frozen67>=4?'Picture':audio===2?'Language':'Subtitles');
+  nextSource622();
  }
 }

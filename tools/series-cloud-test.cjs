@@ -69,3 +69,15 @@ const a={1:{what:'more',until:0}},b={m2:{what:'less',until:0}};
 const together=merge({}, {[taste]:JSON.stringify(a)}, {[taste]:JSON.stringify(b)});
 assert.deepEqual(JSON.parse(together[taste]),{...a,...b});
 assert.equal(merge(together,{[taste]:'{}'},together)[taste],'{}');
+
+{
+ const merge=require('../TV/sync.js');
+ const row=(at,position,saved=true)=>({'library.v1':JSON.stringify({1:{...item,saved,played:at,checkpoint67:{at,episode:'1-1',position,duration:2000}}}),'maze:1:position-1-1':String(position)});
+ const base=row(1,10),fresh=row(5,20),stale=row(3,180,false);
+ for(const [a,b] of [[fresh,stale],[stale,fresh]]){
+  const merged=merge(base,a,b),record=JSON.parse(merged['library.v1'])[1];
+  assert.equal(merged['maze:1:position-1-1'],'20');assert.equal(record.saved,false);
+  assert.equal(record.checkpoint67.at,5);
+ }
+ console.log('PASS 6.7 intentional rewind wins while independent list changes survive');
+}

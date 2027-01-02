@@ -1,10 +1,22 @@
-# Home Cinema for Samsung TV and macOS (6.6.0)
+# Home Cinema for Samsung TV and macOS (6.7.0)
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc or optional BingeAPI for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Home Cinema 6.7.0
+
+**Settings → Audio & Video → Playback target** controls this device. Balanced keeps existing quality recovery. Smart Full HD requests 1080p where possible and skips the 720p retry. Smart UHD prefers the established Samsung UHD order on Auto. Strict Full HD requires a measurable direct source with at least 1080 vertical pixels at startup. Data Saver requests 720p on Auto CineSrc. Embedded players can ignore requests, change quality, or withhold track information.
+
+- **Binge HD + CineSrc** is an optional title setting. Markab and Yildun are ranked by title history, recent failures, startup delay and stability. The player can pick its own server. A confirmed stall can try the unused member once before Light and Comet at a requested 1080p. A rate limit reported to the Mac renderer pauses BingeAPI requests for the reported interval (up to one day, two minutes when unspecified). The TV may only receive a generic error.
+- Open **Info** during playback or **Recent playback** in Audio & Video. Up to 20 recent source attempts are stored on this device. Turning off Remember track & server stops recording and ranking by that history. The local log excludes URLs, subtitles, media content and credentials. Mac Chromium samples dimensions, track language indicators and frame counts where available. English requests alone do not establish that dialogue or captions were received.
+- **Report a problem** offers eight choices. Wrong episode stops playback. Other issues request a source switch when available. On TV press Down, select Report a problem, choose with arrows and confirm with OK. Back cancels.
+- Auto skip is optional. Automatic intro and credits actions require matching cut timings. The early countdown uses playback time, honors Keep watching and avoids markers with a post-credits scene. Without a reliable match the regular prompt and end-of-episode behavior remain available.
+- Paired builds include the last confirmed episode checkpoint (position, duration, time and numeric BingeAPI server when known) in the existing library record. When both devices change the same episode, matching checkpoint timestamps allow the newer edit to win, including a rewind. Device clocks should be accurate. Old clients retain the previous conflict policy. Custom Home still uses the trusted progress port.
+
+Run all regression suites from the repository root with `for test in tools/*test.cjs; do node "$test" || exit 1; done`. The tests use synthetic profiles. Real provider availability, picture, audio and caption delivery require device checks.
 
 ## Home Cinema 6.6.0
 

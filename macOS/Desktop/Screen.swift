@@ -5,6 +5,16 @@ import Cocoa
 final class CinemaScreen:NSView {
     let child=Process(),input=Pipe(),output=Pipe()
     var tracking:NSTrackingArea?
+    private var cursorTimer:Timer?
+    private var lastPointer:NSPoint?
+    private func armCursor(){
+        cursorTimer?.invalidate()
+        cursorTimer=Timer.scheduledTimer(withTimeInterval:2.5,repeats:false){[weak self] _ in
+            guard let self=self, !self.closing, let w=self.window, w.isKeyWindow,
+                  w.styleMask.contains(.fullScreen), self.bounds.contains(self.convert(w.mouseLocationOutsideOfEventStream,from:nil)) else{return}
+            NSCursor.setHiddenUntilMouseMoves(true)
+        }
+    }
     var onExit:()->Void={}
     var closing=false
     let gate=DispatchSemaphore(value:1)
@@ -22,6 +32,7 @@ final class CinemaScreen:NSView {
             DispatchQueue.main.async{if let self=self,!self.closing { self.onExit() }}
         }
         try child.run()
+        armCursor()
         let pipe=output.fileHandleForReading,gate=self.gate
         DispatchQueue.global(qos:.userInitiated).async{[weak self] in
             // This worker runs for an entire episode. Drain Foundation temporaries
@@ -68,6 +79,10 @@ final class CinemaScreen:NSView {
     }
     func mouse(_ event:NSEvent,_ type:String){
         let p=convert(event.locationInWindow,from:nil)
+        if type=="mouseMove",event.type == .mouseMoved,let last=lastPointer,
+           abs(last.x-p.x)+abs(last.y-p.y)<3{return}
+        lastPointer=p
+        armCursor()
         let scale=min(bounds.width/1920,bounds.height/1080)
         guard scale>0,child.isRunning,!closing else{return}
         let x=Int((p.x-bounds.midX)/scale+960),y=Int((bounds.midY-p.y)/scale+540)
@@ -83,6 +98,8 @@ final class CinemaScreen:NSView {
     override func mouseDragged(with e:NSEvent){mouse(e,"mouseMove")}
     func stop(){
         closing=true
+        cursorTimer?.invalidate()
+        NSCursor.setHiddenUntilMouseMoves(false)
         try? input.fileHandleForWriting.close()
         removeFromSuperview()
         let process=child

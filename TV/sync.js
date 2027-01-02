@@ -29,13 +29,33 @@ function mergeSeries(base,local,remote){
   const value=merge(parse(base[k]),parse(local[k]),parse(remote[k]),depth);
   if(value!==undefined)result[k]=depth?JSON.stringify(value):value;
  }
+ // Resolve simultaneous edits to the same episode as one checkpoint.
+ // A recent deliberate rewind must win over an older, larger position.
+ if(local['library.v1']!==base['library.v1']&&remote['library.v1']!==base['library.v1']){
+  const library=x=>JSON.parse(x['library.v1']||'{}');
+  const before=library(base),here=library(local),there=library(remote),out=library(result);
+  let changed=false;
+  for(const id of Object.keys(here)){
+   const a=here[id]?.checkpoint67,b=there[id]?.checkpoint67;
+   if(!out[id]||!a||!b||a.episode!==b.episode||!/^\d+-\d+$/.test(a.episode)||
+      !Number.isSafeInteger(a.at)||!Number.isSafeInteger(b.at)||a.at===b.at||
+      eq(a,before[id]?.checkpoint67)||eq(b,before[id]?.checkpoint67))continue;
+   const prefix='maze:'+id+':',pos=prefix+'position-'+a.episode;
+   if(String(a.position)!==local[pos]||String(b.position)!==remote[pos])continue;
+   const winner=a.at>b.at?local:remote,record=a.at>b.at?here[id]:there[id];
+   for(const field of ['checkpoint67','played','next'])if(record[field]!==undefined)out[id][field]=record[field];
+   for(const k of [pos,prefix+'duration-'+a.episode,prefix+'last'])if(winner[k]!==undefined)result[k]=winner[k];
+   changed=true;
+  }
+  if(changed)result['library.v1']=JSON.stringify(out);
+ }
  return result;
 }
 if(typeof module!=='undefined')module.exports=mergeSeries;
 else window.SeriesCloud=(()=>{
  const endpoint='https://series.example.invalid/api';
  const store=localStorage,tokenKey='cloud.device',baseKey='cloud.baseline';
- const allowed=k=>k==='settings.taste62'||durable(k)&&! /^(migration|settings|quality|auto)/.test(k);
+ const allowed=k=>k==='settings.taste62'||k!=='playback.v67'&&durable(k)&&! /^(migration|settings|quality|auto)/.test(k);
  const capture=()=>Object.fromEntries(Object.keys(store).filter(allowed).map(k=>[k,store.getItem(k)]));
  const same=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
  let status=store[tokenKey]?'Connecting':'Unpaired',running=false,again=false;
@@ -90,7 +110,7 @@ else window.SeriesCloud=(()=>{
    }
    status='Synced · '+res.rev;
   }catch(e){status=['Access denied','Library too large','Invalid library'].includes(e.message)?e.message:
-    e.name==='QuotaExceededError'?'Storage full':'Offline · retrying'}
+    e.name==='QuotaExceededError'?'Storage full':'Offline · saved locally, sync pending'}
   finally{
    running=false;
    window.updateSyncBadge?.(status);
@@ -102,7 +122,7 @@ else window.SeriesCloud=(()=>{
  document.addEventListener('visibilitychange',()=>sync());
  for(const event of ['online','pagehide','focus'])window.addEventListener(event,()=>sync());
  setTimeout(()=>sync(),700);
- let pendingFeed;
+ let pendingFeed,deferred=false;
  function applyFeed(){
   if(!pendingFeed||frame||document.hidden||mode!=='home'||searchResults!==null||genreFilter)return;
   const data=pendingFeed;
@@ -113,6 +133,8 @@ else window.SeriesCloud=(()=>{
   }
  }
  async function refreshFeed(){
+  if(frame||document.hidden){deferred=true;return}
+  deferred=false;
   if(!store[tokenKey])return;
   try{
    const cached=await transact('catalogue62');
@@ -123,7 +145,12 @@ else window.SeriesCloud=(()=>{
    applyFeed();
   }catch{}
  }
- document.addEventListener('visibilitychange',applyFeed);
+ function idle(){
+  if(frame||document.hidden)return;
+  if(deferred)refreshFeed();else applyFeed();
+ }
+ document.addEventListener('visibilitychange',idle);
+ setInterval(()=>{if(deferred||pendingFeed)idle()},10000);
  setTimeout(refreshFeed,4500);setInterval(refreshFeed,21600000);
  return {get status(){return status},sync,pair,applyFeed};
 })();

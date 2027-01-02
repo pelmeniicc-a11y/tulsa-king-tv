@@ -92,6 +92,7 @@ function showBar(i){
    if(episodeCues().intro)labels.push('Skip intro');
   }
   if(frame.binge)labels[6]='Report a problem';
+  else if(route622&&!native()&&!frame.alt)labels.push('Report a problem');
   if(route622)labels.push('Switch source');
   if(samsung()||avPref('info')==='On')labels.push('Info');
   if(avPref('info')==='On')labels.push('Denon');
@@ -112,7 +113,10 @@ function showBar(i){
 function command(command,...args){
  if(frame&&route622&&(!frame.rift||frame.cine||frame.binge)){
   if(command==='pause'||command==='play')frame.intentionalPause=command==='pause';
-  if(command==='seek'||command==='pause'||command==='play')frame.flow=null;
+  if(command==='seek'||command==='pause'||command==='play'){
+   frame.flow=null;frame.last67=null;
+   if(command==='seek'){frame.seekingUntil=Date.now()+3000;frame.count67=null}
+  }
  }
  if(frame?.binge){
   if(!frame.rift)return sendBingeCommand(frame,command,...args);
@@ -123,7 +127,7 @@ function command(command,...args){
  if(frame?.cine)return frame.send({type:'cinesrc:command',command,args});
  if(frame?.rift)return riftCommand(command,args);if(frame?.alt)return altCommand(command,args);if(native())return mediaCommand(command,args);if(frame)frame.contentWindow.postMessage({type:'cinesrc:command',command,args},originURL)}
 function persist(){
- if(!confirmed||time<=1)return;
+ if(!confirmed||blocked||time<=1)return;
  const id=idOf(episodes[index]);
  if(Number.isFinite(duration)&&duration>0)save('duration-'+id,Math.round(duration));
  const finished=duration>0&&time>=duration*0.95;
@@ -155,6 +159,8 @@ function hideLoading(){
  if(loading)loading.hidden=true;
 }
 function closePlayer(){
+ issueIndex67=-1;document.body.classList?.remove('watch67');
+ if(frame)record67(blocked?'Blocked':confirmed?'Played':'Stopped');
  hidePlaybackInfo();
  if(native()&&confirmed&&!blocked)rememberFormat();
  flushActivity();clearInterval(focusTimer);hideBar();resetHUD();remote.hidden=true;
@@ -166,6 +172,8 @@ function launch(restart=false,alternate=false,route=null){
  if(frame)closePlayer();
  route622=(samsung()||macRift())?(route||plan622()):null;
  if(route622){
+  if(targetHD67()){route622.fullHD=true;route622.hd=1080}
+  if(avPref('target67')==='Data Saver'&&provider()==='Auto'&&!route622.bingeIds)route622.hd=720;
   route622.restart=restart;
   if(qualities[quality]==='Smart HD'&&!route622.hd)route622.hd=1080;
  }
@@ -176,7 +184,14 @@ function launch(restart=false,alternate=false,route=null){
  blocked=false;confirmed=false;lastWrite=0;lastShare=0;
  const [s,e]=episodes[index],pos=restart?0:route622?.resume??position(episodes[index]);
  if(route622)delete route622.resume;
+ document.body.classList?.add('watch67');
  resumeAt=pos;started=Date.now();lastMove=started;
+ if(avPref('target67')==='Strict Full HD'&&!(archive[show.movie]&&(provider()==='Archive'||alternate))){
+  document.body.classList?.remove('watch67');note('Resolution unverified · Choose a direct source or Smart Full HD',6000);return;
+ }
+ if(source==='binge'&&Number(read('playback.limit67'))>Date.now()){
+  document.body.classList?.remove('watch67');note('BingeAPI rate limited · Choose CineSrc or retry later',6000);return;
+ }
  if(source==='binge'){
   route622.hd=0;activeSource='';
   $('browse').hidden=true;main.hidden=true;
@@ -190,7 +205,7 @@ function launch(restart=false,alternate=false,route=null){
  let url=new URL(originURL+(show.movie?'/embed/movie/':'/embed/tv/')+mapped(show));
  const params={s,e,autoplay:true,autonext:false,continueprompt:false,back:'close',seek:pref("jump")};
  // Best effort only. CineSrc does not document a caption-selection guarantee.
- if(route622?.bingeIds)params.sub_lang='en';
+ if(route622)params.sub_lang='en';
  if(show.movie){delete params.s;delete params.e;delete params.autonext}
  activeSource='';
  const preferred=source||preferredSource();
@@ -200,7 +215,7 @@ function launch(restart=false,alternate=false,route=null){
  if(route622?.hd)params.quality=String(route622.hd);
  else if(quality&&qualities[quality]!=='Smart HD')params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- $('browse').hidden=true;main.hidden=true;if(macRift()&&source==='light'&&!route622.inApp)return startRift(pos,url.href);
+ $('browse').hidden=true;main.hidden=true;if(macRift()&&(source==='light'||source==='comet'&&route622.bingeIds)&&!route622.inApp)return startRift(pos,url.href);
  frame=document.createElement('iframe');
  if(!samsung()&&(source==='VidSrc'||provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries)){
   url=providerURL(altOrigin);url.search=new URLSearchParams({ds_lang:'en',autoplay:'1',autonext:'0',startAt:String(Math.floor(pos))});
@@ -273,7 +288,7 @@ function handleCineEvent(m){
  }
  const prior=Number(read('duration-'+idOf(episodes[index])));
  const expected=route622?.expectedDuration||(resumeAt?prior:0);
- if(route622?.bingeIds&&expected&&(!Number.isFinite(m.duration)||m.duration<=0))break;
+ if((route622?.bingeIds||route622?.fullHD)&&expected&&(!Number.isFinite(m.duration)||m.duration<=0))break;
  if(expected&&m.duration>0&&!durationOk(expected,m.duration)){
   blocked=true;command('pause');note('Different episode length · Back, then Start over to use this version',0);break
  }
@@ -294,7 +309,16 @@ function handleCineEvent(m){
  case 'cinesrc:error':if(retryServer())return;logServer(false);clearInterval(monitor);hideLoading();note('CineSrc playback error. Press Back to choose another episode.',0);break;
  }
 }
+let issueIndex67=-1;
+function issueKey67(k){
+ if([27,10009].includes(k)){issueIndex67=-1;note('');return}
+ if(k===13){const issue=issues67[issueIndex67];issueIndex67=-1;note('');return report67(issue)}
+ const step=[37,38].includes(k)?-1:[39,40].includes(k)?1:0;
+ issueIndex67=(issueIndex67+step+issues67.length)%issues67.length;
+ note('Report   ‹   '+issues67[issueIndex67]+'   ›   OK to confirm · Back to cancel',0);
+}
 function handle(k,repeat=false){
+ if(frame&&issueIndex67>=0)return issueKey67(k);
  if(infoPanel){
   hidePlaybackInfo();
   if([13,27,10009,38].includes(k))return;
@@ -319,7 +343,7 @@ function handle(k,repeat=false){
    if(k===38){hideBar();return}
    if(k===13){
     const choice=barIndex,action=remote.querySelector('.control-item.active')?.textContent;hideBar();
-    if(action==='Report a problem')return reportBinge();
+    if(action==='Report a problem'){issueIndex67=0;return issueKey67(0)}
     if(action==='Switch source')return nextSource622(true);
     if(action==='Denon')return readReceiver();
     if(action==='Info'){if(samsung())showPlaybackInfo();else note(currentAudio(),6500);return}

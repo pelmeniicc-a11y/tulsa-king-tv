@@ -9,10 +9,10 @@ const prefs=[
  ['progress','Playback progress',['Smart','Always','Minimal']],
  ['hide','Control timeout',[4,6,8]],
  ['jump','Seek interval',[15,10,30]],
- ['count','Next episode countdown',[10,5,15,0]],
+ ['count','Next episode countdown',[8,5,10,15,0]],
  ['remaining','Remaining time',['On','Off']],
  ['finish','Estimated finish time',['On','Off']],
- ['introMode','Skip intro prompt',['Always','Once per episode']],
+ ['introMode','Skip intro prompt',['Always','Once per episode','Auto skip']],
  ['introHide','Hide Skip intro after',['Never','5 seconds','9 seconds']]
 ];
 const options=local('settings.appearance',{});

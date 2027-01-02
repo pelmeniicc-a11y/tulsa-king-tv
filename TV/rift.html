@@ -11,7 +11,8 @@ output{position:fixed;right:2%;top:22%;text-align:right;white-space:pre-line;lin
 </style>
 <iframe title="VidRift" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
 <div id="bar"><button id="leave">‹ Back</button><select id="quality" aria-label="Quality"><option>Smart HD</option><option>Auto</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select><button id="cc">CC searching…</button><button id="info">Info</button><button id="mini">Mini</button><button id="change">Switch source</button></div>
-<button hidden id="prompt" style="position:fixed;right:5%;bottom:21%;font-size:25px;padding:14px 28px">Skip intro</button>
+<button hidden id="cancel67" style="position:fixed;right:5%;bottom:14%;font-size:20px">Keep watching</button>
+<button hidden id="prompt"  style="position:fixed;right:5%;bottom:21%;font-size:25px;padding:14px 28px">Skip intro</button>
 <output id="optimising" hidden style="pointer-events:none;top:auto;bottom:12%">Optimising playback…</output>
 <output hidden></output>
 <script>
@@ -25,12 +26,14 @@ let requested='Auto';
 const promptButton=document.querySelector('#prompt');
 promptButton.onclick=()=>action('prompt');
 function post(m){
+ if(m.type==='local:health67'){health67=m.summary;paint();return}
  if(m.type==='local:prompt'){
+  document.querySelector('#cancel67').hidden=!m.label||m.label==='Skip intro';
   promptButton.hidden=!m.label;promptButton.textContent=m.label;return;
  }
  if(config?.bingeURL){
   if(m.type==='local:bingeCommand')player.contentWindow.postMessage({...m.packet,source:'bingeapi_player_command'},bingeOrigin);
-  if(m.type==='local:bingeInfo'){server=m.name;quality=m.quality;paint()}
+  if(m.type==='local:bingeInfo'){video67='';optimising.hidden=true;server=m.name;quality=m.quality;paint()}
   return;
  }
  if(config?.cineURL){
@@ -45,26 +48,43 @@ picker.onblur=()=>wake();
 let socket;
 const report=m=>socket?socket.readyState===1&&socket.send(JSON.stringify(m)):webkit.messageHandlers.riftEvent.postMessage(m);
 const send=(name,data={})=>post({type:'vidrift:'+name,...data});
+let health67='',video67='';
+function limited67(seconds){
+ if(config?.bingeURL&&socket)report({type:'local:limited67',seconds});
+}
+function sample67(values){
+ if(!config||!socket)return;
+ const [w,h,total,dropped,,,audioLang,ccLang]=values;
+ video67=w+' × '+h+(total?' · '+dropped+' dropped / '+total:'')+
+  (audioLang===1?' · English audio tag':'')+(ccLang===1?' · English CC enabled':'');
+ report({type:'local:sample67',values});paint();
+}
 let config,booted=false,fade,server='',quality='',audio='',captions='',stats='',last=0,jumps=0,stalls=0;
 function wake(){
  bar.hidden=false;clearTimeout(fade);
- fade=setTimeout(()=>{if(panel.hidden&&document.activeElement!==picker)bar.hidden=true},2600)
+ fade=setTimeout(()=>{if(panel.hidden&&document.activeElement?.tagName!=='SELECT')bar.hidden=true},2500)
 }
 function paint(){
+ if(panel.hidden)return;
  if(config?.bingeURL){
-  panel.textContent=['BingeAPI · '+(server||'Server unverified'),quality||'Quality unknown','English subtitles requested · Audio unverified',stats].join('\n');
+  panel.textContent=['BingeAPI · '+(server||'Server unverified'),quality||'Quality unknown','English subtitles requested · Audio unverified',stats,health67,video67].join('\n');
   return;
  }
- if(!panel.hidden)panel.textContent=[(config?.cineURL?'CineSrc':'VidRift')+'  ·  '+(server||'Connecting'),'Requested   '+requested+(picker.value==='Smart HD'?'   ·   Smart HD':''),quality&&'Player   '+quality,audio,captions,stats,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
+ if(!panel.hidden)panel.textContent=[(config?.cineURL?'CineSrc':'VidRift')+'  ·  '+(server||'Connecting'),'Requested   '+requested+(picker.value==='Smart HD'?'   ·   Smart HD':''),quality&&'Player   '+quality,audio,captions,stats,health67,video67,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
 }
 function action(name){report({type:'local:'+name})}
+document.querySelector('#cancel67').onclick=()=>action('cancelNext');
 document.querySelector('#leave').onclick=()=>action('exit');
 document.querySelector('#change').onclick=()=>action('switch');
 document.querySelector('#mini').onclick=()=>action('mini');
 document.querySelector('#info').onclick=()=>{panel.hidden=!panel.hidden;paint();wake()};
-bar.onmousemove=wake;
+let x67=-10,y67=-10;
+bar.onmousemove=e=>{
+ if(Math.abs(e.clientX-x67)+Math.abs(e.clientY-y67)<4)return;
+ x67=e.clientX;y67=e.clientY;wake();
+};
 addEventListener('keydown',e=>{
- if(e.target===picker||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.target?.tagName==='SELECT'||e.target===picker||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='i'||e.key==='Escape'&&!panel.hidden)document.querySelector('#info').click();
  else if(e.key==='Escape')action('exit')
 });
@@ -88,6 +108,15 @@ function start(data){
   bar.style.fontSize='22px';
   const style=document.createElement('style');style.textContent='#bar button,#bar select{font-size:22px;padding:11px 20px}';document.head.appendChild(style);
  }
+ if(data.cineURL||data.bingeURL){
+  const issues=document.createElement('select');
+  issues.setAttribute('aria-label','Report a problem');
+  for(const name of ['Report a problem','Buffering','Picture','Audio','Language','Subtitles','Sync','Wrong episode','Quality']){
+   const opt=document.createElement('option');opt.textContent=name;issues.appendChild(opt);
+  }
+  issues.onchange=()=>{if(issues.selectedIndex)report({type:'local:report',issue:issues.value});issues.selectedIndex=0;issues.blur();wake()};
+  bar.appendChild(issues);
+ }
  config=data;optimising.hidden=!data.optimising;picker.value=data.smart?'Smart HD':data.quality;wake();
  if(data.cineURL||data.bingeURL){
   if(!socket)return action('error');
@@ -97,8 +126,7 @@ function start(data){
    if(src.origin!==bingeOrigin||src.pathname!==path||src.username||src.password)return action('error');
    document.title=player.title='Home Cinema • BingeAPI';
    picker.hidden=true;
-   const reportButton=document.createElement('button');
-   reportButton.textContent='Report a problem';reportButton.onclick=()=>action('report');bar.appendChild(reportButton);
+
   }else{
   if(src.origin!==cineOrigin||!/^\/embed\/(movie|tv)\/[0-9]+$/.test(src.pathname))return action('error');
   document.title=player.title='Home Cinema • CineSrc';
@@ -130,7 +158,7 @@ function englishRank(track){
  const name=/^(?:English|en|eng)\b/i.test(label);
  const code=/^(?:en|eng)(?:$|[-_. :])/i.test(value);
  if(!name&&!code)return 0;
- return /forced|signs only/i.test(label)?1:/^en$/i.test(value)?4:code?3:2;
+ return /forced|signs only/i.test(label)?1:/sdh|hearing impaired|closed captions/i.test(label)?2:/^en$/i.test(value)?5:code?4:3;
 }
 function ccStatus(text){
  captions=text;

@@ -28,6 +28,14 @@ const compact=s=>s.movie||s.historyOnly?s:Object.fromEntries(['name','id','count
 function remember(toggle=false){
  const id=show.id,old=vault[id]||{};
  vault[id]={...old,show:compact(show),...(toggle?{saved:!old.saved}:{played:Date.now(),dismissed:false,next:suggestion()})};
+ // The cloud already carries this title record. Share cut identity and
+ // confirmed position only, never device health, preferences or provider URLs.
+ if(!toggle&&frame&&confirmed&&!blocked&&duration>0){
+  const source=source67();
+  vault[id].checkpoint67={episode:idOf(episodes[index]),at:vault[id].played,
+   position:Number(read(key()))||0,duration:Math.round(duration),
+   server:typeof source==='number'?source:null};
+ }
  if(!save('library.v1',JSON.stringify(vault))){vault[id]=old;return false}
  // A timestamp update changes recency, not the set of recommendations.
  const current=vault[id],next=current.next;
@@ -68,26 +76,13 @@ function checkTVFlow(now){
  return flow.loss>=8000;
 }
 // Count sustained interruptions only during active playback on this source.
-function measureSession(now){
- const prior=frame.sample65;
- frame.sample65={at:now,pos:time};
- if(!prior||now-prior.at>2500||!playing||!confirmed||frame.intentionalPause||frame.rift||
-    now-lastSeek<3000||now<frame.seekingUntil||time<prior.pos||time-prior.pos>4){
-  frame.wait65=0;return;
- }
- if(time>prior.pos){
-  if(!frame.firstMotion)frame.firstMotion=now;
-  frame.wait65=0;return;
- }
- frame.wait65=(frame.wait65||0)+now-prior.at;
- if(frame.wait65>=3000&&!prior.waiting){
-  frame.stalls65=(frame.stalls65||0)+1;
- }
- frame.sample65.waiting=frame.wait65>=3000;
-}
+function measureSession(now){return monitor67(now)}
 function checkProgress(){
  if(!frame||document.hidden&&!frame.opera||!navigator.onLine||blocked)return;
- measureSession(Date.now());
+ const repeated=measureSession(Date.now());
+ if(repeated&&route622?.selected==='Auto'&&!frame.exhausted&&!route622.pending&&route622.at+1<route622.order.length){
+  if(nextSource622())return;
+ }
  if(frame.intentionalPause)return;
  if(route622?.pending){
   if(canSwitch(Date.now(),route622.lastSwitch,route622.switches||0)&&!nextSource622())failBinge(true);
@@ -96,13 +91,24 @@ function checkProgress(){
  if(frame.binge)return checkBinge();
  const autoTV=route622?.selected==='Auto'&&samsung();
  const smart=!!route622?.hd&&!frame.alt;
+ // A silent embed has not even selected a server. Give real buffering and
+ // explicit server pins their normal window. Never restart a silent mixed
+ // route in WebKit after the same server has already timed out in Chromium.
+ const mixed=!!route622?.bingeIds;
+ if((mixed||autoTV&&(!smart||route622.fullHD))&&!confirmed&&!playing&&!ready&&!activeSource&&
+    !frame.alt&&Date.now()-started>=8500){
+  if(!nextSource622())unavailable67();
+  return;
+ }
  // Opera can emit coarse progress samples. Do not treat gaps between samples as stalls.
  if(smart&&frame.rift){
   if(confirmed&&playing&&Date.now()-lastMove>=15000&&route622.hd===1080){
-   recoverHD('Buffering');return;
+   if(recoverHD('Buffering'))return;
+   closePlayer();note('Playback stalled · Try another source',6000);return;
   }
   if(!confirmed&&Date.now()-started>=25000&&route622.hd===1080&&(ready||frame.connected)){
-   recoverHD('Slow startup');return;
+   if(recoverHD('Slow startup'))return;
+   unavailable67();return;
   }
  }
  if(!frame.rift&&(autoTV||smart)&&!frame.exhausted&&checkTVFlow(Date.now())){
@@ -110,7 +116,11 @@ function checkProgress(){
   frame.exhausted=true;
   frame.flow=null;note('Buffering · No other automatic servers available');return;
  }
- if(!confirmed&&Date.now()-started>=(frame.rift?45000:autoTV||smart?20000:35000)){
+ if(!confirmed&&Date.now()-started>=(frame.rift?frame.cine?22000:45000:autoTV||smart?20000:35000)){
+  if(route622?.fullHD&&route622.selected==='Auto'){
+   if(!nextSource622())unavailable67();
+   return;
+  }
   if(smart&&!frame.rift&&recoverHD('Slow startup'))return;
   if(frame.cine)return riftEvent(frame.rift,{type:'local:error'});
   if(frame.rift&&!blocked){if(!nextSource622()){closePlayer();note('VidRift did not start · Try another source')}return}

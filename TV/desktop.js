@@ -75,7 +75,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   if(frame||!sheet.hidden)return;
   const p=dialog('Audio & Video','Audio and subtitle preferences apply to direct video. Smart HD + Binge tries BingeAPI, then CineSrc. BingeAPI manages quality and tracks.');
   for(const [id,name,values] of avOptions){
-   if(['engine','receiver','back'].includes(id))continue;
+   if(['engine','receiver','diagnostics67','back'].includes(id))continue;
    const line=el(p,'label',name,'prefLine');
    const qualityRow=id==='quality';
    const field=choose(line,values,qualityRow?qualities[quality]:avPref(id),value=>{
@@ -92,6 +92,11 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    }
    if(qualityRow)for(const opt of field.options)if(/^\d+$/.test(opt.value))opt.textContent=opt.value+'p';
   }
+  button(p,'Recent playback',()=>{
+   const q=dialog('Recent playback','Device only · Startup time and buffering waits');
+   for(const line of summary67())el(q,'p',line);
+   button(q,'Done',dismiss);
+  });
   button(p,'Check Denon audio',readReceiver);
   button(p,'Done',dismiss);
  }
@@ -340,7 +345,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    note(n?'Pause in '+n+' min':'Timer off')
   });
  }
- function pause(){stopCountdown();if(frame){command('pause');persist()}}
+ function pause(){stopCountdown();if(frame){command('pause');persist();window.SeriesCloud?.sync()}}
  function isPlaying(){return frame&&(native()?!frame.paused:playing)}
  function toggle(){if(frame){command(isPlaying()?'pause':'play');wake()}}
  function seek(t){if(frame&&duration)command('seek',Math.max(0,Math.min(duration,t)))}
@@ -422,7 +427,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  }
  controls.onfocusin=()=>wake();controls.onfocusout=()=>wake();
  controls.onmousemove=e=>{
-  if(lastX===e.clientX&&lastY===e.clientY)return;
+  if(Math.abs(lastX-e.clientX)+Math.abs(lastY-e.clientY)<4)return;
   lastX=e.clientX;lastY=e.clientY;wake()
  };
  controls.onpointerdown=wake;
@@ -450,7 +455,10 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    volume.hidden=!!frame.alt;volume.value=audioLevel();if(native())frame.volume=audioLevel();wake()
   }
   if(frame?.rift&&!frame.opera){
-   const label=cue.hidden?'':cueAction==='intro'?'Skip intro':'Next episode';
+   const label=cue.hidden?'':cueAction==='intro'?'Skip intro':creditTime?.textContent?.startsWith('Playing next')?creditTime.textContent:'Next episode';
+   const summary=['Startup '+(frame.firstMotion?((frame.firstMotion-started)/1000).toFixed(1)+'s':'…'),
+    'Waits '+(frame.stalls65||0)+' · '+((frame.waitMs67||0)/1000).toFixed(1)+'s',window.SeriesCloud?.status||'Local'].join('   ·   ');
+   if(frame.health67!==summary){frame.health67=summary;frame.send({type:'local:health67',summary})}
    if(frame.prompt!==label){frame.prompt=label;frame.send({type:'local:prompt',label})}
   }
   if(frame?.opera){

@@ -386,7 +386,7 @@ function forceEnglish(video){
   blocked=true;video.pause();note('Waiting for English audio · Back for provider options',0);
  }
  const subs=Array.from(video.textTracks||[]).filter(t=>['captions','subtitles'].includes(t.kind));
- const captions=avPref('captions')==='English'&&subs.find(englishTrack);
+ const captions=avPref('captions')==='English'&&englishCaption67(subs);
  subs.forEach(t=>{const target=t===captions?'showing':'disabled';if(t.mode!==target)t.mode=target});
  if(audio&&video.waitingEnglish&&frame===video){
   video.waitingEnglish=false;blocked=false;video.muted=muted;note('');
@@ -414,6 +414,9 @@ function direct(pos,htmlOnly=false){
   for(const event of ['addtrack','removetrack','change'])tracks?.addEventListener?.(event,recheck);
  }
  on('loadedmetadata',()=>{
+  if(avPref('target67')==='Strict Full HD'&&!(video.videoHeight>=1080)){
+   blocked=true;video.pause();note('Full HD could not be verified · Back for options',0);return;
+  }
   duration=video.duration;ready=true;
   const prior=Number(read('duration-1-1'));
   if(pos&&prior&&Math.abs(duration-prior)>Math.min(90,prior*.05)){blocked=true;video.pause();note('Different cut · Back then Start over',0);return}
