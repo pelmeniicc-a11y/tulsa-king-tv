@@ -54,10 +54,14 @@ function limited67(seconds){
 }
 function sample67(values){
  if(!config||!socket)return;
- const [w,h,total,dropped,,,audioLang,ccLang]=values;
- video67=w+' × '+h+(total?' · '+dropped+' dropped / '+total:'')+
-  (audioLang===1?' · English audio tag':'')+(ccLang===1?' · English CC enabled':'');
- report({type:'local:sample67',values});paint();
+ const [w,h,total,dropped,,,audioLang,ccLang,cue,englishAvailable,channels]=values;
+ const audioState=audioLang===1?'English tag':audioLang===2?'Non-English tag':'Language unverified';
+ const ccState=ccLang===1?(cue?'English cue active':'English enabled'):
+  ccLang===2?'Non-English track active':englishAvailable?'English available · inactive':'Requested · unverified';
+ video67=[w+' × '+h+(total?' · '+dropped+' dropped / '+total:''),
+  'Audio · '+audioState+(channels?' · '+channels+' ch':''),
+  'Subtitles · '+ccState].join('\n');
+ report({type:'local:sample67',values:values.slice(0,8)});paint();
 }
 let config,booted=false,fade,server='',quality='',audio='',captions='',stats='',last=0,jumps=0,stalls=0;
 function wake(){
@@ -67,10 +71,10 @@ function wake(){
 function paint(){
  if(panel.hidden)return;
  if(config?.bingeURL){
-  panel.textContent=['BingeAPI · '+(server||'Server unverified'),quality||'Quality unknown','English subtitles requested · Audio unverified',stats,health67,video67].join('\n');
+  panel.textContent=['BingeAPI · '+(server||'Server unverified'),quality||'Quality unknown',video67?'':'English subtitles requested · Audio unverified',stats,health67,video67].filter(Boolean).join('\n');
   return;
  }
- if(!panel.hidden)panel.textContent=[(config?.cineURL?'CineSrc':'VidRift')+'  ·  '+(server||'Connecting'),'Requested   '+requested+(picker.value==='Smart HD'?'   ·   Smart HD':''),quality&&'Player   '+quality,audio,captions,stats,health67,video67,(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
+ if(!panel.hidden)panel.textContent=[(config?.cineURL?'CineSrc':'VidRift')+'  ·  '+(server||'Connecting'),'Requested   '+requested+(picker.value==='Smart HD'?'   ·   Smart HD':''),quality&&'Player   '+quality,audio,captions,stats,health67,video67||(config?.cineURL?'English subtitles requested · Audio unverified':''),(socket?'':'Buffer waits '+stalls+'   ·   ')+'Clock jumps '+jumps].filter(Boolean).join('\n')
 }
 function action(name){report({type:'local:'+name})}
 document.querySelector('#cancel67').onclick=()=>action('cancelNext');

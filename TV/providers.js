@@ -61,6 +61,7 @@ function plan622(){
  // Optional title override. Request 1080p on both backups and skip the
  // standard 720p retry. BingeAPI controls its own stream resolution.
  if(['Binge HD + CineSrc','Smart UHD','Smart HD + Binge','BingeAPI'].includes(mode))return planBinge(mode,key);
+ if(['Smart','Maximum quality','Fast start','Manual'].includes(mode))return plan68(mode,key);
  let order=sourceOrder();
  const stats=avPref('memory')==='Off'?{}:local(key,{}),now=Date.now();
  if(selected==='Auto'){
@@ -102,7 +103,7 @@ function sendRiftQuality(){
 }
 
 function recoverHD(reason){
- if(!frame||blocked||!route622?.hd||frame.intentionalPause)return false;
+ if(!frame||blocked||!route622?.hd||frame.intentionalPause||route622.manual68)return false;
  if(route622.bingeIds||route622.fullHD)return nextSource622();
  if(route622.hd===1080){
   const route=route622,restart=route.restart&&!confirmed;
@@ -139,6 +140,7 @@ function nextSource622(manual=false){
    }
   }
  }
+ if(route.manual68){note('Manual source · Change Preferred server in Audio & Video');return false}
  if(manual&&route.order.length===1&&!route.bingeIds){
   const first=route.order[0];
   route.order=[first,...sourceOrder().filter(v=>v!==first)];
@@ -210,7 +212,7 @@ function riftEvent(session,m){
  if(frame.cine){
   if(m.type==='local:error'||m.type==='cinesrc:error'){
    const route=route622;
-   if(route.bingeIds){
+   if(route.bingeIds||route.manual68){
     if(!nextSource622())unavailable67()
     return;
    }
@@ -305,6 +307,7 @@ function unavailable67(){
   'No response from the available sources · Please retry later',8000);
 }
 function reportBinge(){
+ if(route622.manual68){rememberBinge(true);closePlayer();return note('Reported · Choose another preferred server')}
  rememberBinge(true);
  if(route622.order.length===1)route622.order.push(...(route622.fullHD?['light','comet']:['light','comet','light']));
  route622.selected='Auto';
@@ -317,7 +320,7 @@ function failBinge(exhausted=false){
 }
 function checkBinge(){
  const b=frame.binge,now=Date.now();
- const timeout=ready||playing||b.buffering?20000:b.server?15000:9000;
+ const timeout=ready||playing||b.buffering?20000:b.server?15000:route622.silent68||9000;
  if(b.errorAt&&now-b.errorAt>3500||!confirmed&&now-started>timeout||
    confirmed&&now-lastMove>(b.buffering?10000:15000)&&now-lastSeek>10000)failBinge();
 }
@@ -328,9 +331,12 @@ function handleBinge(packet){
  switch(m.type){
  case 'binge:serverchange':{
   const server=BINGE_SERVERS.find(s=>s.name.toLowerCase()===m.server.toLowerCase());
+  if(route622.manual68&&server?.id!==route622.bingeIds[0]){
+   command('setMuted',true);return failBinge();
+  }
   if((b.server||b.duration)&&server!==b.server){
    if(b.errorAt&&!route622.throttled67){rememberBinge(true);record67('Failed');frame.logged67=false}
-   frame.media67=null;frame.frozen67=0;frame.last67=null;frame.waits67=[];frame.waitMs67=frame.stalls65=0;
+   frame.media67=null;frame.low68=frame.language67=frame.frozen67=0;frame.last67=null;frame.waits67=[];frame.waitMs67=frame.stalls65=0;
    b.duration=0;b.saved=false;b.sample=null;b.seconds=0;
    if(confirmed){persist();resumeAt=Math.max(0,time-3)}
   }
@@ -466,13 +472,81 @@ function samplePlayback67(values){
  const prev=frame.media67;
  frame.media67=values;
  if(!playing||!confirmed||blocked||paused||frame.intentionalPause||Date.now()-lastSeek<4000||document.hidden){
-  frame.frozen67=frame.language67=0;return;
+  frame.frozen67=frame.language67=frame.low68=0;return;
  }
  frame.frozen67=prev&&total&&prev[2]===total&&clock>prev[4]&&clock-prev[4]<=4?(frame.frozen67||0)+1:0;
  frame.language67=audio===2||cc===2?(frame.language67||0)+1:0;
  if(route622?.selected!=='Auto'||route622.pending||route622.at+1>=route622.order.length)return;
+ // Allow ABR to settle. A wide 1920px cinematic crop can be shorter than 1080.
+ frame.low68=route622.mode68&&width<1920&&height<1080&&frame.firstMotion&&
+  Date.now()-frame.firstMotion>20000?(frame.low68||0)+1:0;
+ if(frame.low68>=5){
+  record67('Quality');nextSource622();return;
+ }
  if(frame.frozen67>=4||frame.language67>=3){
   record67(frame.frozen67>=4?'Picture':audio===2?'Language':'Subtitles');
   nextSource622();
  }
+}
+
+// Compare recent attempts for this device and title only. A blocked cut or
+// wrong track is stronger evidence than any speed or resolution advantage.
+function rank68(id,rows,mode){
+ const prior=Number(read('duration-'+idOf(episodes[index])));
+ const recent=rows.filter(r=>r.id===id&&r.title===show.id&&Date.now()-r.at<7*dayMs&&
+  (['Played','Failed','Blocked'].includes(r.reason)||issues67.includes(r.reason))).slice(0,4);
+ if(!recent.length)return 0;
+ let total=0,weights=0;
+ for(const [i,r] of recent.entries()){
+  const w=1/(1+i);
+  if(!i&&(r.audio===2||r.cc===2||['Wrong episode','Language','Subtitles'].includes(r.reason)||
+    r.episode===idOf(episodes[index])&&prior&&r.duration&&!durationOk(prior,r.duration)))return -200;
+  const speed=r.startup>0?Math.max(0,1-r.startup/12000):0;
+  const quality=r.height>=2160||r.width>=3840?1:r.height>=1080||r.width>=1920 ? 0.65:r.height>0?-1:0;
+  const stable=1-Math.min(1,(r.waitMs||0)/10000);
+  const tracks=(r.audio===1?5:0)+(r.cc===1?5:0);
+  const fast=mode==='Fast start',max=mode==='Maximum quality';
+  const score=r.reason==='Played'?30+(fast?10:max?40:25)*quality+
+   (fast?35:max?5:20)*speed+15*stable+tracks:-100;
+  total+=w*score;weights+=w;
+ }
+ return total/weights;
+}
+function plan68(mode,key){
+ const pin=avPref('server66');
+ const cine=pin==='Comet'?'comet':'light';
+ const id=BINGE_SERVERS.find(s=>s.name===pin&&(samsung()||s.quality==='hd'))?.id;
+ if(mode==='Manual')return {key,mode68:mode,manual68:true,at:0,selected:id?'BingeAPI':'CineSrc',
+  order:[id?'binge':cine],...(id?{bingeIds:[id]}:{})};
+ // Preserve platform lists, throttling, cut checks and recovery debounce.
+ const route=planBinge(samsung()?'Smart UHD':'Smart HD + Binge',key);
+ const memory=avPref('memory')!=='Off';
+ const rows=memory?sessions67():[];
+ const history=memory?local('settings.binge66.'+show.id,{}):{};
+ const cooled=n=>history[n]?.failed&&Date.now()-history[n].at<3600000;
+ const score=n=>rank68(n,rows,mode);
+ const priority=n=>cooled(n)?-500:n===id?500:score(n);
+ route.bingeIds.sort((a,b)=>priority(b)-priority(a));
+ const first=route.bingeIds[0];
+ const rank=n=>{
+  if(n==='binge')return Math.min(priority(first),score('BingeAPI')<0?-100:500);
+  return pin===sourceName(n)?500:score(n);
+ };
+ route.mode68=mode;
+ route.fullHD=true;
+ // On a cold Mac keep Light first for fast startup. An explicit choice,
+ // measured improvement or cooldown takes priority over that tie-break.
+ const tie=n=>mode==='Fast start'&&!samsung()&&n==='light'?1:0;
+ route.order=Array.from(new Set(route.order)).sort((a,b)=>rank(b)-rank(a)||tie(b)-tie(a));
+ return route;
+}
+function deadline68(route){
+ const mode=route.mode68;
+ const id=route.order[route.at];
+ const leading=id==='binge'?route.bingeIds[0]:id;
+ const rows=avPref('memory')==='Off'?[]:sessions67();
+ const samples=rows.filter(r=>r.id===leading&&r.title===show.id&&r.reason==='Played'&&
+  Date.now()-r.at<7*dayMs&&r.startup>0).map(r=>r.startup).sort((a,b)=>a-b);
+ const baseline=mode==='Fast start'?6000:mode==='Maximum quality'?10000:8500;
+ return samples.length?Math.min(12000,Math.max(6000,samples[Math.floor(samples.length/2)]+3000)):baseline;
 }

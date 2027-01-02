@@ -1,10 +1,26 @@
-# Home Cinema for Samsung TV and macOS (6.7.0)
+# Home Cinema for Samsung TV and macOS (6.8.0)
 
 Home Cinema runs directly on Samsung Tizen TVs. Browse shows and movies, choose episodes, save favourites, and resume playback without a Mac relay. [Read the remote guide](Guide.md) or open the [TV source](TV).
 
 The app uses TVmaze for series metadata and CineSrc or optional BingeAPI for embedded playback. Selected classic films also support Internet Archive. Availability varies by provider. Only play content you are authorized to access.
 
 Unpaired devices keep their library locally. Paired devices also send viewing records to your Series Cloud deployment. Recommendations are calculated locally. The optional Custom Home launcher receives a local progress summary. Search and playback make requests to external services. This repository excludes personal viewing data, signing credentials and device packages.
+
+## Home Cinema 6.8.0
+
+In **Settings → Audio & Video → Source selection**, choose a strategy for titles set to Auto. Existing title overrides and Samsung server pins still take priority. Explicit routing preferences are retained. The Mac uses Fast start when Smart Full HD is selected without a saved routing preference. Select Default for the previous behavior.
+
+- **Smart** balances recent reliability, decoded dimensions, startup delay, buffering and English track indicators. **Fast start** gives more weight to speed and breaks cold Mac ties in favor of Light. **Maximum quality** gives more weight to measured resolution. All three use the existing device-specific BingeAPI list and Light and Comet, with no automatic 720p retry. CineSrc is asked for 1080p. BingeAPI manages its own quality. Strict Full HD still requires a measurable direct source.
+- **Manual** uses Preferred server only. Auto in this field means Light. A provider reporting a different server stops playback. A pinned provider may still vary the quality of its stream.
+- Silent startup deadlines adapt to the selected source's recent starts on the same title (6–12 seconds). A real buffering or server signal gets more time. Mac Chromium can try the next source after five consecutive low-resolution samples following a 20-second grace period. A 1920-wide cinematic crop is allowed. A source change retains the duration check and three-second rewind.
+- **Info** distinguishes requested subtitles, enabled English tracks, active English cues and unverified tracks where measurable. Channel counts do not establish Dolby or surround layout. Opaque players may hide their tracks or render captions independently. No guarantee of 1080p, 4K, HDR, an ad-free feed, or English tracks on a particular embed.
+- The 20-attempt history stays local. Turning off Remember track & server disables history-based selection. No cloud schema or Custom Home port changes.
+
+### Candidate playback checks
+
+The isolated [developer lab](tools/provider-lab.cjs) contains movie and episode URL adapters for VidSpark, VidCore, ScreenScape, VidLink and EmbedWave. They are excluded from production playback and the Samsung allowlist. Run the lab as the main entry point of a disposable copy of the bundled Electron helper, with no arguments for His Girl Friday or `--night` for Night of the Living Dead. Use only where authorized. It contacts third-party sites, uses a temporary profile, mutes audio, denies popups and downloads, and never opens a viewing database.
+
+Two short Mac probes per candidate did not establish playback plus English captions. VidSpark had a certificate trust error, ScreenScape returned HTTP 404, VidCore and VidLink returned HTTP 200 without confirmed progress, and EmbedWave had no confirmed response status during the probes. These are sample results only. The probe observes the top provider frame and can miss nested players, custom captions and click-to-play prompts. Before enabling a candidate, verify moving video, English dialogue and captions, controls, resume, no unwanted ads or navigation, and reliable episode identification on each target device.
 
 ## Home Cinema 6.7.0
 

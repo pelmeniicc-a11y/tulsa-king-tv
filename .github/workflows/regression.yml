@@ -20,3 +20,7 @@ jobs:
       - run: node tools/series-feed-test.cjs
       - run: node tools/series-mac-test.cjs
       - run: node tools/series-captions-test.cjs
+      - run: node tools/home-clock-test.cjs
+      - run: node tools/series-66-test.cjs
+      - run: node tools/series-68-test.cjs
+      - run: node --check macOS/Engine/main.cjs

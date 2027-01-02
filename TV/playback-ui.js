@@ -132,16 +132,17 @@ function playbackDetails(){
  const track=direct&&(frame.av?frame.av.current():htmlTracks(frame).find(t=>t.raw.enabled));
  const format=track&&formatTrack(track);
  const buffered=direct&&!frame.av?bufferedSeconds(frame):null;
- rows.push(['Resolution',height?height+'p':unknown],
+ rows.push(['Resolution',frame.av?.videoFormat?.()||(height?height+'p':unknown)],
   ['Audio',format&&(format.name||format.count||format.atmos)?format.badge:unknown],
   ['Buffered',buffered==null?unknown:buffered+' s ahead']);
  if(route622?.hd&&!direct&&!frame.alt)rows.push(['HD adjustment',route622.reduction?'1080p → 720p   ·   '+route622.reduction:'None']);
  if(frame.firstMotion&&frame.firstMotion>=started)rows.push(['Startup',((frame.firstMotion-started)/1000).toFixed(1)+' s']);
  const captions=frame.av?(frame.captionSeen?'English cues received':frame.captionRequested?'English requested':'Unverified'):
   Array.from(frame.textTracks||[]).some(t=>t.mode==='showing'&&englishTrack(t))?'English enabled':'Unverified';
- rows.push(['Language',direct?(track&&englishTrack(track)?'English audio':'Audio unverified')+' · '+(avPref('captions')==='Off'?'CC off':'CC '+captions):frame.binge?'English CC requested · Audio unverified':'Provider controlled · unverified']);
+ rows.push(['Language',direct?(track&&englishTrack(track)?'English audio':'Audio unverified')+' · '+(avPref('captions')==='Off'?'CC off':'CC '+captions):frame.binge||route622&&!frame.alt?'English CC requested · Audio unverified':'Provider controlled · unverified']);
  rows.push(['Cloud',window.SeriesCloud?.status||'Local'],['Buffering',((frame.waitMs67||0)/1000).toFixed(1)+' s']);
  if(!frame.rift)rows.push(['Waits ≥ 3 s',String(frame.stalls65||0)]);
+ if(route622?.mode68)rows.push(['Selection',route622.mode68]);
  if(route622?.switches)rows.push(['Source changes',route622.switches+'   ·   '+route622.lastChange]);
  const stalled=playing&&confirmed&&!blocked&&Date.now()-lastMove>3000&&Date.now()-lastSeek>3000;
  rows.push(['Playback',blocked?'Blocked':!confirmed?'Starting':!playing?'Paused':stalled?'Waiting for video':'Playing']);

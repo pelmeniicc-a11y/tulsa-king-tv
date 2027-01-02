@@ -96,7 +96,7 @@ function checkProgress(){
  // route in WebKit after the same server has already timed out in Chromium.
  const mixed=!!route622?.bingeIds;
  if((mixed||autoTV&&(!smart||route622.fullHD))&&!confirmed&&!playing&&!ready&&!activeSource&&
-    !frame.alt&&Date.now()-started>=8500){
+    !frame.alt&&Date.now()-started>=(route622.silent68||8500)){
   if(!nextSource622())unavailable67();
   return;
  }

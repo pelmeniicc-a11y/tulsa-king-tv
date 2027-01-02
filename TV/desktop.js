@@ -73,7 +73,7 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
  }
  function audioPreferences(){
   if(frame||!sheet.hidden)return;
-  const p=dialog('Audio & Video','Audio and subtitle preferences apply to direct video. Smart HD + Binge tries BingeAPI, then CineSrc. BingeAPI manages quality and tracks.');
+  const p=dialog('Audio & Video','Smart balances quality and speed. Fast start and Maximum quality request 1080p or better. Manual locks Preferred server (Auto uses Light). Title overrides take priority. Embedded players control their own tracks.');
   for(const [id,name,values] of avOptions){
    if(['engine','receiver','diagnostics67','back'].includes(id))continue;
    const line=el(p,'label',name,'prefLine');
@@ -321,14 +321,17 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
    button(a,'More options',()=>actions());
    button(a,'Browser only · no sync ↗',()=>bridge('external',{url:providerURL('https://embed.vidrift.net').href}));
   }
+  if(!show.movie)episodeSection();
   const linked=franchiseTitles(show);
   rail('More in this franchise',linked,false,true);
+  const extra=mapped(show)?[linked.length&&evidence62.get(show.id)?.startsWith('Same franchise')?'':evidence62.get(show.id),read('settings.lastAudio.'+show.id)].filter(Boolean).join('   ·   '):'Episode guide only · No matched playback ID';
+  if(extra)el(el(content,'section',''),'p',extra);
+ }
+ function episodeSection(){
   const s=el(content,'section','');
-  if(!show.movie)el(s,'div',episodes.filter(done).length+' of '+episodes.length+' watched','eyebrow');
-  el(s,'p',mapped(show)?[linked.length&&evidence62.get(show.id)?.startsWith('Same franchise')?'':evidence62.get(show.id),read('settings.lastAudio.'+show.id)].filter(Boolean).join('   ·   '):'Episode guide only · No matched playback ID');
-  if(show.movie)return;
   const controls=el(s,'div','','rowHead');
   choose(controls,[...new Set(episodes.map(e=>'Season '+e[0]))],'Season '+episodes[index][0],v=>{index=episodes.findIndex(e=>'Season '+e[0]===v);detail()});
+  el(controls,'div',episodes.filter(done).length+' of '+episodes.length+' watched','eyebrow');
   const list=el(s,'div','','tiles grid62');
   for(const [i,ep] of episodes.entries())if(ep[0]===episodes[index][0]){
    const b=button(list,'',()=>{index=i;detail()},'card62');if(i===index)b.classList.add('selected62');
@@ -456,8 +459,8 @@ if(window.webkit?.messageHandlers?.seriesDesktop)window.desk62=(()=>{
   }
   if(frame?.rift&&!frame.opera){
    const label=cue.hidden?'':cueAction==='intro'?'Skip intro':creditTime?.textContent?.startsWith('Playing next')?creditTime.textContent:'Next episode';
-   const summary=['Startup '+(frame.firstMotion?((frame.firstMotion-started)/1000).toFixed(1)+'s':'…'),
-    'Waits '+(frame.stalls65||0)+' · '+((frame.waitMs67||0)/1000).toFixed(1)+'s',window.SeriesCloud?.status||'Local'].join('   ·   ');
+   const summary=[route622?.mode68||'','Startup '+(frame.firstMotion?((frame.firstMotion-started)/1000).toFixed(1)+'s':'…'),
+    'Waits '+(frame.stalls65||0)+' · '+((frame.waitMs67||0)/1000).toFixed(1)+'s',window.SeriesCloud?.status||'Local'].filter(Boolean).join('   ·   ');
    if(frame.health67!==summary){frame.health67=summary;frame.send({type:'local:health67',summary})}
    if(frame.prompt!==label){frame.prompt=label;frame.send({type:'local:prompt',label})}
   }

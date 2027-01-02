@@ -65,7 +65,16 @@ function samsungDirect(pos){
    return video?Number(info(video).Height||info(video).height)||0:0;
   }catch{return 0}
  }
- plane.av={release,send,current,captions,videoHeight,get tracks(){return tracks},select:t=>api.setSelectTrack('AUDIO',t.id)};
+ function videoFormat(){
+  try{
+   const track=api.getCurrentStreamInfo().find(t=>t.type==='VIDEO');
+   if(!track)return '';
+   const v=info(track),codec=String(v.codec||'').toUpperCase();
+   return [v.Width||v.width?Number(v.Width||v.width)+' × '+videoHeight():'',
+    /^[A-Z0-9.-]{2,16}$/.test(codec)?codec:''].filter(Boolean).join(' · ');
+  }catch{return ''}
+ }
+ plane.av={release,send,current,captions,videoHeight,videoFormat,get tracks(){return tracks},select:t=>api.setSelectTrack('AUDIO',t.id)};
  function begin(){
   if(!live())return;
   try{

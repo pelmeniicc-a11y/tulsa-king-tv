@@ -49,12 +49,15 @@ app.whenReady().then(()=>{
     const q=v.getVideoPlaybackQuality?.();
     const en=t=>/^(en|eng)([-_]|$)/i.test(t.language);
     const audio=Array.from(v.audioTracks||[]).find(t=>t.enabled);
-    const sub=Array.from(v.textTracks||[]).find(t=>t.mode==='showing'&&/^(captions|subtitles)$/.test(t.kind));
+    const subs=Array.from(v.textTracks||[]).filter(t=>/^(captions|subtitles)$/.test(t.kind));
+    const sub=subs.find(t=>t.mode==='showing');
     const lang=t=>!t?.language||/^(und|unknown)$/i.test(t.language)?0:en(t)?1:2;
     return [v.videoWidth,v.videoHeight,q?.totalVideoFrames||0,q?.droppedVideoFrames||0,
-     Math.floor(v.currentTime),Number(v.paused||v.seeking),lang(audio),lang(sub)];
+     Math.floor(v.currentTime),Number(v.paused||v.seeking),lang(audio),lang(sub),
+     Number(!!(sub&&en(sub)&&sub.activeCues?.length)),Number(subs.some(en)),
+     Number.isInteger(audio?.channels)&&audio.channels<=32?audio.channels:0];
    })()`);
-   if(!Array.isArray(sample)||sample.length!==8||!sample.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2147483647))return;
+   if(!Array.isArray(sample)||sample.length!==11||!sample.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2147483647))return;
    if(!web.isDestroyed()&&web.getURL()===page&&child.parent===web.mainFrame)
     await web.executeJavaScript('sample67('+JSON.stringify(sample)+')');
   }catch{}finally{sampling=false}

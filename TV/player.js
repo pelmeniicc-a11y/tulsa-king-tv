@@ -172,8 +172,9 @@ function launch(restart=false,alternate=false,route=null){
  if(frame)closePlayer();
  route622=(samsung()||macRift())?(route||plan622()):null;
  if(route622){
-  if(targetHD67()){route622.fullHD=true;route622.hd=1080}
+  if(targetHD67()||route622.mode68&&route622.fullHD){route622.fullHD=true;route622.hd=1080}
   if(avPref('target67')==='Data Saver'&&provider()==='Auto'&&!route622.bingeIds)route622.hd=720;
+  if(route622.mode68&&!route622.manual68)route622.silent68=deadline68(route622);
   route622.restart=restart;
   if(qualities[quality]==='Smart HD'&&!route622.hd)route622.hd=1080;
  }
@@ -215,7 +216,7 @@ function launch(restart=false,alternate=false,route=null){
  if(route622?.hd)params.quality=String(route622.hd);
  else if(quality&&qualities[quality]!=='Smart HD')params.quality=qualities[quality];
  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
- $('browse').hidden=true;main.hidden=true;if(macRift()&&(source==='light'||source==='comet'&&route622.bingeIds)&&!route622.inApp)return startRift(pos,url.href);
+ $('browse').hidden=true;main.hidden=true;if(macRift()&&(source==='light'||source==='comet'&&(route622.bingeIds||route622.manual68))&&!route622.inApp)return startRift(pos,url.href);
  frame=document.createElement('iframe');
  if(!samsung()&&(source==='VidSrc'||provider()==='VidSrc'||provider()==='Auto + VidSrc'&&retries)){
   url=providerURL(altOrigin);url.search=new URLSearchParams({ds_lang:'en',autoplay:'1',autonext:'0',startAt:String(Math.floor(pos))});
@@ -253,16 +254,27 @@ window.addEventListener('message',ev=>{
  const m=frame.alt?translateAlt(ev.data):ev.data;if(m)handleCineEvent(m);
 });
 function handleCineEvent(m){
+ if(frame?.rejected68)return;
  switch(m.type){
  case 'cinesrc:seeking':frame.flow=null;frame.seekingUntil=Date.now()+8000;break;
  case 'cinesrc:seeked':frame.flow=null;frame.seekingUntil=Date.now()+1500;break;
  case 'cinesrc:sourceused':
+ if(route622?.manual68&&String(m.sourceId).toLowerCase()!==route622.order[0]){
+  command('setMuted',true);closePlayer();note('Preferred server unavailable · Choose a different server',6000);return;
+ }
  if(samsung()&&!sourceOrder().includes(String(m.sourceId).toLowerCase())){
   command('setMuted',true);
   if(!nextSource622()){closePlayer();note('Unavailable on Light or Comet · Choose another source',6000)}
   return;
  }
- if(show.movie&&m.sourceId==='nebula'){
+ if(route622?.mode68&&!route622.manual68&&!tvSources.includes(String(m.sourceId).toLowerCase())){
+  // Reject unexpected redirects before they can unmute or write a checkpoint.
+  command('setMuted',true);frame.rejected68=true;
+  record67('Failed');
+  if(!nextSource622())unavailable67();
+  return;
+ }
+ if(show.movie&&String(m.sourceId).toLowerCase()==='nebula'){
   // This fallback can serve a Russian dub as the only audio track.
   command('setMuted',true);closePlayer();
   note('Movie source unavailable in English · Choose another server in More',6000);return;
